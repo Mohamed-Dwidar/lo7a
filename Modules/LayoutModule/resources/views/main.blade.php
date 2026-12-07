@@ -1,0 +1,77 @@
+{{--
+    Shell of the logged in areas (DESIGN template "Light Able", RTL). admin/main and account/main extend it and fill:
+    sidebar, header. Pages fill: title, actions (buttons next to the title), content; @push('styles') / @push('scripts').
+--}}
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <title>@yield('title') - {{ config('app.name') }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,minimal-ui">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('layoutmodule::partials.head-assets')
+    @stack('styles')
+</head>
+
+<body data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="rtl"
+    data-pc-theme="light">
+    <div class="loader-bg">
+        <div class="loader-track">
+            <div class="loader-fill"></div>
+        </div>
+    </div>
+
+    @yield('sidebar')
+
+    @yield('header')
+
+    <section class="pc-container">
+        <div class="pc-content">
+            <div class="page-header">
+                <div class="page-block">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="page-header-title">
+                                <h2 class="mb-0">@yield('title')</h2>
+                            </div>
+                        </div>
+                        @hasSection('actions')
+                            <div class="col-auto page-actions">
+                                @yield('actions')
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            @include('layoutmodule::flash')
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        @yield('content')
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @include('layoutmodule::footer')
+
+    {{-- the popup of a[data-modal] links (custom.js appModal), its content renders with layoutmodule::modal --}}
+    <div class="modal fade" id="app-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable app-modal__dialog">
+            <div class="modal-content app-modal__body"></div>
+        </div>
+    </div>
+    <template id="field-error-template">
+        <div class="{{ config('layoutmodule.form.error') }}" data-ajax-error></div>
+    </template>
+
+    @include('layoutmodule::partials.body-scripts')
+    @stack('scripts')
+</body>
+
+</html>

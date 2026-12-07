@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/layoutmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\LayoutModule\\": "app/",
+            "Modules\\LayoutModule\\database\\factories\\": "database/factories/",
+            "Modules\\LayoutModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\LayoutModule\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,200 @@
+/*
+ * Lo7a — ALL custom CSS (on top of the DESIGN template: public/assets/admin/css/style.css + custom_rtl.css).
+ */
+
+/* ---------- Brand colors ---------- */
+/*
+ * Lo7a palette: dark #15181a, accent #c2410c, white #ffffff.
+ * The template's primary blue (#04a9f5) and all its tints / shades were replaced with the same tints / shades of #c2410c
+ * directly in public/assets/admin/css/style.css and style-preset.css (2026-12-08). Here: the dark text / heading colors.
+ */
+:root {
+    --lo7a-dark: #15181a;
+    --lo7a-dark-rgb: 21, 24, 26;
+    --lo7a-accent: #c2410c;
+    --lo7a-accent-rgb: 194, 65, 12;
+    --lo7a-white: #ffffff;
+}
+
+body[data-pc-preset] {
+    --bs-body-color: var(--lo7a-dark);
+    --bs-body-color-rgb: var(--lo7a-dark-rgb);
+    --bs-emphasis-color: var(--lo7a-dark);
+    --bs-heading-color: var(--lo7a-dark);
+    --bs-dark: var(--lo7a-dark);
+    --bs-dark-rgb: var(--lo7a-dark-rgb);
+    --pc-heading-color: var(--lo7a-dark);
+    --pc-sidebar-color: var(--lo7a-dark);
+    --pc-sidebar-color-rgb: var(--lo7a-dark-rgb);
+    --pc-sidebar-caption-color: var(--lo7a-dark);
+    --pc-header-color: var(--lo7a-dark);
+    --pc-header-submenu-color: var(--lo7a-dark);
+    --pc-sidebar-background: var(--lo7a-white);
+    --pc-header-background: var(--lo7a-white);
+}
+
+.btn-dark {
+    --bs-btn-bg: var(--lo7a-dark);
+    --bs-btn-border-color: var(--lo7a-dark);
+    --bs-btn-hover-bg: #2b3034;
+    --bs-btn-hover-border-color: #2b3034;
+    --bs-btn-active-bg: #000000;
+    --bs-btn-active-border-color: #000000;
+}
+
+::selection {
+    background: rgba(var(--lo7a-accent-rgb), .2);
+}
+
+/* ---------- Branding ---------- */
+/*
+ * logo.png (2400x1600) has wide white margins: .brand-logo shows only its drawn part
+ * (x 730-1680, y 240-1360 of the file). Set the height on the wrapper: <span class="brand-logo" style="--logo-h: 70px">.
+ */
+.brand-logo {
+    --logo-h: 70px;
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    height: var(--logo-h);
+    aspect-ratio: 950 / 1120;
+    vertical-align: middle;
+}
+
+.brand-logo img {
+    position: absolute;
+    top: -21.43%;
+    left: -76.84%;
+    height: 142.86%;
+    width: auto;
+    max-width: none;
+}
+
+.pc-sidebar .m-header {
+    height: auto;
+    min-height: 74px;
+    padding-block: 10px;
+}
+
+/* ---------- Page header ---------- */
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* ---------- List pages (DataTables) ---------- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.filter-bar .form-control[type=search] {
+    max-width: 320px;
+}
+
+.filter-bar .form-select {
+    width: auto;
+    min-width: 160px;
+}
+
+table.data-table {
+    width: 100% !important;
+}
+
+table.data-table td {
+    vertical-align: middle;
+}
+
+/* DataTables 2.0 footer (dt-layout-row > dt-start | dt-end) in RTL: page length + info on the right, paging on the left */
+div.dt-container .dt-layout-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+div.dt-container .dt-layout-row:not(.dt-layout-table) {
+    margin-top: 1rem;
+}
+
+div.dt-container .dt-layout-table,
+div.dt-container .dt-layout-table > .dt-layout-cell {
+    display: block;
+    width: 100%;
+}
+
+div.dt-container .dt-layout-cell.dt-start,
+div.dt-container .dt-length {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+div.dt-container .dt-length {
+    gap: .5rem;
+}
+
+div.dt-container .dt-length select {
+    width: auto;
+}
+
+div.dt-container div.dt-processing {
+    z-index: 5;
+}
+
+div.dt-container .dt-paging .pagination {
+    margin-bottom: 0;
+}
+
+/* a row just changed by an ajax form */
+@keyframes row-flash {
+    from { background-color: rgba(var(--bs-success-rgb), .18); }
+    to { background-color: transparent; }
+}
+
+tr.row-flash > td {
+    animation: row-flash 1.6s ease-out;
+}
+
+tr.row-removing {
+    opacity: 0;
+    transition: opacity .3s;
+}
+
+.option-inactive {
+    color: var(--bs-secondary);
+}
+
+/* ---------- Forms ---------- */
+form.is-sending {
+    opacity: .7;
+    pointer-events: none;
+}
+
+.row-toggle .row-toggle__spinner {
+    display: none;
+    margin-inline-start: .35rem;
+}
+
+.row-toggle.is-sending .row-toggle__spinner {
+    display: inline-block;
+}
+
+[data-checkbox-list] .form-check {
+    padding-inline-start: 2.25rem;
+}
+
+/* ---------- Popup ---------- */
+#app-modal .modal-header .btn-close {
+    margin: 0;
+}
+
+/* ---------- SweetAlert2 in Arabic ---------- */
+.swal2-popup {
+    font-family: 'Cairo', sans-serif;
+}

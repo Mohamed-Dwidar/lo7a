@@ -1,0 +1,3 @@
+<?php
+
+// StudentModule API routes

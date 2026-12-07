@@ -1,0 +1,3 @@
+<?php
+
+// AdminModule API routes

@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Modules\UserModule\app\Models\User;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // drop menu options text: "day_use" / "day use" => "Day Use" (Arabic and the existing capitals are kept)
+        Str::macro('humanize', function (?string $text): string {
+            return ucwords(trim(preg_replace('/\s+/u', ' ', str_replace('_', ' ', (string) $text))));
+        });
+
+        // super-admin passes every permission check; only admins can hold it
+        Gate::before(function ($user, $ability) {
+            return $user instanceof User && $user->isAdmin() && $user->hasRole('super-admin') ? true : null;
+        });
     }
 }

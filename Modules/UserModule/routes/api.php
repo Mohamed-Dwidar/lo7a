@@ -1,0 +1,3 @@
+<?php
+
+// UserModule API routes

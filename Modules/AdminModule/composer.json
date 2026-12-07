@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/adminmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\AdminModule\\": "app/",
+            "Modules\\AdminModule\\database\\factories\\": "database/factories/",
+            "Modules\\AdminModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\AdminModule\\Tests\\": "tests/"
+        }
+    }
+}

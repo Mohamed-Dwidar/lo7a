@@ -1,0 +1,3 @@
+<?php
+
+// LayoutModule API routes

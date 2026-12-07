@@ -1,0 +1,6 @@
+{
+    "LayoutModule": true,
+    "UserModule": true,
+    "StudentModule": true,
+    "AdminModule": true
+}

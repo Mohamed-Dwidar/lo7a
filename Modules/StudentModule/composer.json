@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/studentmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\StudentModule\\": "app/",
+            "Modules\\StudentModule\\database\\factories\\": "database/factories/",
+            "Modules\\StudentModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\StudentModule\\Tests\\": "tests/"
+        }
+    }
+}
