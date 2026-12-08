@@ -4,7 +4,7 @@
 --}}
 @php($checked = array_map('strval', (array) old($name, $checked ?? [])))
 <div data-field="{{ $name }}" class="{{ $wrapperClass ?? 'col-12' }} mb-3" data-checkbox-list>
-    <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <label class="{{ config('layoutmodule.form.label') }} mb-0">{{ $label }}</label>
         <div class="form-check mb-0">
             <input type="checkbox" class="{{ config('layoutmodule.form.checkbox') }}" id="field-{{ $name }}-all" data-check-all>

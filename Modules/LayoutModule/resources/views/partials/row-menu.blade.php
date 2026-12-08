@@ -12,7 +12,7 @@
 @endphp
 @if ($links || $actions)
     <div class="dropdown text-end">
-        <button type="button" class="btn btn-sm btn-link-secondary avtar avtar-s" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('messages.ui.actions') }}">
+        <button type="button" class="btn btn-sm btn-link-secondary avtar avtar-s" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="{{ __('messages.ui.actions') }}">
             <i class="ti ti-dots-vertical f-18"></i>
         </button>
         <div class="dropdown-menu dropdown-menu-end">

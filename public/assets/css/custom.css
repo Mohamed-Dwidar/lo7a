@@ -209,3 +209,92 @@ form.is-sending {
 .swal2-popup {
     font-family: 'Cairo', sans-serif;
 }
+
+/* ---------- Responsive (phones / tablets) ---------- */
+/*
+ * Every page must work on phones (< 576px), tablets / iPads (576-1199px) and desktops — check new screens at 375px, 768px and 1024px.
+ * Breakpoints = Bootstrap 5: sm 576, md 768, lg 992, xl 1200. The template switches the sidebar to the slide-in menu below 1025px.
+ */
+
+/* list cells stay on one line: the table scrolls sideways (.table-responsive) instead of growing very tall rows */
+table.data-table th,
+table.data-table td {
+    white-space: nowrap;
+}
+
+/* a cell that holds long text / many badges can wrap: <td class="text-wrap"> or columns.className = 'text-wrap' */
+table.data-table td.text-wrap {
+    white-space: normal;
+    min-width: 200px;
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+}
+
+/* phones */
+@media (max-width: 575.98px) {
+    /* iOS zooms into inputs smaller than 16px */
+    .form-control,
+    .form-select,
+    div.dt-container .dt-length select {
+        font-size: 1rem;
+    }
+
+    .page-header-title h2 {
+        font-size: 1.35rem;
+    }
+
+    /* title on its own line, buttons under it at full width */
+    .page-header .page-actions {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .page-header .page-actions > .btn {
+        flex: 1 1 auto;
+    }
+
+    .card > .card-header,
+    .card > .card-body {
+        padding: 1rem;
+    }
+
+    /* filters: one per line, full width */
+    .filter-bar > * {
+        flex: 1 1 100%;
+    }
+
+    .filter-bar .form-control[type=search],
+    .filter-bar .form-select {
+        max-width: none;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* DataTables footer: page length / info / paging centered, one under the other */
+    div.dt-container .dt-layout-row:not(.dt-layout-table) {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    div.dt-container .dt-layout-cell.dt-start {
+        justify-content: center;
+    }
+
+    div.dt-container .dt-paging .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* form buttons full width (Save on top) */
+    .form-actions > .btn {
+        flex: 1 1 100%;
+    }
+
+    /* popup = full screen (modal-fullscreen-sm-down): header buttons may wrap */
+    #app-modal .modal-header {
+        flex-wrap: wrap;
+    }
+}

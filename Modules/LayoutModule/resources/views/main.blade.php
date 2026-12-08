@@ -9,7 +9,7 @@
 <head>
     <title>@yield('title') - {{ config('app.name') }}</title>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,minimal-ui">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('layoutmodule::partials.head-assets')
@@ -32,7 +32,7 @@
         <div class="pc-content">
             <div class="page-header">
                 <div class="page-block">
-                    <div class="row align-items-center">
+                    <div class="row g-2 align-items-center">
                         <div class="col">
                             <div class="page-header-title">
                                 <h2 class="mb-0">@yield('title')</h2>
@@ -63,7 +63,7 @@
 
     {{-- the popup of a[data-modal] links (custom.js appModal), its content renders with layoutmodule::modal --}}
     <div class="modal fade" id="app-modal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable app-modal__dialog">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down app-modal__dialog">
             <div class="modal-content app-modal__body"></div>
         </div>
     </div>

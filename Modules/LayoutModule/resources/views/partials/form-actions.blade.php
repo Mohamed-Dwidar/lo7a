@@ -2,7 +2,7 @@
     Save + Cancel of the create / edit forms. In the popup Cancel closes it, on a full page it goes to $cancel.
     @include('layoutmodule::partials.form-actions', ['cancel' => route('...index')])
 --}}
-<div class="form-actions d-flex gap-2 mt-2">
+<div class="form-actions d-flex flex-wrap gap-2 mt-2">
     <button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i> {{ __('messages.ui.save') }}</button>
     @if (request()->ajax())
         <button type="button" data-bs-dismiss="modal" class="btn btn-light-secondary">{{ __('messages.ui.cancel') }}</button>

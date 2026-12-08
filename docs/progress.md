@@ -6,7 +6,7 @@
 ---
 
 ## Current status
-- **Working on:** Foundation done: admin look (DESIGN), code patterns (STRUCTURE), accounts (UserModule shared + StudentModule + AdminModule), roles / permissions. UI is English / LTR (Arabic kept ready as a later second locale). 24 feature tests pass.
+- **Working on:** Foundation done: admin look (DESIGN), code patterns (STRUCTURE), accounts (UserModule shared + StudentModule + AdminModule), roles / permissions. Fully responsive (phones / tablets / desktop) is a hard rule. UI is English / LTR (Arabic kept ready as a later second locale). 24 feature tests pass.
 - **Next up:** First business modules on top of the permissions: students list (`can:students`), orders (`can:orders`), pricing, coupons, referrals, ratings, content. Landing page (`/` still shows Laravel's welcome view).
 - **Known issues:** `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist in our `messages.php`. Password reset email is Laravel's default notification (fine in English, needs our own for Arabic later). `UploaderHelper` needs `intervention/image` (not installed). The local DB's seeded super admin is still named "المدير العام" (seeder now says "Super Admin"; rename it or re-seed). The users migration comment still names the old `Modules\UserModule\app\Models\Student` (migration already ran, left as is).
 
@@ -33,6 +33,7 @@
 - **Depends on:** every module's views; `messages.roles.select_all`, `messages.account.dashboard` texts
 - **Decisions:**
   - Admin and student areas share one shell (`main`), each with its own sidebar / logout route.
+  - Responsive (user, 2026-12-08, very important): every screen must work on phones, tablets / iPads and desktops (rule in CLAUDE.md Conventions). Template handles the sidebar (slide-in below 1025px) and page padding; `custom.css` "Responsive" section adds: list cells `nowrap` + sideways scroll (`td.text-wrap` opt-out), phones: 16px inputs (no iOS zoom), page actions / filters / form buttons full width, DataTables footer stacked; popup is `modal-fullscreen-sm-down`; row "⋮" menu uses Popper `strategy: fixed` so `.table-responsive` doesn't clip it; viewport allows pinch zoom (`viewport-fit=cover`).
   - All assets are local (no CDN); DataTables + SweetAlert2 come from the template's `js/plugins`.
   - HighPoint menus/pages dropped; i18next / multi-lang.js not loaded (texts in Laravel lang files).
   - Language (user, 2026-12-08): English only for now, maybe English + Arabic later. Layouts read the locale: `<html lang dir>` + `data-pc-direction` (`rtl` for locales in `config('layoutmodule.rtl_locales')` = `['ar']`), template `custom_rtl.css` loaded only for RTL. JS texts live in `messages.js` (`lang/{locale}/messages.php`), printed as `window.lo7a.lang` by `partials/body-scripts`, read with `t('key', {name})` (`custom.js`, also used by `datatables.js`). `lang/ar/messages.php` kept in step with `lang/en/messages.php` (same keys). No language switcher / locale middleware yet — add one when Arabic is turned on.
@@ -83,6 +84,12 @@
 ---
 
 ## Session log
+
+### 2026-12-08 — Fully responsive (phones / tablets)
+- **Changed:** viewport meta (pinch zoom allowed) in `main` + `auth/main`; popup `modal-fullscreen-sm-down`; row-menu dropdown `strategy: fixed`; `flex-wrap` on checkbox-list header / form actions; page header `g-2`; `custom.css` "Responsive" section (table nowrap + scroll, phone rules for inputs, actions, filters, DataTables footer, form buttons, popup header); CLAUDE.md responsive rule. 24 tests pass; not checked in a real browser / device yet
+- **Why:** User: the project must be fully responsive on mobile, iPads and tablets (very important)
+- **Affects:** LayoutModule (all pages), every future screen
+- **Commit:** pending
 
 ### 2026-12-08 — English UI (Arabic later) + all texts in lang/{en,ar}/messages.php
 - **Changed:** `APP_LOCALE=en`, `APP_NAME=Lo7a`, faker `en_US` (`.env`, `.env.example`). Layouts take `lang` / `dir` / `data-pc-direction` from the locale (`layoutmodule.rtl_locales` = `['ar']`), `custom_rtl.css` only for RTL, Cairo `@font-face` moved into `custom.css`. Module `lang/` folders removed: all app texts in `lang/{en,ar}/messages.php` (sections `ui`, `js`, `auth`, `account`, `admins`, `roles`, `permissions`), calls `__('messages.<section>.<key>')` (159 replaced); `lang/ar/auth.php` = Laravel's lines only; `lang/en/{auth,passwords,validation,pagination}.php` copied from the framework. JS texts moved out of `custom.js` / `datatables.js` into `messages.js` (`window.lo7a.lang`, `t()`). Header welcome + roles separator via lang; super-admin seeder name, partial comments, test data in English; new test `test_direction_follows_the_locale` (24 tests pass); every used key checked in en + ar; CLAUDE.md language rule + project structure
