@@ -5,6 +5,14 @@
 </li>
 @include('layoutmodule::partials.menu-item', ['route' => 'admin.dashboard', 'icon' => 'ph-gauge', 'label' => __('messages.ui.dashboard')])
 
+@can('pickup_points')
+    <li class="pc-item pc-caption">
+        <label>{{ __('messages.ui.menu.settings') }}</label>
+        <i class="ph-duotone ph-map-pin"></i>
+    </li>
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.pickup_points.index', 'active' => 'admin.pickup_points.*', 'icon' => 'ph-map-pin', 'label' => __('messages.pickup_points.title')])
+@endcan
+
 @role('super-admin')
     <li class="pc-item pc-caption">
         <label>{{ __('messages.ui.menu.system') }}</label>

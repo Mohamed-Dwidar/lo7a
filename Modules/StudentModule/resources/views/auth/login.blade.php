@@ -1,4 +1,4 @@
-@extends('layoutmodule::auth.main')
+@extends('layoutmodule::student.auth')
 
 @section('title', __('messages.auth.login_title'))
 @section('subtitle', __('messages.auth.login_subtitle'))
@@ -6,7 +6,8 @@
 @section('content')
     <form method="POST" action="{{ route('login.store') }}" class="row">
         @csrf
-        @include('layoutmodule::partials.field', ['name' => 'email', 'type' => 'email', 'label' => __('messages.auth.attributes.email'), 'required' => true, 'attrs' => 'dir=ltr autofocus autocomplete=email'])
+        @include('layoutmodule::partials.field', ['name' => 'phone', 'type' => 'tel', 'label' => __('messages.auth.attributes.phone'), 'required' => true,
+            'attrs' => 'dir=ltr autofocus autocomplete=tel inputmode=tel maxlength=30 placeholder=01012345678'])
         @include('layoutmodule::partials.field', ['name' => 'password', 'type' => 'password', 'label' => __('messages.auth.attributes.password'), 'required' => true, 'attrs' => 'autocomplete=current-password'])
         <div class="col-12 d-flex justify-content-between align-items-center">
             <div class="form-check">

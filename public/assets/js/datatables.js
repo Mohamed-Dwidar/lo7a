@@ -23,6 +23,12 @@
  *   - input[type=hidden][data-filter-keep] (+ its [data-filter-tab] buttons) -> a view choice, not a filter: sent, but not counted
  *     by Clear and not reset by it (the Income report's Group by buttons)
  *
+ * Drag and drop order (SortableJS, layoutmodule::partials.datatable-assets with ['reorder' => true]):
+ *   <table ... data-reorder="{{ route('admin.x.reorder') }}">  +  a first column <th data-reorder-handle></th>
+ *   - drag a row by its handle (mouse or touch) -> PATCH {ids: [the page's row ids in their new order]}, answer {message}
+ *   - only while no column order is chosen (the handles hide; click the header until its arrow is gone to get them back)
+ *   - a failed save loads the page again (rows back in place)
+ *
  * Each row has id="row-{id}" (DT_RowId from the server). window.dataTables is used by the ajax forms (custom.js)
  * to update / remove one row without reloading the page.
  */
@@ -116,6 +122,75 @@
         },
     };
 
+    // drag and drop order of the rows (data-reorder), see the top of this file
+    function initReorder(tableEl, table) {
+        if (!window.Sortable) {
+            console.error('datatables.js: data-reorder needs Sortable.min.js');
+            return;
+        }
+        var handleIndex = Array.prototype.findIndex.call(tableEl.querySelectorAll('thead th'), function (th) { return th.hasAttribute('data-reorder-handle'); });
+        var body = table.table().body();
+        var sortable = window.Sortable.create(body, {
+            handle: '.reorder-handle',
+            draggable: 'tr[id^="row-"]',
+            animation: 150,
+            ghostClass: 'reorder-ghost',
+            chosenClass: 'reorder-chosen',
+            forceFallback: true,   // the same drag on mouse and touch (no native HTML5 drag image)
+            fallbackOnBody: true,
+            onEnd: function (e) {
+                if (e.oldIndex === e.newIndex) return;
+                var ids = Array.prototype.map.call(body.querySelectorAll('tr[id^="row-"]'), function (tr) { return tr.id.replace('row-', ''); });
+                save(ids);
+            },
+        });
+
+        function save(ids) {
+            sortable.option('disabled', true);
+            var token = document.querySelector('meta[name="csrf-token"]');
+            fetch(tableEl.dataset.reorder, {
+                method: 'PATCH',
+                body: JSON.stringify({ ids: ids }),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': token ? token.content : '',
+                },
+            })
+                .then(function (response) {
+                    if (response.status === 401 || response.status === 419) {
+                        window.location.reload();
+                        throw null;
+                    }
+                    return response.json().catch(function () { return {}; }).then(function (json) {
+                        if (!response.ok) throw json;
+                        toast(json.message);
+                    });
+                })
+                .catch(function (json) {
+                    if (json === null) return;
+                    toast((json && json.message) || t('error'), 'error');
+                    table.draw(false);   // rows back to the saved order
+                })
+                .finally(function () {
+                    sortable.option('disabled', false);
+                });
+        }
+
+        // a column order is chosen: the saved order is not what is shown, so no dragging
+        function sync() {
+            // DataTables 2: the 3rd header click leaves [[column, ""]] (no direction) = no column order
+            var free = table.order().every(function (item) { return !item[1]; });
+            sortable.option('disabled', !free);
+            if (handleIndex >= 0) {
+                table.column(handleIndex).visible(free, false);
+            }
+        }
+        table.on('order', sync);
+        sync();
+    }
+
     function initDataTable(tableEl) {
         var form = tableEl.dataset.filters ? document.querySelector(tableEl.dataset.filters) : null;
         var searchInput = form ? form.querySelector('[name=search]') : null;
@@ -132,6 +207,17 @@
         }
 
         var columns = Array.prototype.map.call(tableEl.querySelectorAll('thead th'), function (th) {
+            if (th.hasAttribute('data-reorder-handle')) {
+                return {
+                    data: null,
+                    orderable: false,
+                    searchable: false,
+                    className: 'align-middle reorder-cell',
+                    render: function () {
+                        return '<span class="reorder-handle" role="button" tabindex="-1" title="' + t('table.drag') + '" aria-label="' + t('table.drag') + '"><i class="ti ti-grip-vertical"></i></span>';
+                    },
+                };
+            }
             return {
                 data: th.dataset.data,
                 name: th.dataset.name || th.dataset.data,
@@ -195,6 +281,10 @@
             },
             drawCallback: icons,
         });
+
+        if (tableEl.dataset.reorder) {
+            initReorder(tableEl, table);
+        }
 
         lists.push({
             table: table,

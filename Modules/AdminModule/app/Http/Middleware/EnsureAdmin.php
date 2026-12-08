@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\AdminModule\app\Models\Admin;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,7 +22,7 @@ class EnsureAdmin
             throw new AuthenticationException('Unauthenticated.', ['web'], route('admin.login'));
         }
 
-        abort_unless($user->isAdmin(), 403);
+        abort_unless($user->hasUserableType(Admin::class), 403);
 
         if (!$user->isActive()) {
             Auth::guard('web')->logout();

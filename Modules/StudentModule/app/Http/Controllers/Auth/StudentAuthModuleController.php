@@ -9,6 +9,7 @@ use Modules\StudentModule\app\Http\Requests\ForgotPasswordRequest;
 use Modules\StudentModule\app\Http\Requests\LoginStudentRequest;
 use Modules\StudentModule\app\Http\Requests\RegisterStudentRequest;
 use Modules\StudentModule\app\Http\Requests\ResetPasswordRequest;
+use Modules\PickupPointModule\app\Services\PickupPointService;
 use Modules\StudentModule\app\Models\Student;
 use Modules\UserModule\app\Services\AuthService;
 use Modules\StudentModule\app\Services\StudentService;
@@ -20,10 +21,13 @@ class StudentAuthModuleController extends Controller
 
     private $studentService;
 
-    public function __construct(AuthService $authService, StudentService $studentService)
+    private $pickupPointService;
+
+    public function __construct(AuthService $authService, StudentService $studentService, PickupPointService $pickupPointService)
     {
         $this->authService = $authService;
         $this->studentService = $studentService;
+        $this->pickupPointService = $pickupPointService;
     }
 
     public function loginForm()
@@ -33,9 +37,11 @@ class StudentAuthModuleController extends Controller
 
     public function login(LoginStudentRequest $request)
     {
-        $error = $this->authService->login($request, $request->only('email', 'password'), $request->boolean('remember'), Student::class);
+        $data = $request->validated();
+        $user = $this->studentService->findUserByPhone($data['phone']);
+        $error = $this->authService->loginFound($request, $user, $data['password'], $request->boolean('remember'), Student::class);
         if ($error) {
-            return back()->withErrors(['email' => $error])->onlyInput('email');
+            return back()->withErrors(['phone' => $error])->onlyInput('phone');
         }
 
         return redirect()->intended(route('account.dashboard'));
@@ -46,7 +52,9 @@ class StudentAuthModuleController extends Controller
     {
         $referralCode = $this->studentService->normalizeReferralCode($request->query('ref'));
 
-        return view('studentmodule::auth.register', compact('referralCode'));
+        $colleges = $this->pickupPointService->activePoints();
+
+        return view('studentmodule::auth.register', compact('referralCode', 'colleges'));
     }
 
     public function register(RegisterStudentRequest $request)
@@ -54,7 +62,7 @@ class StudentAuthModuleController extends Controller
         $user = $this->studentService->register($request->validated());
         $this->authService->loginUser($user, $request);
 
-        return redirect()->route('account.dashboard')->with('success', __('messages.auth.registered'));
+        return redirect()->route('account.profile.show')->with('success', __('messages.auth.registered'));
     }
 
     public function logout(Request $request)

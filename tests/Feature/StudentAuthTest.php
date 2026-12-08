@@ -17,22 +17,29 @@ class StudentAuthTest extends TestCase
 
     public function test_login_dashboard_logout(): void
     {
-        $this->makeStudent(['email' => 'st@example.com']);
+        $this->makeStudent(['email' => 'st@example.com', 'phone' => '01012345678']);
 
-        $this->post(route('login.store'), ['email' => 'st@example.com', 'password' => 'wrong'])->assertSessionHasErrors('email');
-        $this->post(route('login.store'), ['email' => 'st@example.com', 'password' => 'secret-123'])
+        $this->get(route('login'))->assertOk()->assertSee('name="phone"', false)->assertDontSee('name="email"', false);
+        $this->post(route('login.store'), ['phone' => '01012345678', 'password' => 'wrong'])->assertSessionHasErrors('phone');
+        $this->post(route('login.store'), ['phone' => '01099999999', 'password' => 'secret-123'])->assertSessionHasErrors('phone');
+        $this->post(route('login.store'), ['email' => 'st@example.com', 'password' => 'secret-123'])->assertSessionHasErrors('phone');   // not by email
+        $this->assertGuest();
+        // spaces / dashes are dropped, like on register
+        $this->post(route('login.store'), ['phone' => '010-1234 5678', 'password' => 'secret-123'])
             ->assertRedirect(route('account.dashboard'));
-        $this->get(route('account.dashboard'))->assertOk()->assertSee('dir="ltr"', false);
+        $this->get(route('account.dashboard'))->assertRedirect(route('account.profile.show'));
+        $this->get(route('account.profile.show'))->assertOk()->assertSee('dir="ltr"', false)->assertSee('student-theme');
         $this->post(route('account.logout'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
     public function test_inactive_student_can_not_log_in(): void
     {
-        $user = $this->makeStudent(['email' => 'off@example.com']);
+        $user = $this->makeStudent(['phone' => '01111111111']);
         $user->userable->update(['status' => 'inactive']);
 
-        $this->post(route('login.store'), ['email' => 'off@example.com', 'password' => 'secret-123'])->assertSessionHasErrors('email');
+        $this->post(route('login.store'), ['phone' => '01111111111', 'password' => 'secret-123'])
+            ->assertSessionHasErrors(['phone' => __('messages.auth.inactive')]);
         $this->assertGuest();
     }
 

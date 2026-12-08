@@ -1,0 +1,11 @@
+{
+    "name": "PickupPointModule",
+    "alias": "pickuppointmodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\PickupPointModule\\Providers\\PickupPointModuleServiceProvider"
+    ],
+    "files": []
+}

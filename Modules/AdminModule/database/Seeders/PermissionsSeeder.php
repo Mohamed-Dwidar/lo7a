@@ -9,12 +9,12 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * The admin permissions (guard "web") + the super-admin role. Safe to run again.
- * Names are used by routes / menus (can:orders ...) and labelled in AdminModule/lang/ar/permissions.php:
+ * Names are used by routes / menus (can:orders ...) and labelled in lang/{en,ar}/messages.php (messages.permissions):
  * renaming one = update every reference (CLAUDE.md Rules).
  */
 class PermissionsSeeder extends Seeder
 {
-    const PERMISSIONS = ['orders', 'students', 'pricing', 'coupons', 'referrals', 'ratings', 'content', 'admins'];
+    const PERMISSIONS = ['orders', 'students', 'pricing', 'coupons', 'referrals', 'ratings', 'content', 'admins', 'pickup_points'];
 
     public function run(PermissionRepository $permissions, RoleRepository $roles): void
     {

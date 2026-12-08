@@ -5,6 +5,8 @@ namespace Tests\Concerns;
 use Modules\AdminModule\app\Services\AdminService;
 use Modules\AdminModule\app\Services\RoleService;
 use Modules\AdminModule\database\Seeders\PermissionsSeeder;
+use Modules\PickupPointModule\app\Models\PickupPoint;
+use Modules\PickupPointModule\app\Services\PickupPointService;
 use Modules\UserModule\app\Models\User;
 use Modules\StudentModule\app\Services\StudentService;
 
@@ -21,8 +23,17 @@ trait CreatesAccounts
         return app(StudentService::class)->register($data + [
             'name' => 'Test Student',
             'email' => 'student' . uniqid() . '@example.com',
-            'phone' => '01000000000',
+            'phone' => '010' . str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),   // unique per student
             'password' => 'secret-123',
+        ]);
+    }
+
+    protected function makeCollege(array $data = []): PickupPoint
+    {
+        return app(PickupPointService::class)->create($data + [
+            'name' => 'College ' . uniqid(),
+            'address' => 'Shatby',
+            'is_active' => true,
         ]);
     }
 

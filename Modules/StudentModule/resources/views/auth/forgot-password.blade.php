@@ -1,4 +1,4 @@
-@extends('layoutmodule::auth.main')
+@extends('layoutmodule::student.auth')
 
 @section('title', __('messages.auth.forgot_title'))
 @section('subtitle', __('messages.auth.forgot_subtitle'))

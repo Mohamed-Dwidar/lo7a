@@ -17,6 +17,11 @@ class StudentRepository extends BaseRepository
         return $code ? Student::where('referral_code', $code)->first() : null;
     }
 
+    public function findByPhone(string $phone): ?Student
+    {
+        return Student::where('phone', $phone)->first();
+    }
+
     public function referralCodeExists(string $code): bool
     {
         return Student::where('referral_code', $code)->exists();

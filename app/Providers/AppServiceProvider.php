@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Modules\AdminModule\app\Models\Admin;
 use Modules\UserModule\app\Models\User;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
 
         // super-admin passes every permission check; only admins can hold it
         Gate::before(function ($user, $ability) {
-            return $user instanceof User && $user->isAdmin() && $user->hasRole('super-admin') ? true : null;
+            return $user instanceof User && $user->hasUserableType(Admin::class) && $user->hasRole('super-admin') ? true : null;
         });
     }
 }

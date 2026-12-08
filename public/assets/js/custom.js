@@ -5,6 +5,7 @@
  *   - forms with data-ajax: sent by fetch, JSON answers (row update / list reload / redirect / errors under the fields)
  *   - a[data-modal]: the page opens in the popup (#app-modal), rendered with layoutmodule::modal
  *   - row toggles, dynamic forms (data-show-if / data-disable-if), "select all" of checkbox lists
+ *   - [data-copy="#input"]: copy the value of an input (e.g. the referral link)
  * UI texts come from window.lo7a.lang (messages.js in lang/{locale}/messages.php, set in partials/body-scripts); t('key', {name: value}).
  */
 
@@ -72,7 +73,7 @@ document.addEventListener("submit", function (e) {
 });
 
 // ------------------------------------------------------------------
-// Messages: small notification at the top (also after a redirect, kept in sessionStorage)
+// Messages: small notification at the top end (right in English, left in Arabic; also after a redirect, kept in sessionStorage)
 // ------------------------------------------------------------------
 function toast(message, icon) {
     if (!message) return;
@@ -80,7 +81,7 @@ function toast(message, icon) {
         alert(message);
         return;
     }
-    Swal.fire({ toast: true, position: "top-start", icon: icon || "success", title: message, showConfirmButton: false, timer: 3000, timerProgressBar: true });
+    Swal.fire({ toast: true, position: "top-end", icon: icon || "success", title: message, showConfirmButton: false, timer: 3000, timerProgressBar: true });
 }
 
 function toastAfterRedirect(message) {
@@ -422,4 +423,31 @@ document.addEventListener("change", function (e) {
 
 document.addEventListener("DOMContentLoaded", function () {
     initForms(document);
+});
+
+// ------------------------------------------------------------------
+// Copy: <button data-copy="#input-id"> copies the input's value (or the element's text) and shows a toast
+// ------------------------------------------------------------------
+document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("[data-copy]");
+    if (!button) return;
+    e.preventDefault();
+    var source = document.querySelector(button.dataset.copy);
+    if (!source) return;
+    var text = "value" in source ? source.value : source.textContent.trim();
+
+    var done = function () { toast(t("copied")); };
+    var fallback = function () {
+        if (source.select) source.select();
+        try {
+            document.execCommand("copy") ? done() : toast(t("copy_failed"), "error");
+        } catch (err) {
+            toast(t("copy_failed"), "error");
+        }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+        fallback();
+    }
 });

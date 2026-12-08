@@ -6,7 +6,6 @@ use App\Helpers\SafeMorphHelper;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Modules\AdminModule\app\Models\Admin;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -39,11 +38,6 @@ class User extends Authenticatable
     public function hasUserableType(string $class): bool
     {
         return $this->userable_type === $class;
-    }
-
-    public function isAdmin(): bool
-    {
-        return $this->hasUserableType(Admin::class);
     }
 
     // the owner exists and is active

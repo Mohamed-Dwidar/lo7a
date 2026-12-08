@@ -5,6 +5,7 @@ namespace Modules\UserModule\app\Services;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
@@ -23,6 +24,30 @@ class AuthService
             return __('auth.failed');
         }
 
+        return $this->afterLogin($request, $userableType);
+    }
+
+    /**
+     * Login with a user the caller found itself (students: by mobile number, StudentService::findUserByPhone).
+     * null = logged in; else the error message. A missing user costs the same hash check (no timing hint).
+     */
+    public function loginFound(Request $request, $user, string $password, bool $remember, string $userableType): ?string
+    {
+        if (!$user) {
+            Hash::check($password, '$2y$12$' . str_repeat('a', 53));
+            return __('auth.failed');
+        }
+        if (!Auth::guard('web')->getProvider()->validateCredentials($user, ['password' => $password])) {
+            return __('auth.failed');
+        }
+
+        Auth::guard('web')->login($user, $remember);
+        return $this->afterLogin($request, $userableType);
+    }
+
+    // the logged in user must be of $userableType and active, else he is logged out again
+    private function afterLogin(Request $request, string $userableType): ?string
+    {
         $user = Auth::guard('web')->user();
         $error = null;
         if ($user->userable_type !== $userableType || !$user->userable) {

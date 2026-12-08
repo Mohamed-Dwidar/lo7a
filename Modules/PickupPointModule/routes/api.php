@@ -1,0 +1,3 @@
+<?php
+
+// PickupPointModule API routes

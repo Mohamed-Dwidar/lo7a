@@ -1,0 +1,99 @@
+# 01 — Overview
+
+> What Lo7a is and the rules the code follows. Tables and flows: `02-database-and-flows.md`. Layouts, partials and JS: `03-layouts-and-views.md`. Current state and the session log: `../progress.md`.
+
+---
+
+## What it is
+
+Lo7a (lo7a.net) is a platform where students upload drawings, set print specs per file, and receive the printed boards at their college or another address. It has three parts: the landing page, the student account and the admin dashboard. There is no online payment gateway; students pay by cash, InstaPay or wallet.
+
+## Stack
+
+- Laravel 13 / PHP 8.4, MySQL 8.4
+- Blade + jQuery (`custom.js`) + DataTables 2 (server side) + SortableJS 1.15 (drag and drop rows, local copy), Bootstrap 5.3 admin template
+- Packages: nwidart/laravel-modules, prettus/l5-repository, yajra/laravel-datatables-oracle, spatie/laravel-permission
+- Auth: custom, a single `web` guard
+
+## Architecture
+
+Every request goes **Controller → Service → Repository → Model**. Each layer receives the next one through its constructor.
+
+| Layer | Folder | Does | Never |
+|---|---|---|---|
+| Controller | `app/Http/Controllers/{Admin\|Account\|Auth\|Guest}` | Validates with a Form Request, calls a Service, returns the response | Calls a Repository or Model |
+| Service | `app/Services` | Business logic, transactions | Queries Models (but it may call methods on a model it got from a repository, e.g. `$role->syncPermissions()`) |
+| Repository | `app/Repositories` (extends prettus `BaseRepository`, no interfaces yet) | All queries and persistence | — |
+| Model | `app/Models` | Relations, casts, scopes | Business logic |
+
+**Modules:** `Modules/{Name}Module/` holds `app/…`, `database/{Migrations,Seeders}`, `resources/views`, `routes/web.php`, and `Providers/` (listed in `module.json`).
+- Namespaces: `Modules\{Name}Module\app\…`. Seeders use `…\database\Seeders` (lowercase, to match the folder on Linux).
+- Controller names: `{Thing}{Area}ModuleController`, e.g. `AdminAdminModuleController`, `StudentAuthModuleController`.
+
+**Current modules:**
+- **UserModule** — shared account code
+- **StudentModule** — student auth and the student area (profile, password, address)
+- **AdminModule** — admin auth, admins, roles, permissions
+- **PickupPointModule** — pickup points (colleges, any spot), admin-managed
+- **LayoutModule** — layouts and shared partials; no pages of its own
+
+**Shared code outside the modules:**
+- `app/Helpers/`:
+  - `SafeMorphHelper`: a morphTo that returns null for an unknown or empty type
+  - `LocalizedHelper`: maps `name_ar` / `name_en` to `->name`
+  - `UploaderHelper`: needs `intervention/image`, which is not installed yet
+- `app/Providers/AppServiceProvider.php`: the `Str::humanize()` macro and `Gate::before` for super-admin
+- `database/fixes/`: data-fix SQL files named `YYYY-MM-DD-<what>.sql`. Claude writes and tests them on the local DB; the user runs them on the server.
+
+## Accounts
+
+- **`users` is the login only:** email, password, `userable_type` / `userable_id`. Name, phone, status and all other data live on the userable.
+- **Userables:** `students` (StudentModule) and `admins` (AdminModule). Each implements `Userable` and uses `HasUserAccount`. Student-only data (`referral_code`, `referred_by`, `balance`, `pickup_point_id`) lives in `students`; delivery addresses in `student_addresses`.
+- **No morph map:** the database stores full class names. Moving or renaming a userable class (or `User`) needs a new migration that updates `users.userable_type` / `model_has_roles.model_type`, with a `down()`.
+- **UserModule never imports a userable module.** The owner passes its class: `hasUserableType(Student::class)`, `AuthService::loginFound(…, Student::class)` (students log in with their mobile number; admins with email through `AuthService::login(…, Admin::class)`). Each userable module owns its own auth pages, middleware and views. There are no type helpers like `isAdmin()` / `isStudent()` on `User`; callers use `hasUserableType(Admin::class)` (e.g. `EnsureAdmin`, `Gate::before` in `AppServiceProvider`).
+- **Areas:** `/account/*` sits behind `student`; `/admin/*` (all but the login page) sits behind `admin`. Registering creates a Student and its User only, and never takes `userable_type` from the request.
+- **Student pages never take an id:** every `account.*` route works on the logged-in student (`$request->user()->userable`), so one student can't reach another's data.
+- **Roles (spatie, on `User`):** `super-admin` passes every check (`Gate::before`). Sub-admins get one role made of permissions from `PermissionsSeeder::PERMISSIONS`.
+- **A new customer type later** = a new userable table and model (`Userable` + `HasUserAccount`).
+
+## Language
+
+- **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
+- **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
+  - Sections: `ui`, `js`, `auth`, `account`, `admins`, `roles`, `permissions`.
+  - A new feature adds its own section, e.g. `orders`.
+- **JS texts** go in `messages.js` and are read with `t('key', {name})`.
+- **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
+- **Other lang files** are Laravel's own groups only (`auth`, `passwords`, `validation`, `pagination`), present in both languages.
+- **Direction** comes from the locale (`config('layoutmodule.rtl_locales')` = `['ar']`); never hard-code `dir`.
+- Code, DB and comments are in English.
+
+## Design
+
+- **Template:** "Light Able" (Bootstrap 5, from the DESIGN reference). Behaviour patterns come from the STRUCTURE reference (Pivot).
+- **Brand colors:** dark `#15181a`, accent `#c2410c`, white `#ffffff`. **Font:** Cairo. **Logo:** `public/assets/images/logo.png`.
+- **CSS / JS:** all custom CSS goes in `public/assets/css/custom.css`; all assets are local (no CDN).
+- **Two looks:**
+  - **Admin** (`/admin/*`, admin login): the template shell with sidebar.
+  - **Student** (`/account/*`, student login / register / password pages): its own "Student theme" — top navbar, no sidebar, light engineering-paper grid background, sharp corners, clear dark borders, brand colors. Never use the admin shell for student pages.
+- **Reusable UI:** use the LayoutModule partials (see `03`).
+
+## Responsive (very important)
+
+Every page must be fully usable on phones, tablets / iPads and desktops, both portrait and landscape. This covers the landing page, student area, admin, guest pages and popups.
+- Use the Bootstrap 5 grid (`col-12 col-md-6 …`); never fixed widths.
+- Put tables inside `.table-responsive`. Cells don't wrap, so the table scrolls; use `td.text-wrap` for long text.
+- No hover-only actions. Touch targets at least 40px.
+- Check every new screen at **375px, 768px and 1024px**.
+
+What is already built for this is listed in `03` §6.
+
+## Conventions
+
+- **Routes:** named `{area}.{module}.{action}` (e.g. `admin.orders.index`, `account.orders.show`). Always use named routes, never hard-coded URLs.
+- **Validation:** Form Requests; use `validated()` only.
+- **Admin screens:**
+  - Add a route with `can:<permission>` and a sidebar item inside `@can`.
+  - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
+- **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
+- **Tests:** feature tests in `tests/Feature`. Create students through `StudentService::register`.

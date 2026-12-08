@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/pickuppointmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\PickupPointModule\\": "app/",
+            "Modules\\PickupPointModule\\database\\factories\\": "database/factories/",
+            "Modules\\PickupPointModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\PickupPointModule\\Tests\\": "tests/"
+        }
+    }
+}

@@ -78,9 +78,10 @@ class AccessControlTest extends TestCase
 
     public function test_admin_can_not_log_in_at_the_students_login_and_is_blocked_from_account(): void
     {
-        $admin = $this->makeAdmin('super-admin', ['email' => 'ad@example.com']);
+        $admin = $this->makeAdmin('super-admin', ['email' => 'ad@example.com', 'phone' => '01222222222']);
 
-        $this->post(route('login.store'), ['email' => 'ad@example.com', 'password' => 'secret-123'])->assertSessionHasErrors('email');
+        // the admin's number is not a student's number
+        $this->post(route('login.store'), ['phone' => '01222222222', 'password' => 'secret-123'])->assertSessionHasErrors('phone');
         $this->assertGuest();
 
         $this->actingAs($admin)->get('/account')->assertForbidden();
@@ -94,6 +95,7 @@ class AccessControlTest extends TestCase
             'phone' => '01011111111',
             'password' => 'secret-123',
             'password_confirmation' => 'secret-123',
+            'pickup_point_id' => $this->makeCollege()->id,
             // none of these may be used
             'userable_type' => Admin::class,
             'userable_id' => 1,
@@ -101,7 +103,7 @@ class AccessControlTest extends TestCase
             'roles' => ['super-admin'],
             'status' => 'inactive',
         ]);
-        $response->assertRedirect(route('account.dashboard'));
+        $response->assertRedirect(route('account.profile.show'));
 
         $user = User::where('email', 'hacker@example.com')->firstOrFail();
         $this->assertEqualsCanonicalizing(
@@ -121,6 +123,7 @@ class AccessControlTest extends TestCase
     public function test_register_sets_a_referral_code_and_the_referrer(): void
     {
         $referrer = $this->makeStudent()->userable;
+        $college = $this->makeCollege();
         $this->assertMatchesRegularExpression('/^[A-Z2-9]{8}$/', $referrer->referral_code);
 
         // ?ref= on the page fills the field
@@ -131,7 +134,8 @@ class AccessControlTest extends TestCase
             'name' => 'Invited', 'email' => 'invited@example.com', 'phone' => '01022222222',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123',
             'referral_code' => strtolower($referrer->referral_code),
-        ])->assertRedirect(route('account.dashboard'));
+            'pickup_point_id' => $college->id,
+        ])->assertRedirect(route('account.profile.show'));
 
         $invited = User::where('email', 'invited@example.com')->firstOrFail()->userable;
         $this->assertSame($referrer->id, $invited->referred_by);
@@ -141,6 +145,7 @@ class AccessControlTest extends TestCase
         $this->post(route('register.store'), [
             'name' => 'Wrong', 'email' => 'wrong@example.com', 'phone' => '01033333333',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123', 'referral_code' => 'NOPE1234',
+            'pickup_point_id' => $college->id,
         ])->assertSessionHasErrors('referral_code');
     }
 

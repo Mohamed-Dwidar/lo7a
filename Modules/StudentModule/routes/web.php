@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\StudentModule\app\Http\Controllers\Account\AddressAccountModuleController;
+use Modules\StudentModule\app\Http\Controllers\Account\PasswordAccountModuleController;
 use Modules\StudentModule\app\Http\Controllers\Account\StudentAccountModuleController;
 use Modules\StudentModule\app\Http\Controllers\Auth\StudentAuthModuleController;
 
@@ -24,4 +26,14 @@ Route::middleware('guest')->group(function () {
 Route::prefix('account')->name('account.')->middleware('student')->group(function () {
     Route::get('/', [StudentAccountModuleController::class, 'dashboard'])->name('dashboard');
     Route::post('logout', [StudentAuthModuleController::class, 'logout'])->name('logout');
+
+    Route::get('profile', [StudentAccountModuleController::class, 'show'])->name('profile.show');
+    Route::get('profile/edit', [StudentAccountModuleController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [StudentAccountModuleController::class, 'update'])->name('profile.update');
+
+    Route::get('password', [PasswordAccountModuleController::class, 'edit'])->name('password.edit');
+    Route::put('password', [PasswordAccountModuleController::class, 'update'])->name('password.update');
+
+    Route::get('address', [AddressAccountModuleController::class, 'edit'])->name('address.edit');
+    Route::put('address', [AddressAccountModuleController::class, 'update'])->name('address.update');
 });

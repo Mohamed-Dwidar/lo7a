@@ -18,8 +18,8 @@ return new class extends Migration
             $table->string('referral_code', 20)->unique();
             $table->foreignId('referred_by')->nullable()->constrained('students')->nullOnDelete();
             $table->decimal('balance', 10, 2)->default(0);
-            // pickup_points table comes later (no foreign key yet)
-            $table->unsignedBigInteger('pickup_point_id')->nullable()->index();
+            // the student's college; deleting the point empties it
+            $table->foreignId('pickup_point_id')->nullable()->constrained('pickup_points')->nullOnDelete();
             $table->timestamps();
         });
     }

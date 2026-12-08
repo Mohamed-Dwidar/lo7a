@@ -1,6 +1,7 @@
 {
     "LayoutModule": true,
     "UserModule": true,
+    "PickupPointModule": true,
     "StudentModule": true,
     "AdminModule": true
 }

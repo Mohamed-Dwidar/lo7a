@@ -1,14 +1,34 @@
 # Project Progress
 
-> Loaded into every session via CLAUDE.md — keep it short and current.
-> Edit module sections in place. Session log: last 10 entries only (git has the rest).
+> Loaded into every session via CLAUDE.md. Keep it short and current; edit module sections in place.
+> Rules: `docs/context/01-overview.md`. Tables / flows: `02`. Views / partials / JS: `03`. Don't repeat them here.
+> Session log: last 10 entries only (git has the rest).
 
 ---
 
 ## Current status
-- **Working on:** Foundation done: admin look (DESIGN), code patterns (STRUCTURE), accounts (UserModule shared + StudentModule + AdminModule), roles / permissions. Fully responsive (phones / tablets / desktop) is a hard rule. UI is English / LTR (Arabic kept ready as a later second locale). 24 feature tests pass.
-- **Next up:** First business modules on top of the permissions: students list (`can:students`), orders (`can:orders`), pricing, coupons, referrals, ratings, content. Landing page (`/` still shows Laravel's welcome view).
-- **Known issues:** `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist in our `messages.php`. Password reset email is Laravel's default notification (fine in English, needs our own for Arabic later). `UploaderHelper` needs `intervention/image` (not installed). The local DB's seeded super admin is still named "المدير العام" (seeder now says "Super Admin"; rename it or re-seed). The users migration comment still names the old `Modules\UserModule\app\Models\Student` (migration already ran, left as is).
+- **Working on:** Foundation + student account are done:
+  - admin look (DESIGN) and code patterns (STRUCTURE); accounts (UserModule shared + StudentModule + AdminModule), roles / permissions
+  - student theme: own layouts `student.main` (top navbar) / `student.auth`, engineering-paper grid, sharp corners
+  - PickupPointModule: admin CRUD (`can:pickup_points`), name / address / notes, drag and drop order, 4 seeded colleges
+  - students: register (name, mobile, email, college, password, friend's code), **login by mobile number**, My profile (details, default address as a written address, referral, balance), edit profile, password, default address
+  - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
+
+  38 feature tests pass. Local DB rebuilt with `migrate:fresh --seed` on 2026-12-09 (migrations merged per table). Student / pickup pages checked in headless Chrome at 375 / 768 / 1024.
+- **Next up:** First business modules on top of the permissions:
+  - orders (`can:orders`): upload drawings + print specs per file; student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
+  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**, **referrals page**
+  - admin students list (`can:students`)
+  - pricing, coupons, referrals, ratings, content
+  - landing page (`/` still shows Laravel's welcome view)
+- **Known issues:**
+  - `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist.
+  - The password reset email is Laravel's default (needs our own for Arabic later).
+  - `UploaderHelper` needs `intervention/image` (not installed).
+  - A stale comment that still names the old `Modules\UserModule\app\Models\Student` in the users migration (already ran, left as is).
+  - `layoutmodule::account/main` + `account/sidebar` (and the `messages.account.dashboard / welcome / placeholder` keys) are no longer used since the student theme; delete them once confirmed.
+  - `2026_12_08_000001_move_student_class_to_student_module` (data only) is a no-op on a fresh DB; kept with its test until the user says to delete it.
+  - Migrations were merged / renamed on 2026-12-09: any DB that ran the old files must be rebuilt (`migrate:fresh --seed`), not migrated.
 
 ---
 
@@ -16,119 +36,144 @@
 
 ### Architecture (cross-cutting)
 - **Last updated:** 2026-12-08
-- **Files:** `CLAUDE.md` (Project Architecture), `lang/{en,ar}/`, `composer.json` (`"Modules\\": "Modules/"`), `modules_statuses.json`, `config/modules.php`
-- **How it works:** Every request goes Controller → Service → Repository → Model inside `Modules/{Name}Module/app/`. Each layer gets the next one through its constructor. Namespaces follow STRUCTURE (Pivot): `Modules\{Name}Module\app\{Models,Services,...}`, providers in `Modules/{Name}Module/Providers` (listed in `module.json`), migrations `database/Migrations`, seeders `database/Seeders` (namespace `...\database\Seeders`, lowercase to match the folder on Linux). Repositories extend prettus `BaseRepository`.
-- **Depends on:** nwidart/laravel-modules, prettus/l5-repository
-- **Decisions:**
-  - Controllers call only Services; Services call only Repositories; only Repositories query Models — the user wants strict layering. Services may call methods on a model instance they got from a repository (`$role->syncPermissions()`), like STRUCTURE does.
-  - Controller names follow STRUCTURE: `{Thing}{Area}ModuleController` in `Http/Controllers/{Admin|Account|Auth}`.
-  - Repositories have no interfaces (yet).
-  - Texts (user, 2026-12-08): no `lang` folders in modules. All app texts in `lang/{en,ar}/messages.php`, one section per area (`ui`, `js`, `auth`, `account`, `admins`, `roles`, `permissions`; new feature → new section). Other lang files are only Laravel's (`auth`, `passwords`, `validation`, `pagination`), present in both languages. `ar` keeps the same `messages` keys as `en`.
+- **Status:** Modules, layering, the lang layout and the context docs are in place.
+- **Decisions:** Strict layering (user). Repositories have no interfaces yet.
 - **Pending:** none.
 
 ### LayoutModule
-- **Last updated:** 2026-12-08
-- **Files:** `resources/views/main.blade.php` (shell, `$dir` from the locale: sidebar, header, page title + `actions`, flash, card, `#app-modal`), `admin/{main,sidebar}`, `account/{main,sidebar}`, `auth/main` (guest pages), `header`, `sidebar`, `footer`, `flash`, `modal`, `partials/{field,checkbox,checkbox-list,row-menu,row-toggle,form-actions,datatable-assets,datatable-clear,filter-options,status-badge,menu-item,head-assets,body-scripts}`; `config/config.php` (Bootstrap form / menu classes, `rtl_locales`); `messages.ui` / `messages.js` in `lang/{en,ar}/messages.php`; `public/assets/css/custom.css`, `public/assets/js/custom.js`, `public/assets/js/datatables.js`; template assets in `public/assets/admin/` (CSS, fonts, JS plugins from DESIGN); `public/assets/vendor/jquery`; `public/assets/images/{logo.png,favicon.png}`
-- **How it works:** Markup and classes from DESIGN (HighPoint, "Light Able" Bootstrap 5 template, `dir` / `data-pc-direction` from the locale, Cairo font for both directions declared in `custom.css`). Behavior from STRUCTURE (Pivot), ported to Bootstrap: `a[data-modal]` loads a page into the popup (views use `@extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')`), `form[data-ajax]` posts by fetch and reads JSON (`row` / `reload` / `redirect` / 422 errors under `[data-field]`), `data-confirm*` → SweetAlert2, `table[data-datatable]` → server-side DataTables 2.0 with `window.dataTables` row API. Logo is cropped in CSS (`.brand-logo`) because `logo.png` has wide white margins.
-- **Depends on:** every module's views; `messages.roles.select_all`, `messages.account.dashboard` texts
+- **Last updated:** 2026-12-09
+- **Status:** Done:
+  - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / Password / Logout) + `student.auth` (own "Student theme")
+  - shared partials (new: `choice-cards`)
+  - `custom.js` (popup, ajax forms, confirms, toggles, dynamic forms; toasts at the top end) and `datatables.js` (now also drag and drop row order: `data-reorder`, SortableJS 1.15.7 local copy)
+  - brand recolour and the responsive layer
 - **Decisions:**
-  - Admin and student areas share one shell (`main`), each with its own sidebar / logout route.
-  - Responsive (user, 2026-12-08, very important): every screen must work on phones, tablets / iPads and desktops (rule in CLAUDE.md Conventions). Template handles the sidebar (slide-in below 1025px) and page padding; `custom.css` "Responsive" section adds: list cells `nowrap` + sideways scroll (`td.text-wrap` opt-out), phones: 16px inputs (no iOS zoom), page actions / filters / form buttons full width, DataTables footer stacked; popup is `modal-fullscreen-sm-down`; row "⋮" menu uses Popper `strategy: fixed` so `.table-responsive` doesn't clip it; viewport allows pinch zoom (`viewport-fit=cover`).
-  - All assets are local (no CDN); DataTables + SweetAlert2 come from the template's `js/plugins`.
-  - HighPoint menus/pages dropped; i18next / multi-lang.js not loaded (texts in Laravel lang files).
-  - Language (user, 2026-12-08): English only for now, maybe English + Arabic later. Layouts read the locale: `<html lang dir>` + `data-pc-direction` (`rtl` for locales in `config('layoutmodule.rtl_locales')` = `['ar']`), template `custom_rtl.css` loaded only for RTL. JS texts live in `messages.js` (`lang/{locale}/messages.php`), printed as `window.lo7a.lang` by `partials/body-scripts`, read with `t('key', {name})` (`custom.js`, also used by `datatables.js`). `lang/ar/messages.php` kept in step with `lang/en/messages.php` (same keys). No language switcher / locale middleware yet — add one when Arabic is turned on.
-  - Brand colors (2026-12-08): dark `#15181a`, accent `#c2410c`, white `#ffffff`. The template's blue `#04a9f5` and its tints / shades were replaced in place with the same tints / shades of `#c2410c` in our copies of `public/assets/admin/css/style.css` + `style-preset.css` (257 values); text / heading / sidebar colors = `#15181a` via variables at the top of `custom.css` (`--lo7a-*`). Re-copying the template CSS from DESIGN would undo the recolor.
-- **Pending:** language switcher + locale middleware (when Arabic is wanted); fill the ~100 missing rules of `lang/ar/validation.php`; `partials/gallery` and `partials/images-input` (listed in CLAUDE.md) not ported yet — port with the first upload screen. Dark mode / sidebar settings of the template not wired.
+  - Admin keeps the template shell (`main` + sidebar). Students have their own look (user): top navbar, no sidebar, grid-paper background, sharp corners; the template's `script.js` / `theme.js` are not loaded there.
+  - i18next / multi-lang.js are not loaded (texts come from the Laravel lang files).
+- **Pending:**
+  - Language switcher + locale middleware (when Arabic is wanted).
+  - Fill the ~100 missing rules of `lang/ar/validation.php`.
+  - Port `partials/gallery` / `images-input` with the first upload screen.
+  - Wire the template's dark mode / sidebar settings.
+  - Check the responsive layer on real devices (student pages were checked in headless Chrome only).
 
 ### UserModule (shared account code)
-- **Last updated:** 2026-12-08
-- **Files:** `database/Migrations/2026_12_07_000001_create_users_table.php`; `app/Models/User.php`, `app/Models/Concerns/HasUserAccount.php`, `app/Contracts/Userable.php`; `app/Repositories/UserRepository.php`; `app/Services/{UserService,AuthService}`; shared texts in `messages.auth` (`login`, `remember`, `inactive`); `routes/web.php` (empty — no pages)
-- **How it works:** `users` is the single login table (guard `web`): email, password, `morphs('userable')` (`userable_type` / `userable_id`, unique pair) — the STRUCTURE (Pivot) pattern. Name / phone / status live on the userable (`students` in StudentModule, `admins` in AdminModule), which uses `HasUserAccount` (`user()` morphOne, `isActive()`; deleting it deletes its User) and implements `Userable` (`homeRoute()`, `isActive()`, `STATUSES`). `User::isActive()` / `displayName()` read the userable; `User::hasUserableType($class)` checks the owner type. `AuthService::login(..., $userableType)` only lets the given userable class in and refuses an inactive one; `AuthService::sendResetLink($email, $userableType)` sends the link only to that type. `UserService::createFor($userable, ...)` creates the login.
-- **Depends on:** AdminModule (`User::isAdmin()` imports Admin — kept, used by `Gate::before` / `EnsureAdmin`), `app/Helpers/SafeMorphHelper` (User::userable), spatie `HasRoles` on User
+- **Last updated:** 2026-12-09
+- **Status:** Done: `users` (login only), `User`, `Userable`, `HasUserAccount`, `AuthService` (`login()` by email for admins, `loginFound()` for a user the caller found, e.g. students by phone), `UserService`. No pages.
 - **Decisions:**
-  - `users` holds only the login (user, 2026-12-08); `userable_type` / `userable_id` are not fillable, they are set only by `$userable->user()->create()`.
-  - No morph map (user, 2026-12-08): `users.userable_type` stores the full class name (`Modules\StudentModule\app\Models\Student`, `Modules\AdminModule\app\Models\Admin`), spatie's `model_has_roles.model_type` stores `Modules\UserModule\app\Models\User`. Moving a userable class = a new migration updating the column (see StudentModule). `SafeMorphHelper` makes an unknown stored class read as null instead of failing.
-  - UserModule must not depend on StudentModule (user, 2026-12-08): no `isStudent()`; callers pass the class (`hasUserableType(Student::class)`).
-  - Default `0001_01_01_000000_create_users_table` migration now creates only `password_reset_tokens` + `sessions`.
-- **Pending:** none (student items moved to StudentModule).
+  - UserModule imports no userable module (user): no `isAdmin()` / `isStudent()`; callers use `hasUserableType(X::class)`.
+  - `userable_type` / `userable_id` are not fillable; they are set only through `$userable->user()->create()`.
+  - The default `0001_01_01_000000` migration keeps only `password_reset_tokens` + `sessions`.
+- **Pending:** none.
 
 ### StudentModule
-- **Last updated:** 2026-12-08
-- **Files:** `database/Migrations/2026_12_07_000002_create_students_table.php` (moved from UserModule, same filename — already ran, not re-run), `2026_12_08_000001_move_student_class_to_student_module.php` (data: `users.userable_type` `Modules\UserModule\app\Models\Student` → `Modules\StudentModule\app\Models\Student`, with `down()`); `app/Models/Student.php`; `app/Repositories/StudentRepository.php`; `app/Services/StudentService.php` (`register`, `newReferralCode`, `normalizeReferralCode`); `app/Http/Controllers/Auth/StudentAuthModuleController.php`, `Account/StudentAccountModuleController.php`; `app/Http/Requests/{LoginStudentRequest,RegisterStudentRequest,ForgotPasswordRequest,ResetPasswordRequest}`; `app/Http/Middleware/EnsureStudent.php` (alias `student`, registered in `StudentModuleServiceProvider`); `routes/web.php`; views `auth/{login,register,forgot-password,reset-password}`, `account/dashboard`; texts in `messages.auth` / `messages.account`
-- **How it works:** Register (`StudentService::register`) creates Student + User (via `UserService::createFor`) in a transaction, generates an 8-char `referral_code`, and links `referred_by` from the input or `?ref=`. Login at `/login` calls `AuthService::login(..., Student::class)`. Password reset uses Laravel's broker; links go to students only (`sendResetLink($email, Student::class)`). `student` middleware: guest → `login`, inactive → logged out with `messages.auth.inactive`, other userable → 403. Routes (unchanged names / URLs): `login`, `login.store`, `register`, `register.store`, `password.{request,email,reset,update}`, `account.dashboard`, `account.logout`. No seeders / factories (tests use `StudentService::register`).
-- **Depends on:** UserModule (User, Userable, HasUserAccount, AuthService, UserService, `messages.auth.inactive`), LayoutModule (`auth.main`, `account.main` / sidebar)
+- **Last updated:** 2026-12-09
+- **Status:** Done:
+  - register (name, mobile number, email, college cards, password, friend's code / `?ref=`), login by mobile number + password, password reset (by email), logout, `student` middleware
+  - `/account` → profile (details, default address, referral code + link with copy, balance), edit profile, change password, default address
+  - FK `students.pickup_point_id`, `student_addresses`
 - **Decisions:**
-  - Split from UserModule (user, 2026-12-08): everything student-specific lives here; UserModule keeps only shared account code.
-  - `pickup_point_id` has no FK yet (no `pickup_points` table). Register uses `validated()` only (tested).
-- **Pending:** own reset-password email (translatable); student profile / change-password page; email verification (not requested); admin students list (`can:students`).
+  - Split from UserModule (user). No department, no year (user; `academic_year` dropped 2026-12-09).
+  - Mobile number (was "WhatsApp number", renamed by the user) = `students.phone`, Egyptian mobile `01[0125]` + 8 digits (spaces / dashes dropped), unique: it is the student login (user). The email stays for password reset.
+  - College must be an active pickup point, on register and on the profile.
+  - One default address per student, enforced in `StudentAddressService`; the student pages edit only the default one. lat / lng are stored but not on the form yet (maps later).
+  - My profile (user): Edit profile / Edit address buttons inside their panels; the address is a written block, not rows; saving the address returns to My profile; no Address link in the account menu.
+- **Pending:**
+  - Our own reset-password email (translatable).
+  - Email verification (not requested yet).
+  - Admin students list (`can:students`).
+  - Several addresses per student (only the default one has a page).
 
 ### AdminModule
 - **Last updated:** 2026-12-08
-- **Files:** `database/Migrations/2026_12_07_000002_create_admins_table.php`, `..._000003_create_permission_tables.php` (spatie, moved here); `database/Seeders/{AdminModuleDatabaseSeeder,PermissionsSeeder,SuperAdminSeeder}`; `app/Models/Admin.php`; `app/Repositories/{AdminRepository,RoleRepository,PermissionRepository}`; `app/Services/{AdminService,RoleService}`; `app/Http/Controllers/Auth/AdminAuthModuleController.php`, `Admin/{DashboardAdminModuleController,AdminAdminModuleController,RoleAdminModuleController}`; `app/Http/Requests/{LoginAdminRequest,AdminRequest,RoleRequest}`; `app/Http/Middleware/EnsureAdmin.php` (alias `admin`); `routes/web.php`; views `auth/login`, `dashboard`, `admin/admins/*`, `admin/roles/*`; texts in `messages.admins` / `messages.roles` / `messages.permissions`
-- **How it works:** `/admin/login` (guest) and everything else under `/admin` behind `admin` (userable is an Admin, active; students get 403, guests → `admin.login`). Admins and Roles CRUD are `role:super-admin` only, listed with DataTables, create / edit in the popup. `admins` holds name / phone / status, its User the email / password; the list joins `users` for the email. An admin has exactly one role (spatie, on User). `Gate::before` returns true for super-admin, so it holds no permissions itself. Guards: can't delete / deactivate yourself, can't drop your own super-admin role, at least one active super-admin stays; the `super-admin` role can't be edited / deleted; a role in use can't be deleted.
-- **Depends on:** UserModule (User, UserService, AuthService, `messages.auth.login/remember` on its login page), LayoutModule, spatie/laravel-permission (`role` / `permission` aliases in `bootstrap/app.php`)
+- **Status:** Done: admin login, dashboard, Admins + Roles CRUD (super-admin only), permissions + super-admin seeders, `admin` middleware.
+- **Decisions:** The Admins / Roles screens are super-admin only (user), so the `admins` permission isn't used yet. New permission `pickup_points`.
+- **Pending:**
+  - Decide whether the `admins` permission should open the Admins screen for sub-admins.
+  - Admin "my profile / change password" page.
+
+### PickupPointModule
+- **Last updated:** 2026-12-09
+- **Status:** Done: `pickup_points` table (name, address, notes, lat / lng, active, sort), model / repository / service, seeder (Alex Engineering, Arab Academy, Fine Arts, Pharos University), admin screen (list with search / status filters, active row toggle, drag and drop order, popup create / edit, delete with confirm).
 - **Decisions:**
-  - Permissions (guard `web`): `orders, students, pricing, coupons, referrals, ratings, content, admins` — `PermissionsSeeder::PERMISSIONS`, labels in `messages.permissions`. New admin screens: route `can:<permission>` + sidebar item in `@can`.
-  - Admins / Roles screens are super-admin only (as requested), so the `admins` permission is not used yet.
-  - Seeded super-admin: `admin@lo7a.net` / `password` (change it after the first login).
-- **Pending:** decide whether the `admins` permission should open the Admins screen for sub-admins; admin "my profile / change password" page.
+  - Admin-managed (user). No type, no spot details (user): every active point is offered to students (`activePoints()`). `notes` are admin-only for now.
+  - Sort order is not on the form or list (user): set by dragging rows (`admin.pickup_points.reorder`, the dragged rows swap their own sort orders); a new point goes last; no hint text above the list (user).
+  - A point used by students can't be deleted (422, "deactivate it instead"); the check reads `students` through the table so the module doesn't import StudentModule.
+- **Pending:** maps (lat / lng are stored), choosing a point at order time, maybe showing `notes` to students.
+  - Drag and drop order checked in headless Chrome (mouse at 1280, touch at 375), not on a real device.
 
 ## Dependencies map
-- **UserModule** ↔ StudentModule + AdminModule: shared `users` table, userable class names, `AuthService` login / reset, `HasUserAccount`, shared `messages.auth` texts. UserModule never imports StudentModule.
-- **StudentModule** ↔ LayoutModule (`account/*` layout), future Referral / Order / admin students screens.
-- **AdminModule** ↔ every future admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
-- **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, `custom.js` / `datatables.js` data attributes and JSON answers.
+- **UserModule** ↔ StudentModule + AdminModule:
+  - shared `users` table, userable class names, `AuthService` login / reset, `HasUserAccount`, shared `messages.auth` texts
+  - later, OrderModule (`orders.user_id`)
+  - UserModule imports neither StudentModule nor AdminModule.
+- **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
+- **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
+- **AdminModule** ↔ every admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
+- **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, the data attributes and JSON answers of `custom.js` / `datatables.js` (incl. `data-reorder` → a `PATCH {ids}` route answering `{message}`), the responsive rules and the "Student theme" section in `custom.css`. `student.main` links to `account.orders.index` / `account.orders.create` when they exist.
 - **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`.
-- **Model classes** ↔ data: `users.userable_type` / `model_has_roles.model_type` hold class names — moving a model = a new migration updating them (with `down()`), like StudentModule's.
+- **Model classes** ↔ data: `users.userable_type` / `model_has_roles.model_type` hold class names.
 
 ---
 
 ## Session log
 
-### 2026-12-08 — Fully responsive (phones / tablets)
-- **Changed:** viewport meta (pinch zoom allowed) in `main` + `auth/main`; popup `modal-fullscreen-sm-down`; row-menu dropdown `strategy: fixed`; `flex-wrap` on checkbox-list header / form actions; page header `g-2`; `custom.css` "Responsive" section (table nowrap + scroll, phone rules for inputs, actions, filters, DataTables footer, form buttons, popup header); CLAUDE.md responsive rule. 24 tests pass; not checked in a real browser / device yet
-- **Why:** User: the project must be fully responsive on mobile, iPads and tablets (very important)
-- **Affects:** LayoutModule (all pages), every future screen
+### 2026-12-09 — Toasts top right, profile page tweaks
+- **Changed:** `toast()` in `custom.js` → SweetAlert `top-end` (right in English, left in Arabic; admin + student pages); My profile: address shown as a written block (`.st-address`, `account.address_line.*`), Edit profile button moved into the Personal details panel, saving the address returns to My profile, Address link removed from the student account menu (`student.main`, lang `student_ui.address` deleted). 38 tests pass. Checkpoint: progress.md refreshed (current status, module dates / decisions, known issues)
+- **Why:** User requests (toast position, profile layout)
+- **Affects:** LayoutModule (`custom.js`, `student.main`, `custom.css`), StudentModule (profile, address controller)
 - **Commit:** pending
 
-### 2026-12-08 — English UI (Arabic later) + all texts in lang/{en,ar}/messages.php
-- **Changed:** `APP_LOCALE=en`, `APP_NAME=Lo7a`, faker `en_US` (`.env`, `.env.example`). Layouts take `lang` / `dir` / `data-pc-direction` from the locale (`layoutmodule.rtl_locales` = `['ar']`), `custom_rtl.css` only for RTL, Cairo `@font-face` moved into `custom.css`. Module `lang/` folders removed: all app texts in `lang/{en,ar}/messages.php` (sections `ui`, `js`, `auth`, `account`, `admins`, `roles`, `permissions`), calls `__('messages.<section>.<key>')` (159 replaced); `lang/ar/auth.php` = Laravel's lines only; `lang/en/{auth,passwords,validation,pagination}.php` copied from the framework. JS texts moved out of `custom.js` / `datatables.js` into `messages.js` (`window.lo7a.lang`, `t()`). Header welcome + roles separator via lang; super-admin seeder name, partial comments, test data in English; new test `test_direction_follows_the_locale` (24 tests pass); every used key checked in en + ar; CLAUDE.md language rule + project structure
-- **Why:** User: English only for now, maybe English + Arabic later; all texts in one lang file per language named `messages`
-- **Affects:** LayoutModule (all pages), every module's views / controllers / requests, JS, tests
+### 2026-12-09 — Default address on the profile page
+- **Changed:** `account.profile.show` has a "Default address" panel under the personal details, shown as one written address, not rows (user): label tag, "street, Building x, Floor y, Apt. z", area, landmark (`.st-address` in custom.css, `account.address_line.*` lang); Edit address button; empty state with Add address; saving the address goes back to My profile, and the account menu has no Address link any more (user); the Edit profile button moved from the page header into the Personal details panel header (user); `StudentAccountModuleController::show` gets it from `StudentAddressService::defaultFor`; lang `account.default_address` / `no_address` / `add_address` / `edit_address` (en + ar). New test `test_profile_shows_the_default_address` (38 pass). Checked in headless Chrome at 375 / 768 / 1024 (no sideways scroll)
+- **Why:** User: show the default address on My profile in its own section
+- **Affects:** StudentModule (profile page)
 - **Commit:** pending
 
-### 2026-12-08 — StudentModule split from UserModule
-- **Changed:** new `Modules/StudentModule` (Student model / repo / service, student auth + account controllers, Form Requests, `student` middleware, routes, views, `studentmodule::auth` / `account` lang, students migration moved with the same filename); UserModule keeps User, Userable, HasUserAccount, AuthService, UserService, users migration. `User::isStudent()` → `hasUserableType($class)`; `AuthService::sendResetLink($email, $userableType)`. Data migration `2026_12_08_000001_move_student_class_to_student_module` (ran locally; local DB had no students). Controllers renamed `StudentAuthModuleController` / `StudentAccountModuleController`, `LoginUserRequest` → `LoginStudentRequest`. Tests, account sidebar, `modules_statuses.json`, CLAUDE.md updated; new test for the data migration (23 tests pass).
-- **Why:** User wants student code in its own module, UserModule shared only
-- **Affects:** UserModule, StudentModule, AdminModule login texts, LayoutModule account sidebar, tests
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-09 — Student login by mobile number
+- **Changed:** new migration `2026_12_09_000002_add_unique_phone_to_students`; `AuthService::loginFound()` (login a user the caller found, same type / active checks as `login()`, dummy hash check when not found); `StudentRepository::findByPhone`, `StudentService::findUserByPhone`; `LoginStudentRequest` (phone, normalized), login view (mobile field), controller; phone unique on register / profile (`StudentProfileRules::profileRules(?$studentId)`, `messages.account.phone_taken`), phone hint says it is the login (en + ar). Admin login unchanged (email). Tests: phone login, not by email, inactive, admin number refused, unique number on profile / register; `makeStudent()` gives each student its own number (37 pass). Migrated locally
+- **Why:** User: students log in with their mobile number
+- **Affects:** StudentModule (login, register, profile), UserModule `AuthService`
+- **Commit:** pending
 
-### 2026-12-08 — userable_type = class name
-- **Changed:** removed `Relation::enforceMorphMap` (AppServiceProvider); `users.userable_type` now stores `Modules\...\Admin` / `Modules\...\Student`; login / list / `User::isAdmin()` compare with `Admin::class` / `Student::class`; tests, CLAUDE.md "Accounts", migrations comments updated; local DB re-seeded
-- **Why:** User wants the full class name in userable_type
-- **Affects:** UserModule, AdminModule, any future morph column
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-09 — Migrations merged per table
+- **Changed:** PickupPointModule: one migration `2026_12_07_000000_create_pickup_points_table` (final columns; runs before `students`). StudentModule: `create_students_table` now has the `pickup_point_id` FK and no year; removed `2026_12_08_000003` (FK), `000004` / `2026_12_09_000001` (year added / dropped), PickupPointModule `2026_12_08_000002` / `000006`. `move_student_class` (data only) and `create_student_addresses_table` kept. Local DB: `migrate:fresh --seed`, full rollback checked (super admin now has the English seeder name). 37 tests pass
+- **Why:** User: one migration file for PickupPointModule, StudentModule migrations merged by table
+- **Affects:** PickupPointModule, StudentModule migrations; any DB that ran the old files must be rebuilt
+- **Commit:** pending
 
-### 2026-12-08 — users = login only (userable morph)
-- **Changed:** `users` now has only email, password, `userable_type` / `userable_id` (was name / phone / status + `profile` morph); name / phone / status moved to `students` and `admins`; `Profile` contract → `Userable`; services, admin list / form, layouts, tests, CLAUDE.md "Accounts" updated. The (uncommitted, local-only) migrations were edited and re-run with `migrate:fresh --seed`.
-- **Why:** User asked for the same users table as their other projects (userable_type / userable_id)
-- **Affects:** UserModule, AdminModule, layouts (header name)
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-09 — No year on the student forms
+- **Changed:** new migration `2026_12_09_000001_drop_academic_year_from_students`; year removed from register / profile edit / profile page, `StudentProfileRules`, `StudentService` (`yearOptions()` gone), `Student` (`YEARS`, fillable, cast), both controllers; partial `college-year` → `college`; lang `auth.attributes.academic_year` + `account.years` removed (en + ar); tests updated (37 pass). Migrated locally (rollback checked)
+- **Why:** User: no need for the year
+- **Affects:** StudentModule (register, profile)
+- **Commit:** pending
 
-### 2026-12-08 — Brand colors
-- **Changed:** template CSS copies recolored (blue → `#c2410c`), `custom.css` brand variables (`#15181a` text, white backgrounds), confirm buttons use the brand color (`custom.js`), DataTables "loading" text in Arabic (`datatables.js`)
-- **Why:** User gave the project palette (#15181a, #c2410c, #ffffff)
-- **Affects:** All pages (LayoutModule)
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-08 — Drag and drop order of the pickup points
+- **Changed:** SortableJS 1.15.7 copied to `public/assets/admin/js/plugins/Sortable.min.js`; generic `data-reorder` + `th[data-reorder-handle]` in `datatables.js` (handle hides while a column order is chosen); `datatable-assets` `reorder` param; "drag and drop" CSS in `custom.css`. PickupPointModule: `PATCH admin.pickup_points.reorder` (`PickupPointReorderRequest`), `PickupPointService::reorder()` (swaps the sent rows' own sort orders, renumbers when they repeat), repository `sortOrders` / `renumberAll` / `setSortOrder`; the list orders by `sort_order` with a yajra `order()` callback when no column order is sent. Lang `js.table.drag`, `pickup_points.reordered`; the list has no hint text above it (user); fixed the stale search placeholder ("area or spot"). New test `test_reorder_by_drag_and_drop` (37 pass). Checked in headless Chrome: mouse drag at 1280, touch drag at 375, no sideways scroll
+- **Why:** User: admins set the order by dragging rows up and down. Same day: student phone field label "WhatsApp number" → "Mobile number" (en + ar, hint too)
+- **Affects:** LayoutModule (`datatables.js`, `datatable-assets`, `custom.css`; any list can use it), PickupPointModule
+- **Commit:** pending
 
-### 2026-12-07 — Foundation: layout, accounts, admins & roles
-- **Changed:** LayoutModule (DESIGN look, RTL, Lo7a logo, ported custom.js / datatables.js), UserModule (users + students, student auth, `student` middleware, /account), AdminModule (admins, admin login, `admin` middleware, Admins + Roles CRUD, seeders), spatie/laravel-permission, Arabic lang files, 22 feature tests
-- **Why:** User asked for the base build from the DESIGN and STRUCTURE references
-- **Affects:** Every future module
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-08 — Pickup points simplified
+- **Changed:** new migration `2026_12_08_000006_simplify_pickup_points_table` (`area` → `address`, drop `spot` + `type`, add `notes`); model / request / service / admin list + form / seeder updated; type filter and `typeOptions()` removed; `activeColleges()` / `activeCollegeIds()` → `activePoints()` / `activePointIds()` (StudentModule register / profile); sort order removed from the admin form and list (a new point gets max + 10, edits keep it, the list still orders by it when no column is clicked); lang `pickup_points` keys (en + ar); tests updated (36 pass). Migrated locally (rollback checked)
+- **Why:** User: no type, area → address, no spot details, add notes, no sort order on the form or list
+- **Affects:** PickupPointModule, StudentModule (college cards, profile, validation)
+- **Commit:** pending
 
-### 2026-12-07 — Add layered architecture rule
-- **Changed:** `CLAUDE.md`: added the "Project Architecture" section; `docs/progress.md`: filled in from the template
-- **Why:** User asked for the layering rule
-- **Affects:** All future modules
-- **Commit:** `0d71433` (AdminModule, UserModule, StudentModule)
+### 2026-12-08 — Student theme, PickupPointModule, student profile / password / address
+- **Changed:** LayoutModule `student.main` (top navbar: My orders / New order — disabled until the orders routes exist — account dropdown) + `student.auth`, "Student theme" CSS (grid paper, sharp corners), `choice-cards` partial, `[data-copy]` in `custom.js`; all student pages moved to them. New PickupPointModule (table, model / repo / service, seeder, admin CRUD + row toggle + delete guard, `pickup_points` permission + sidebar). StudentModule: migrations (FK `pickup_point_id`, `academic_year`, `student_addresses`), register with WhatsApp / college / year, `account.profile.{show,edit,update}`, `account.password.*`, `account.address.*`, `/account` → profile. Lang `student_ui`, `pickup_points`, new `account` / `auth` keys (en + ar). Tests: new `StudentAccountTest`, `PickupPointsTest`; register tests updated (36 pass). Migrated + seeded locally
+- **Why:** User: own student look, admin-managed pickup points, student account pages
+- **Affects:** LayoutModule (student pages), StudentModule, PickupPointModule, AdminModule (permission / sidebar), DatabaseSeeder
+- **Commit:** pending
+
+### 2026-12-08 — Removed User::isAdmin()
+- **Changed:** `User::isAdmin()` and its `Admin` import removed from UserModule; `EnsureAdmin` and `Gate::before` (`AppServiceProvider`) now call `hasUserableType(Admin::class)`; `01-overview.md` Accounts updated. 24 tests pass
+- **Why:** User: UserModule must not import AdminModule
+- **Affects:** UserModule, AdminModule middleware, AppServiceProvider
+- **Commit:** pending
+
+### 2026-12-08 — Context docs split out of CLAUDE.md
+- **Changed:** new `docs/context/01-overview.md` (what it is, stack, architecture, accounts, language, design, responsive, conventions), `02-database-and-flows.md`, `03-layouts-and-views.md`, all from the current code. CLAUDE.md now has only session rules, commands and Rules; it imports `01-overview.md` and points to 02 / 03. The "when done" step now also updates the affected context files. progress.md module sections cut to status / decisions / pending (files and how-it-works now live in 02 / 03); dependencies map moved here from CLAUDE.md
+- **Why:** User: keep project knowledge in topic files, CLAUDE.md for session rules, no duplication
+- **Affects:** docs only
+- **Commit:** pending

@@ -1,0 +1,150 @@
+# 03 — Layouts and views
+
+> State of the code on 2026-12-08. All layouts and shared partials live in `Modules/LayoutModule/resources/views` (`layoutmodule::`).
+> Design, language and responsive *rules* are in `01-overview.md`; this file covers how they are built.
+
+---
+
+## 1. Assets
+
+- **Template:** the HighPoint menus and pages were dropped.
+- **Brand colors:**
+  - The template blue was recoloured in place in our copies of `public/assets/admin/css/style.css` and `style-preset.css`. Re-copying the template CSS would undo this.
+  - The dark text colors are set through `--lo7a-*` variables in `custom.css`.
+  - The Cairo `@font-face` rules are in `custom.css`.
+- **Logo:** `logo.png` (plus `favicon.png`) has wide white margins, so show it with `<span class="brand-logo" style="--logo-h: 80px"><img …></span>`.
+- **All assets are local** (no CDN):
+  - `public/assets/admin/` — template CSS, fonts (phosphor, tabler, feather, fontawesome, material, Cairo) and JS plugins (Bootstrap, Popper, SimpleBar, DataTables 2, SweetAlert2)
+  - `public/assets/vendor/jquery`
+  - `public/assets/css/custom.css` — **all** custom CSS
+  - `public/assets/js/custom.js` — popup, ajax forms, confirms, toggles, dynamic forms
+  - `public/assets/js/datatables.js` — lists plus the `window.dataTables` row API
+- **RTL:** `custom_rtl.css` loads only for locales in `config('layoutmodule.rtl_locales')` (`['ar']`).
+
+---
+
+## 2. Layout files
+
+| View | Use |
+|---|---|
+| `main` | Shell of the logged-in areas: `<html lang dir>`, sidebar, header, page title and `actions`, flash, a single `.card` around `content`, footer, `#app-modal`, `#field-error-template` |
+| `admin.main` | `@extends('layoutmodule::main')` with the admin header, sidebar `admin.sidebar` and `admin.logout` |
+| `account.main` / `account.sidebar` | **Not used any more** (student pages moved to `student.main`); kept until their deletion is confirmed |
+| `auth.main` | Admin login page (template look): centred card with the logo. Sections: `title`, `subtitle`, `content`, `below` |
+| `student.main` | Student area (Student theme): sticky top navbar (logo → `account.dashboard`, "My orders", "New order", account dropdown: Profile / Password / Logout; the address page is reached from the profile's address section), page title + `actions`, flash, `content`, footer. No sidebar, no card wrapper: pages put blocks in `.st-panel`. Below `lg` the menu collapses behind the toggler |
+| `student.auth` | Student guest pages (login / register / forgot / reset): logo, `.st-panel` with `title`, `subtitle`, `success` flash, `content`, then `below`. `auth-size`: `sm` (default, 460px) / `lg` (720px, register) |
+| `student.partials.head` / `student.partials.scripts` | `<head>` (reuses `head-assets`) and JS of the student layouts: Popper, Bootstrap, jQuery, SweetAlert2, `custom.js` (not the template's `script.js` / `theme.js`) |
+| `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
+| `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`. The welcome text is hidden below `md` |
+| `sidebar` | Shell. Params: `homeUrl`, `menu` (the view that holds the `<li>` items) |
+| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')` |
+| `flash`, `footer` | Validation errors and `success` alert; footer line |
+| `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: messages.js}` |
+
+**Sections a page fills:** `title`, `actions` (buttons next to the title), `content`. Extra CSS / JS goes in `@push('styles')` / `@push('scripts')`.
+
+---
+
+## 3. Shared partials (`layoutmodule::partials.*`)
+
+| Partial | Params |
+|---|---|
+| `field` | `name`, `label`, `type` (text / email / password / tel / number / date / textarea / select / file), `value`, `required`, `options` (`[value => label]` or `[value => ['name', 'data' => [...]]]`), `placeholder` (empty first option of a select), `hint`, `attrs` (raw attributes, e.g. `'dir=ltr autofocus'`), `size` (`lg`), `wrapperClass` (default `col-12`) |
+| `checkbox` | `name`, `label`, `checked`, `hint`, `wrapperClass` (sends `0` when unticked) |
+| `checkbox-list` | `name`, `label`, `options`, `checked` (array), `wrapperClass`; has "select all" |
+| `form-actions` | `cancel` (URL used on a full page; inside the popup, Cancel closes it or goes back) |
+| `row-menu` | `links` (`label`, `icon`, `url`, `modal`, `blank`, `can`), `actions` (`view`, `data`, `can`; rendered with `menu => true`) |
+| `row-toggle` | `url`, `row`, `name`, `checked`, `on` / `off`, `method` (default PATCH), `onLabel` / `offLabel`, `title` |
+| `status-badge` | `status` (`active` → green, anything else → red; text from `messages.ui.status.*`) |
+| `menu-item` | `route`, `icon` (phosphor `ph-*`), `label`, `active` (route pattern) |
+| `datatable-assets` | Include once on a list page (DataTables CSS / JS + `datatables.js`). `reorder` (true = also loads `Sortable.min.js`, for `data-reorder`) |
+| `datatable-clear` | No params. The Clear button of a filters form |
+| `filter-options` | `options` (`[id => ['name', 'active']]`), `prefix`; inactive options are greyed |
+| `choice-cards` | Radios shown as cards (pick one). `name`, `label`, `required`, `value`, `options` (`[value => ['title', 'subtitle', 'icon']]`), `columns` (each card, default `col-12 col-sm-6`), `wrapperClass`, `hint`, `empty`. Used for the college on register / profile |
+
+CSS classes for form elements and menus come from `config('layoutmodule.form.*')` / `config('layoutmodule.menu.*')`. Don't hard-code them.
+`partials/gallery` and `partials/images-input` are **not ported yet**; port them with the first upload screen.
+
+---
+
+## 4. JS data attributes
+
+**Popup (`custom.js`)**
+- `a[data-modal]` — opens the URL in `#app-modal`. Opened from inside the popup, it is stacked, and Cancel goes back to the previous page.
+- `data-modal-replace` — replace the popup page instead of stacking.
+- `[data-modal-back]` — a button shown only when there is a page to go back to.
+
+**Forms**
+- `form[data-ajax]` — sent by fetch; the JSON answer is handled as follows:
+
+  | Key | Effect |
+  |---|---|
+  | `message` | toast (SweetAlert2, top end: right in English, left in Arabic) |
+  | `row` | update the row (`null` removes it) |
+  | `reload` | reload the lists on the page |
+  | `redirect` | go there when the list isn't on the page |
+  | `counts` | update `[data-counter=…]` |
+  | `modal` | show that page in the popup |
+  | status 422 | errors appear under `[data-field="name"]` |
+
+- `data-row="{id}"` — the list row the form changes; the list's filters are sent as `list[...]`.
+- `data-confirm`, `data-confirm-title`, `data-confirm-button`, `data-confirm-variant` (`success` / `warning` / `danger`) — SweetAlert2 prompt before sending.
+- `form[data-toggle-form]` — a switch that saves on click (the `row-toggle` partial).
+- `[data-show-if="checkbox"]`, `"!checkbox"`, `"field=value other"` — show / hide; `[data-disable-if]` + `data-default-from` — disable / empty.
+- `[data-checkbox-list] [data-check-all]` — select all.
+- `[data-copy="#input-id"]` — a button that copies the input's value (or element text) and shows a `copied` toast.
+
+**Lists (`datatables.js`)**
+- `table[data-datatable]` — attributes: `data-url`, `data-filters="#form-id"`, `data-order='[[0,"asc"]]'`, `data-empty`.
+- Per `<th>`: `data-data` (the JSON key), `data-name` (the column to order by), `data-orderable="false"`, `data-class`, `data-visible-if`.
+- Drag and drop order: `data-reorder="{{ route(...reorder) }}"` on the table + a first `<th data-reorder-handle></th>` + `datatable-assets` with `['reorder' => true]`.
+  - The handle (40px, works with touch) drags a row; on drop it sends `PATCH {ids: [the page's row ids in the new order]}` (JSON, CSRF header) and toasts the answer's `message`. A failed save redraws the page.
+  - Only while no column order is chosen: the handle column hides otherwise. DataTables 2 leaves `[[col, ""]]` after the 3rd header click; that counts as no order (in JS and on the server).
+  - No `data-order` on such a table: the server orders by `sort_order` when no column order is sent (yajra `->order()` callback, because yajra reads an empty direction as `desc`).
+- Filters form:
+  - `input[name=search]` searches while typing.
+  - Other inputs and selects apply on change.
+  - `[data-filter-tab]` buttons fill a hidden filter input.
+  - `[data-initial]` gives a filter its starting value.
+  - `[data-filter-keep]` marks a view choice: it is sent but not cleared.
+  - `[data-clear-button]` clears all the filters.
+
+---
+
+## 5. Page templates to copy
+
+| Need | Copy from |
+|---|---|
+| List page (filters + DataTable + "Add" button in `actions`) | `adminmodule::admin/admins/index` (with a status filter) or `admin/roles/index` (search only) |
+| Create / edit (popup or full page) | `admin/admins/{create,edit}` + `partials/form` (fields with `col-md-6`) |
+| Row actions / delete | `admin/admins/partials/{row-actions,delete-form}` |
+| List controller (`data` / `table` / `row`, JSON answers) | `AdminAdminModuleController` |
+| Admin list with an active toggle + type filter | `pickuppointmodule::admin/pickup-points/index` + `PickupPointAdminModuleController` |
+| Student guest page | `studentmodule::auth/{login,register}` (extends `layoutmodule::student.auth`) |
+| Student page with panels | `studentmodule::account/profile/show` (`.st-panel` + `.st-panel__header` / `__body`, `.st-details` label / value list, `.st-address` written address block) |
+| Student form page | `studentmodule::account/{profile/edit,password,address}` (normal POST form in a `.st-panel`, `form-actions` with `cancel`) |
+
+Views that open in the popup extend `request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main'`.
+
+---
+
+## 6. Responsive implementation
+
+The rules are in `01-overview.md`. Already built — in `custom.css` (section "Responsive") and the layouts:
+- **Viewport** allows pinch zoom (`width=device-width, initial-scale=1, viewport-fit=cover`).
+- **Breakpoints** are Bootstrap's (sm 576, md 768, lg 992, xl 1200). The template turns the sidebar into a slide-in menu below 1025px.
+- **List cells** use `nowrap` and scroll sideways; `td.text-wrap` opts a cell out.
+- **Phones:**
+  - Inputs are 16px, so iOS doesn't zoom in on focus.
+  - These stack full width: page title and actions, filters, Save / Cancel, and the DataTables length / info / paging.
+- **Popup:** `modal-fullscreen-sm-down`.
+- **Row "⋮" menu:** Popper `strategy: fixed`, so `.table-responsive` doesn't clip it.
+- **Student theme** (`custom.css` section "Student theme"): inputs / buttons at least 44px; the navbar collapses below 992px and the account dropdown opens inline at full width; on phones the page actions go full width and `.st-details` stacks label over value.
+
+## 7. Student theme (CSS)
+
+All in `custom.css`, section "Student theme", scoped to `body.student-theme`:
+- Background: CSS-only grid of 20px squares with a stronger line every 100px.
+- `--bs-border-radius*: 0` plus explicit `border-radius: 0` on buttons, inputs, dropdowns, alerts, badges.
+- Inputs: soft dark border, dark border + accent offset shadow on focus. `.btn-primary` = accent, hover dark; `.btn-outline-dark` for secondary actions.
+- Classes: `.st-nav*`, `.st-main`, `.st-page-header` / `.st-page-title` (accent bar) / `.st-page-actions`, `.st-panel` (+ `__header`, `__title`, `__body`), `.st-details`, `.st-code`, `.st-stat__*`, `.st-footer`, `.st-auth*`, `.st-soon`, `.choice-card*`.

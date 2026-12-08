@@ -5,6 +5,7 @@ namespace Modules\StudentModule\app\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\PickupPointModule\app\Models\PickupPoint;
 use Modules\UserModule\app\Contracts\Userable;
 use Modules\UserModule\app\Models\Concerns\HasUserAccount;
 
@@ -31,6 +32,17 @@ class Student extends Model implements Userable
     public function referrals(): HasMany
     {
         return $this->hasMany(Student::class, 'referred_by');
+    }
+
+    // the college / pickup point chosen at register
+    public function pickupPoint(): BelongsTo
+    {
+        return $this->belongsTo(PickupPoint::class);
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(StudentAddress::class);
     }
 
     public function homeRoute(): string
