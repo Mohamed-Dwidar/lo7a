@@ -16,7 +16,7 @@ class SuperAdminSeeder extends Seeder
         }
 
         $adminService->create([
-            'name' => 'المدير العام',
+            'name' => 'Super Admin',
             'email' => 'admin@lo7a.net',
             'password' => 'password',
             'status' => 'active',

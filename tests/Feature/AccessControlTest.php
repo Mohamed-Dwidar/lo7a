@@ -89,7 +89,7 @@ class AccessControlTest extends TestCase
     public function test_register_can_not_create_an_admin(): void
     {
         $response = $this->post(route('register.store'), [
-            'name' => 'محاولة',
+            'name' => 'Attempt',
             'email' => 'hacker@example.com',
             'phone' => '01011111111',
             'password' => 'secret-123',
@@ -108,7 +108,7 @@ class AccessControlTest extends TestCase
             ['id', 'email', 'password', 'userable_type', 'userable_id', 'remember_token', 'created_at', 'updated_at'],
             \Illuminate\Support\Facades\Schema::getColumnListing('users')
         );
-        $this->assertSame('محاولة', $user->userable->name);
+        $this->assertSame('Attempt', $user->userable->name);
         $this->assertSame(Student::class, $user->userable_type);
         $this->assertInstanceOf(Student::class, $user->userable);
         $this->assertSame('active', $user->userable->status);
@@ -128,7 +128,7 @@ class AccessControlTest extends TestCase
             ->assertOk()->assertSee($referrer->referral_code);
 
         $this->post(route('register.store'), [
-            'name' => 'مدعو', 'email' => 'invited@example.com', 'phone' => '01022222222',
+            'name' => 'Invited', 'email' => 'invited@example.com', 'phone' => '01022222222',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123',
             'referral_code' => strtolower($referrer->referral_code),
         ])->assertRedirect(route('account.dashboard'));
@@ -139,7 +139,7 @@ class AccessControlTest extends TestCase
 
         $this->post('/account/logout');
         $this->post(route('register.store'), [
-            'name' => 'خطأ', 'email' => 'wrong@example.com', 'phone' => '01033333333',
+            'name' => 'Wrong', 'email' => 'wrong@example.com', 'phone' => '01033333333',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123', 'referral_code' => 'NOPE1234',
         ])->assertSessionHasErrors('referral_code');
     }
@@ -163,8 +163,8 @@ class AccessControlTest extends TestCase
     {
         Route::middleware(['web', 'admin', 'can:orders'])->get('admin/test-orders', fn () => 'orders page');
 
-        $this->makeRole('محرر', ['content']);
-        $subAdmin = $this->makeAdmin('محرر');
+        $this->makeRole('Editor', ['content']);
+        $subAdmin = $this->makeAdmin('Editor');
 
         $this->assertFalse(Gate::forUser($subAdmin)->allows('orders'));
         $this->assertTrue(Gate::forUser($subAdmin)->allows('content'));

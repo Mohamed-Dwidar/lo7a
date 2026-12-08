@@ -27,7 +27,7 @@ class AdminRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('adminmodule::admins.attributes');
+        return __('messages.admins.attributes');
     }
 
     public function authorize(): bool

@@ -18,13 +18,13 @@ When a task is finished, or when I say "update progress" or run /checkpoint, upd
 
 ## About
 
-Lo7a (lo7a.net): Arabic platform where students upload drawings, set print specs per file, and receive printed boards at their college or another address. Three parts: Landing page, Student account, Admin dashboard. No online payment gateway (cash / InstaPay / wallet).
+Lo7a (lo7a.net): platform where students upload drawings, set print specs per file, and receive printed boards at their college or another address. Three parts: Landing page, Student account, Admin dashboard. No online payment gateway (cash / InstaPay / wallet).
 
 ## Stack
 
 - Framework: Laravel 13 / PHP 8.4
 - Database: MySQL 8.4
-- Frontend: Blade + jQuery (`custom.js`) + DataTables, Arabic RTL
+- Frontend: Blade + jQuery (`custom.js`) + DataTables, English LTR (Arabic RTL may be added later)
 - Auth: custom, single `web` guard (see Accounts)
 - Permissions: spatie/laravel-permission (on `User`)
 - Key packages: nwidart/laravel-modules, prettus/l5-repository, yajra/laravel-datatables-oracle
@@ -41,6 +41,7 @@ Lo7a (lo7a.net): Arabic platform where students upload drawings, set print specs
 
 - `Modules/{Name}Module/` — one module per feature: `app/{Http/Controllers/{Account|Admin|Guest|Auth}, Http/Requests, Models, Repositories, Services}`, `database/Migrations`, `resources/views`, `routes/web.php`
 - `Modules/LayoutModule/` — layouts (`main`, `admin/*`, `account/*`, `modal`), sidebars, shared partials (`partials/field`, `checkbox`, `filter-options`, `row-menu`, `row-toggle`, `form-actions`, `datatable-*`, `gallery`, `images-input`), `config/config.php` (form / menu class strings)
+- `lang/{en,ar}/messages.php` — ALL UI texts (see Conventions: Language); other files there are Laravel's own
 - `app/Helpers/` — traits: `LocalizedHelper` (name_ar/name_en → `->name`, `orderByLocalized`), `SafeMorphHelper` (morphTo → null for unknown / empty types; uses `app/Models/Relations/SafeMorphTo`), `UploaderHelper`
 - `app/Providers/AppServiceProvider.php` — `Str::humanize()` macro, `Gate::before` for super-admin
 - `public/assets/css/custom.css` — ALL custom CSS; `public/assets/js/custom.js` — modal, ajax forms, dynamic forms, toggles; `public/assets/js/datatables.js` — DataTables + `window.dataTables` row API
@@ -50,7 +51,7 @@ Lo7a (lo7a.net): Arabic platform where students upload drawings, set print specs
 
 - `users` = login only: email, password, `userable_type` / `userable_id` (`morphs('userable')`, unique pair) — same pattern as STRUCTURE (Pivot).
 - Userables: `students` (StudentModule), `admins` (AdminModule), each with name, phone, status (+ its own data); they implement `Userable` and use `HasUserAccount`. `userable_type` stores the full class name (`Modules\StudentModule\app\Models\Student`, `Modules\AdminModule\app\Models\Admin`, no morph map) — moving / renaming a userable class needs a new migration updating `users.userable_type` (and `model_has_roles.model_type` for `User`), with `down()`.
-- UserModule = shared account code only (`User`, `Userable`, `HasUserAccount`, `AuthService`, `UserService`, users migration). It never imports a userable's module: the owner module passes its class (`$user->hasUserableType(Student::class)`, `AuthService::login(..., Student::class)`). Each userable module owns its auth pages, middleware, views and lang.
+- UserModule = shared account code only (`User`, `Userable`, `HasUserAccount`, `AuthService`, `UserService`, users migration). It never imports a userable's module: the owner module passes its class (`$user->hasUserableType(Student::class)`, `AuthService::login(..., Student::class)`). Each userable module owns its auth pages, middleware and views (texts are in the root `lang/`).
 - Student-only data (referral_code, referred_by → students.id, balance, pickup_point_id) lives in `students`, not `users`.
 - Admin areas: `/admin/*` behind `admin` middleware (AdminModule; userable is an Admin) on the whole route group. Student area: `/account/*` behind `student` middleware (StudentModule).
 - Register creates Student + User only; never accept `userable_type` from the request.
@@ -64,13 +65,13 @@ Lo7a (lo7a.net): Arabic platform where students upload drawings, set print specs
 - Validation: Form Requests
 - Business logic: in Services — flow is Controller → Service → Repository → Model (see Project Architecture)
 - Reusable UI: `Modules/LayoutModule` partials
-- Language / direction: Arabic RTL UI; code, DB and comments in English; UI texts via lang files
-- Naming: snake_case DB columns, plural tables, singular models; generic names in code (`User`, `pickup_points`), "طالب" only in UI texts
+- Language / direction: one UI language for now, English (`APP_LOCALE=en`, LTR). Arabic may become a second language later, so: every UI text goes in ONE file per language: `lang/en/messages.php` (no `lang` folder inside modules), in sections: `ui` (shared layout), `js` (custom.js / datatables.js texts → `window.lo7a.lang` / `t()`), `auth` (login / register / password pages), `account` (student area), `admins`, `roles`, `permissions`; a new feature adds its own section (e.g. `orders`). Use `__('messages.<section>.<key>')`. The only other files are Laravel's own groups, which keep their names: `auth` (`failed` / `password` / `throttle`), `passwords`, `validation`, `pagination` (copied from the framework into `lang/en` so both languages have the same files); keep `lang/ar/messages.php` with the same keys when adding or changing a key; direction comes from the locale (`config('layoutmodule.rtl_locales')`), never hardcoded `dir`. Code, DB and comments in English
+- Naming: snake_case DB columns, plural tables, singular models; generic names in code (`User`, `pickup_points`), "Student" wording only in UI texts
 
 ## Dependencies map (what affects what)
 
-- **UserModule** ↔ StudentModule + AdminModule (shared `users` table, `Userable` / `HasUserAccount`, `AuthService`, `usermodule::auth` shared texts); OrderModule (orders.user_id). UserModule depends on neither userable module's code except the existing `User::isAdmin()` (AdminModule).
-- **StudentModule** ↔ UserModule (User, AuthService, UserService), LayoutModule (`account/*` layout + sidebar use `studentmodule::account`), AdminModule (admin screens on students later), ReferralModule (students.referred_by, balance), OrderModule (student area)
+- **UserModule** ↔ StudentModule + AdminModule (shared `users` table, `Userable` / `HasUserAccount`, `AuthService`, shared `messages.auth` texts); OrderModule (orders.user_id). UserModule depends on neither userable module's code except the existing `User::isAdmin()` (AdminModule).
+- **StudentModule** ↔ UserModule (User, AuthService, UserService), LayoutModule (`account/*` layout + sidebar use `messages.account` texts), AdminModule (admin screens on students later), ReferralModule (students.referred_by, balance), OrderModule (student area)
 - **AdminModule** ↔ every admin screen (permissions names must match seeder)
 - **LayoutModule** ↔ all modules' views
 

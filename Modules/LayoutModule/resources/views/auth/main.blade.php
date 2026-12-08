@@ -2,8 +2,9 @@
     Guest pages (login / register / password): the DESIGN template's auth page.
     Sections: title, subtitle, content (the form), below (links under the form).
 --}}
+@php($dir = in_array(app()->getLocale(), config('layoutmodule.rtl_locales', [])) ? 'rtl' : 'ltr')
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
 
 <head>
     <title>@yield('title') - {{ config('app.name') }}</title>
@@ -14,7 +15,7 @@
     @include('layoutmodule::partials.head-assets')
 </head>
 
-<body data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="rtl"
+<body data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="{{ $dir }}"
     data-pc-theme="light">
     <div class="loader-bg">
         <div class="loader-track">

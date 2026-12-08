@@ -18,7 +18,7 @@ class ResetPasswordRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('studentmodule::auth.attributes');
+        return __('messages.auth.attributes');
     }
 
     public function authorize(): bool

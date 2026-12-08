@@ -8,7 +8,7 @@
         <label class="{{ config('layoutmodule.form.label') }} mb-0">{{ $label }}</label>
         <div class="form-check mb-0">
             <input type="checkbox" class="{{ config('layoutmodule.form.checkbox') }}" id="field-{{ $name }}-all" data-check-all>
-            <label for="field-{{ $name }}-all" class="{{ config('layoutmodule.form.checkbox_label') }}">{{ __('adminmodule::roles.select_all') }}</label>
+            <label for="field-{{ $name }}-all" class="{{ config('layoutmodule.form.checkbox_label') }}">{{ __('messages.roles.select_all') }}</label>
         </div>
     </div>
     <div class="row g-2">

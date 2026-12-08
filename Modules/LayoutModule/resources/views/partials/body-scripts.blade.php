@@ -1,4 +1,6 @@
 {{-- JS of the template + jQuery (local) + SweetAlert2 (local) + public/assets/js/custom.js --}}
+{{-- UI texts of custom.js / datatables.js (messages.js in lang/{locale}/messages.php, current locale) --}}
+<script>window.lo7a = { lang: @json(__('messages.js')) };</script>
 <script src="{{ asset('assets/admin/js/plugins/popper.min.js') }}"></script>
 <script src="{{ asset('assets/admin/js/plugins/simplebar.min.js') }}"></script>
 <script src="{{ asset('assets/admin/js/plugins/bootstrap.min.js') }}"></script>

@@ -28,7 +28,7 @@ class EnsureAdmin
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('admin.login')->withErrors(['email' => __('adminmodule::admins.inactive')]);
+            return redirect()->route('admin.login')->withErrors(['email' => __('messages.admins.inactive')]);
         }
 
         return $next($request);

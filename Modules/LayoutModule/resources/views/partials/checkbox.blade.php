@@ -1,6 +1,6 @@
 {{--
     Template style checkbox; sends 0 when it is not checked.
-    @include('layoutmodule::partials.checkbox', ['name' => 'is_active', 'label' => 'نشط', 'checked' => true, 'hint' => '...'])
+    @include('layoutmodule::partials.checkbox', ['name' => 'is_active', 'label' => 'Active', 'checked' => true, 'hint' => '...'])
 --}}
 @php($id = 'field-' . $name)
 <div data-field="{{ $name }}" class="{{ $wrapperClass ?? 'col-12' }} mb-3">

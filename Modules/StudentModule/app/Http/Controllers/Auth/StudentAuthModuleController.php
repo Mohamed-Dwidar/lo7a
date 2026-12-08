@@ -54,7 +54,7 @@ class StudentAuthModuleController extends Controller
         $user = $this->studentService->register($request->validated());
         $this->authService->loginUser($user, $request);
 
-        return redirect()->route('account.dashboard')->with('success', __('studentmodule::auth.registered'));
+        return redirect()->route('account.dashboard')->with('success', __('messages.auth.registered'));
     }
 
     public function logout(Request $request)

@@ -4,6 +4,12 @@ return [
     'name' => 'LayoutModule',
 
     /*
+     * Locales written right to left. The layouts set <html dir> / data-pc-direction from the current locale
+     * and load the template's custom_rtl.css only for these. The app is English (LTR) for now; Arabic may come later.
+     */
+    'rtl_locales' => ['ar'],
+
+    /*
      * Form element classes of the template (Light Able / Bootstrap 5, from the DESIGN reference).
      * Use them through layoutmodule::partials.field or config('layoutmodule.form.input') etc.
      */

@@ -29,13 +29,13 @@ class RegisterStudentRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('studentmodule::auth.attributes');
+        return __('messages.auth.attributes');
     }
 
     public function messages(): array
     {
         return [
-            'referral_code.exists' => __('studentmodule::auth.referral_invalid'),
+            'referral_code.exists' => __('messages.auth.referral_invalid'),
         ];
     }
 

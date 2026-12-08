@@ -19,7 +19,7 @@ class RoleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('adminmodule::roles.attributes');
+        return __('messages.roles.attributes');
     }
 
     public function authorize(): bool

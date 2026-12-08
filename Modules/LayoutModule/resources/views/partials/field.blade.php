@@ -1,11 +1,11 @@
 {{--
     Form field (template style) with label + hint + validation error.
     @include('layoutmodule::partials.field', [
-        'name' => 'name', 'label' => 'الاسم',
+        'name' => 'name', 'label' => 'Name',
         'type' => 'text|email|password|tel|number|date|textarea|select|file',  (default text)
         'value' => $model->name ?? null, 'required' => true,
         'options' => [value => label] or [value => ['name' => label, 'data' => ['amount' => 10]]] (select),
-        'placeholder' => '- اختر -' (select: an empty first option), 'hint' => '...', 'attrs' => 'dir=ltr autofocus',
+        'placeholder' => '- Select -' (select: an empty first option), 'hint' => '...', 'attrs' => 'dir=ltr autofocus',
         'size' => 'lg' (login / register pages), 'wrapperClass' => 'col-md-6' (the field box, default col-12),
     ])
 --}}

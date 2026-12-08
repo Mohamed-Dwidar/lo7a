@@ -1,7 +1,7 @@
 {{--
     Row actions as a "more" drop menu (Bootstrap dropdown).
     @include('layoutmodule::partials.row-menu', [
-        'links' => [['label' => 'تعديل', 'icon' => 'ti-pencil', 'url' => route(...), 'modal' => true, 'can' => 'orders'], ...],
+        'links' => [['label' => 'Edit', 'icon' => 'ti-pencil', 'url' => route(...), 'modal' => true, 'can' => 'orders'], ...],
                    (modal: open it in the popup; blank: a new tab; can: shown only with that permission)
         'actions' => [['view' => 'module::...delete-form', 'data' => ['model' => $model], 'can' => 'orders'], ...],  (rendered with 'menu' => true)
     ])
@@ -12,7 +12,7 @@
 @endphp
 @if ($links || $actions)
     <div class="dropdown text-end">
-        <button type="button" class="btn btn-sm btn-link-secondary avtar avtar-s" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('layoutmodule::ui.actions') }}">
+        <button type="button" class="btn btn-sm btn-link-secondary avtar avtar-s" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('messages.ui.actions') }}">
             <i class="ti ti-dots-vertical f-18"></i>
         </button>
         <div class="dropdown-menu dropdown-menu-end">

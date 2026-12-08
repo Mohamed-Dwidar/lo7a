@@ -1,7 +1,7 @@
 /*
  * Server side DataTables for every list (yajra/laravel-datatables on the server).
  * Loaded by layoutmodule::partials.datatable-assets (after jQuery + DataTables 2 + its Bootstrap 5 styling).
- * Ported from the STRUCTURE reference (Pivot); texts in Arabic, icons = the template's (feather / tabler).
+ * Ported from the STRUCTURE reference (Pivot); texts from t() (custom.js, messages.js in lang/{locale}/messages.php), icons = the template's (feather / tabler).
  *
  * <table class="data-table" data-datatable data-url="{{ route(...) }}" data-filters="#my-filters"
  *        data-order='[[1, "asc"]]' data-empty="No items found.">
@@ -55,9 +55,9 @@
         }
         var info = table.page.info();
         var rows = table.table().body().querySelectorAll('tr').length;
-        var text = 'عرض ' + (info.start + 1) + ' إلى ' + (info.start + rows) + ' من ' + info.recordsDisplay + ' سجل';
+        var text = t('table.info').replace('_START_', info.start + 1).replace('_END_', info.start + rows).replace('_TOTAL_', info.recordsDisplay);
         if (info.recordsDisplay !== info.recordsTotal) {
-            text += ' (من أصل ' + info.recordsTotal + ')';
+            text += ' ' + t('table.info_filtered').replace('_MAX_', info.recordsTotal);
         }
         var infoEl = table.table().container().querySelector('.dt-info');
         if (infoEl) {
@@ -183,15 +183,15 @@
             search: { search: searchInput ? searchInput.value : '' },
             layout: { topStart: null, topEnd: null, bottomStart: ['pageLength', 'info'], bottomEnd: 'paging' },
             language: {
-                emptyTable: tableEl.dataset.empty || 'لا توجد بيانات.',
-                zeroRecords: 'لا توجد نتائج مطابقة للبحث.',
-                loadingRecords: 'جاري التحميل...',
-                processing: '<span class="spinner-border spinner-border-sm"></span> جاري التحميل...',
-                lengthMenu: '_MENU_ في الصفحة',
-                info: 'عرض _START_ إلى _END_ من _TOTAL_ سجل',
-                infoEmpty: 'لا توجد سجلات',
-                infoFiltered: '(من أصل _MAX_)',
-                paginate: { first: '«', last: '»', next: '‹', previous: '›' },
+                emptyTable: tableEl.dataset.empty || t('table.empty'),
+                zeroRecords: t('table.zero'),
+                loadingRecords: t('table.loading'),
+                processing: '<span class="spinner-border spinner-border-sm"></span> ' + t('table.loading'),
+                lengthMenu: t('table.length'),
+                info: t('table.info'),
+                infoEmpty: t('table.info_empty'),
+                infoFiltered: t('table.info_filtered'),
+                paginate: { first: t('table.first'), last: t('table.last'), next: t('table.next'), previous: t('table.previous') },
             },
             drawCallback: icons,
         });
@@ -217,7 +217,7 @@
         table.on('error', function (e, settings, techNote, message) {
             console.error('DataTables:', message);
             var columnsCount = tableEl.querySelectorAll('thead th').length;
-            tableEl.querySelector('tbody').innerHTML = '<tr><td colspan="' + columnsCount + '" class="text-center text-danger py-4">تعذر تحميل البيانات، حاول مرة أخرى.</td></tr>';
+            tableEl.querySelector('tbody').innerHTML = '<tr><td colspan="' + columnsCount + '" class="text-center text-danger py-4">' + t('table.failed') + '</td></tr>';
         });
 
         if (!form) {

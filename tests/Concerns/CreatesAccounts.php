@@ -19,7 +19,7 @@ trait CreatesAccounts
     protected function makeStudent(array $data = []): User
     {
         return app(StudentService::class)->register($data + [
-            'name' => 'طالب تجربة',
+            'name' => 'Test Student',
             'email' => 'student' . uniqid() . '@example.com',
             'phone' => '01000000000',
             'password' => 'secret-123',
@@ -29,7 +29,7 @@ trait CreatesAccounts
     protected function makeAdmin(string $role = 'super-admin', array $data = []): User
     {
         $admin = app(AdminService::class)->create($data + [
-            'name' => 'مدير تجربة',
+            'name' => 'Test Admin',
             'email' => 'admin' . uniqid() . '@example.com',
             'password' => 'secret-123',
             'status' => 'active',

@@ -45,7 +45,7 @@ class RoleService
 
     public function label(string $name): string
     {
-        return $name === self::SUPER_ADMIN ? __('adminmodule::roles.super_admin') : $name;
+        return $name === self::SUPER_ADMIN ? __('messages.roles.super_admin') : $name;
     }
 
     // [name => label] of every permission, for the checkboxes
@@ -53,7 +53,7 @@ class RoleService
     {
         $options = [];
         foreach ($this->permissionRepository->names() as $name) {
-            $options[$name] = __('adminmodule::permissions.' . $name);
+            $options[$name] = __('messages.permissions.' . $name);
         }
 
         return $options;
@@ -80,7 +80,7 @@ class RoleService
     {
         $role = $this->findOne($id);
         if ($this->isFixed($role)) {
-            return __('adminmodule::roles.fixed');
+            return __('messages.roles.fixed');
         }
 
         DB::transaction(function () use ($role, $data) {
@@ -96,10 +96,10 @@ class RoleService
     {
         $role = $this->findOne($id);
         if ($this->isFixed($role)) {
-            return __('adminmodule::roles.fixed');
+            return __('messages.roles.fixed');
         }
         if ($role->users_count > 0) {
-            return __('adminmodule::roles.in_use');
+            return __('messages.roles.in_use');
         }
 
         $role->delete();

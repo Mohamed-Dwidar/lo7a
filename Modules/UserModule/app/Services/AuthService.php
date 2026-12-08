@@ -28,7 +28,7 @@ class AuthService
         if ($user->userable_type !== $userableType || !$user->userable) {
             $error = __('auth.failed');
         } elseif (!$user->isActive()) {
-            $error = __('usermodule::auth.inactive');
+            $error = __('messages.auth.inactive');
         }
 
         if ($error) {

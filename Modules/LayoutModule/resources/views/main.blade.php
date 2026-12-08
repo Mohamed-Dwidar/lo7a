@@ -1,9 +1,10 @@
 {{--
-    Shell of the logged in areas (DESIGN template "Light Able", RTL). admin/main and account/main extend it and fill:
+    Shell of the logged in areas (DESIGN template "Light Able"; direction from the locale, see config rtl_locales). admin/main and account/main extend it and fill:
     sidebar, header. Pages fill: title, actions (buttons next to the title), content; @push('styles') / @push('scripts').
 --}}
+@php($dir = in_array(app()->getLocale(), config('layoutmodule.rtl_locales', [])) ? 'rtl' : 'ltr')
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
 
 <head>
     <title>@yield('title') - {{ config('app.name') }}</title>
@@ -15,7 +16,7 @@
     @stack('styles')
 </head>
 
-<body data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="rtl"
+<body data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="{{ $dir }}"
     data-pc-theme="light">
     <div class="loader-bg">
         <div class="loader-track">

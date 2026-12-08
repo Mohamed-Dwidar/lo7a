@@ -22,7 +22,7 @@ class StudentAuthTest extends TestCase
         $this->post(route('login.store'), ['email' => 'st@example.com', 'password' => 'wrong'])->assertSessionHasErrors('email');
         $this->post(route('login.store'), ['email' => 'st@example.com', 'password' => 'secret-123'])
             ->assertRedirect(route('account.dashboard'));
-        $this->get(route('account.dashboard'))->assertOk()->assertSee('dir="rtl"', false);
+        $this->get(route('account.dashboard'))->assertOk()->assertSee('dir="ltr"', false);
         $this->post(route('account.logout'))->assertRedirect(route('login'));
         $this->assertGuest();
     }

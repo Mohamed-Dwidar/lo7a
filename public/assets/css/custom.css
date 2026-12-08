@@ -1,6 +1,17 @@
 /*
- * Lo7a — ALL custom CSS (on top of the DESIGN template: public/assets/admin/css/style.css + custom_rtl.css).
+ * Lo7a — ALL custom CSS (on top of the DESIGN template: public/assets/admin/css/style.css, + custom_rtl.css for RTL locales only).
  */
+
+/* ---------- Font: Cairo (Latin + Arabic) for every direction; custom_rtl.css also declares it, but loads only for RTL ---------- */
+@font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-Light.ttf') format('truetype'); font-weight: 300; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+
+body {
+    font-family: 'Cairo', sans-serif;
+}
 
 /* ---------- Brand colors ---------- */
 /*
@@ -108,7 +119,7 @@ table.data-table td {
     vertical-align: middle;
 }
 
-/* DataTables 2.0 footer (dt-layout-row > dt-start | dt-end) in RTL: page length + info on the right, paging on the left */
+/* DataTables 2.0 footer (dt-layout-row > dt-start | dt-end): page length + info at the start, paging at the end */
 div.dt-container .dt-layout-row {
     display: flex;
     flex-wrap: wrap;
@@ -194,7 +205,7 @@ form.is-sending {
     margin: 0;
 }
 
-/* ---------- SweetAlert2 in Arabic ---------- */
+/* ---------- SweetAlert2: same font as the page ---------- */
 .swal2-popup {
     font-family: 'Cairo', sans-serif;
 }

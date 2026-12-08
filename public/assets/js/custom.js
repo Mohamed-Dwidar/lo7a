@@ -1,11 +1,11 @@
 /*
  * Lo7a — page behavior for the admin and student areas (loaded by layoutmodule::partials.body-scripts).
- * Ported from the STRUCTURE reference (Pivot custom.js) onto the DESIGN template (Bootstrap 5, RTL):
+ * Ported from the STRUCTURE reference (Pivot custom.js) onto the DESIGN template (Bootstrap 5):
  *   - forms with data-confirm: SweetAlert2 confirm before submitting
  *   - forms with data-ajax: sent by fetch, JSON answers (row update / list reload / redirect / errors under the fields)
  *   - a[data-modal]: the page opens in the popup (#app-modal), rendered with layoutmodule::modal
  *   - row toggles, dynamic forms (data-show-if / data-disable-if), "select all" of checkbox lists
- * Texts in Arabic.
+ * UI texts come from window.lo7a.lang (messages.js in lang/{locale}/messages.php, set in partials/body-scripts); t('key', {name: value}).
  */
 
 // ------------------------------------------------------------------
@@ -14,6 +14,13 @@
 // data-confirm-variant = success (brand color) | warning | danger (button color + icon, default danger).
 // Forms with data-ajax are sent by ajax (ajaxSubmit), the others normally.
 // ------------------------------------------------------------------
+function t(key, replace) {
+    var text = key.split(".").reduce(function (obj, part) { return obj && obj[part]; }, (window.lo7a && window.lo7a.lang) || {});
+    if (typeof text !== "string") return key;
+    Object.keys(replace || {}).forEach(function (name) { text = text.split(":" + name).join(replace[name]); });
+    return text;
+}
+
 function confirmForm(form, onConfirm) {
     var variants = {
         success: { color: "--bs-primary", icon: "question" },   // add / save: the brand color
@@ -28,12 +35,12 @@ function confirmForm(form, onConfirm) {
         return;
     }
     Swal.fire({
-        title: form.dataset.confirmTitle || "هل أنت متأكد؟",
+        title: form.dataset.confirmTitle || t("confirm_title"),
         text: form.dataset.confirm,
         icon: variant.icon,
         showCancelButton: true,
-        confirmButtonText: form.dataset.confirmButton || "نعم",
-        cancelButtonText: "إلغاء",
+        confirmButtonText: form.dataset.confirmButton || t("yes"),
+        cancelButtonText: t("cancel"),
         confirmButtonColor: color || undefined,
         reverseButtons: true,
         focusCancel: true,
@@ -159,9 +166,9 @@ var appModal = {
                 if (error === null) return;
                 console.error("Popup " + url, error);
                 var reason = error instanceof Response
-                    ? (error.status === 404 ? "غير موجودة، ربما تم حذفها" : error.status === 403 ? "ليس لديك صلاحية لفتحها" : "خطأ في الخادم " + error.status)
-                    : "خطأ في الصفحة: " + (error && error.message ? error.message : error);
-                toast("تعذر فتح الصفحة (" + reason + ").", "error");
+                    ? (error.status === 404 ? t("page_not_found") : error.status === 403 ? t("page_forbidden") : t("server_error", { status: error.status }))
+                    : t("page_error", { message: error && error.message ? error.message : error });
+                toast(t("page_failed", { reason: reason }), "error");
             });
     },
     close: function () {
@@ -283,20 +290,20 @@ function ajaxSubmit(form) {
                 if (json.errors) {
                     showFormErrors(form, json.errors);
                 } else {
-                    toast(json.message || "من فضلك راجع البيانات.", "error");
+                    toast(json.message || t("check_data"), "error");
                 }
                 return;
             }
             if (result.status === 404) {
-                toast("هذا السجل غير موجود، ربما تم حذفه.", "error");
+                toast(t("record_not_found"), "error");
                 return;
             }
             if (result.status === 403) {
-                toast("ليس لديك صلاحية لهذا الإجراء.", "error");
+                toast(t("forbidden"), "error");
                 return;
             }
             if (result.status >= 400) {
-                toast(json.message && result.status < 500 ? json.message : "حدث خطأ، حاول مرة أخرى.", "error");
+                toast(json.message && result.status < 500 ? json.message : t("error"), "error");
                 return;
             }
 
@@ -335,7 +342,7 @@ function ajaxSubmit(form) {
         })
         .catch(function () {
             failed();
-            toast("تعذر الاتصال بالخادم، حاول مرة أخرى.", "error");
+            toast(t("connection"), "error");
         })
         .finally(function () {
             buttons.forEach(function (button) { button.disabled = false; });

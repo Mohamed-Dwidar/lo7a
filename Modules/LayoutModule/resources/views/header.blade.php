@@ -16,7 +16,7 @@
         <div class="ms-auto">
             <ul class="list-unstyled">
                 <li class="dropdown pc-h-item d-none d-md-inline-flex">
-                    <b>{{ __('layoutmodule::ui.welcome') }}، {{ $userName }}</b>
+                    <b>{{ __('messages.ui.welcome', ['name' => $userName]) }}</b>
                 </li>
                 <li class="dropdown pc-h-item header-user-profile">
                     <a class="pc-head-link dropdown-toggle arrow-none me-0" data-bs-toggle="dropdown" href="#"
@@ -25,7 +25,7 @@
                     </a>
                     <div class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown">
                         <div class="dropdown-header d-flex align-items-center justify-content-between">
-                            <h5 class="m-0">{{ __('layoutmodule::ui.profile') }}</h5>
+                            <h5 class="m-0">{{ __('messages.ui.profile') }}</h5>
                         </div>
                         <div class="dropdown-body">
                             <div class="profile-notification-scroll position-relative" style="max-height: calc(100vh - 225px)">
@@ -47,7 +47,7 @@
                                             <button type="submit" class="dropdown-item text-danger">
                                                 <span class="d-flex align-items-center">
                                                     <i class="ph-duotone ph-power"></i>
-                                                    <span>{{ __('layoutmodule::ui.logout') }}</span>
+                                                    <span>{{ __('messages.ui.logout') }}</span>
                                                 </span>
                                             </button>
                                         </form>
