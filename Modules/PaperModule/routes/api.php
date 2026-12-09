@@ -1,0 +1,3 @@
+<?php
+
+// PaperModule API routes

@@ -23,7 +23,7 @@
                         <th data-data="name" data-name="name">{{ __('messages.roles.attributes.name') }}</th>
                         <th data-data="permissions_html">{{ __('messages.roles.permissions') }}</th>
                         <th data-data="users_count" data-name="users_count">{{ __('messages.roles.users_count') }}</th>
-                        <th data-data="actions"></th>
+                        <th data-data="actions" data-orderable="false" data-fit></th>
                     </tr>
                 </thead>
             </table>

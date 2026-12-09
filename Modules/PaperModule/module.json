@@ -1,0 +1,11 @@
+{
+    "name": "PaperModule",
+    "alias": "papermodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\PaperModule\\Providers\\PaperModuleServiceProvider"
+    ],
+    "files": []
+}

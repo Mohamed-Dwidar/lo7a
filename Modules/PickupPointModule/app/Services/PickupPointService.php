@@ -2,8 +2,8 @@
 
 namespace Modules\PickupPointModule\app\Services;
 
+use App\Services\Concerns\ReordersRows;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Modules\PickupPointModule\app\Models\PickupPoint;
 use Modules\PickupPointModule\app\Repositories\PickupPointRepository;
 
@@ -13,11 +13,18 @@ use Modules\PickupPointModule\app\Repositories\PickupPointRepository;
  */
 class PickupPointService
 {
+    use ReordersRows;   // reorder(): drag and drop in the admin list
+
     private $pickupPointRepository;
 
     public function __construct(PickupPointRepository $pickupPointRepository)
     {
         $this->pickupPointRepository = $pickupPointRepository;
+    }
+
+    protected function sortRepository()
+    {
+        return $this->pickupPointRepository;
     }
 
     public function listQuery()
@@ -41,46 +48,20 @@ class PickupPointService
         return $this->activePoints()->pluck('id')->all();
     }
 
-    // $data: name, address, notes, lat, lng, is_active, sort_order (optional: not on the admin form, a new point goes last)
+    // $data: name, address, notes, lat, lng, delivery_fee, is_active, sort_order (optional: not on the admin form, a new point goes last)
     public function create(array $data): PickupPoint
     {
-        $sortOrder = $data['sort_order'] ?? $this->pickupPointRepository->maxSortOrder() + 10;
+        $sortOrder = $data['sort_order'] ?? $this->nextSortOrder();
 
         return $this->pickupPointRepository->create($this->pointData($data) + ['sort_order' => (int) $sortOrder]);
     }
 
     // sort_order is kept as it is
-
     public function update($id, array $data): PickupPoint
     {
         $this->findOne($id);
 
         return $this->pickupPointRepository->update($this->pointData($data), $id);
-    }
-
-    /**
-     * Drag and drop: $ids = the rows of the list page, in their new order. They swap the sort orders they already had,
-     * so the points on other pages / hidden by a filter keep their place. Equal sort orders are renumbered first.
-     */
-    public function reorder(array $ids): void
-    {
-        $ids = array_map('intval', $ids);
-
-        DB::transaction(function () use ($ids) {
-            $current = $this->pickupPointRepository->sortOrders($ids);
-            if (count(array_unique($current)) < count($ids)) {
-                $this->pickupPointRepository->renumberAll();
-                $current = $this->pickupPointRepository->sortOrders($ids);
-            }
-
-            $slots = array_values($current);
-            sort($slots);
-            foreach ($ids as $i => $id) {
-                if ($current[$id] !== $slots[$i]) {
-                    $this->pickupPointRepository->setSortOrder($id, $slots[$i]);
-                }
-            }
-        });
     }
 
     public function setActive($id, bool $active): PickupPoint
@@ -112,6 +93,7 @@ class PickupPointService
             'notes' => $data['notes'] ?? null,
             'lat' => $data['lat'] ?? null,
             'lng' => $data['lng'] ?? null,
+            'delivery_fee' => $data['delivery_fee'] ?? 0,
             'is_active' => (bool) ($data['is_active'] ?? true),
         ];
     }

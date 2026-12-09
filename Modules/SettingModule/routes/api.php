@@ -1,0 +1,3 @@
+<?php
+
+// SettingModule API routes

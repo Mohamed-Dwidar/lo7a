@@ -7,20 +7,21 @@
 ---
 
 ## Current status
-- **Working on:** Foundation + student account are done:
+- **Working on:** Foundation, student account and the pricing / settings back office are done:
   - admin look (DESIGN) and code patterns (STRUCTURE); accounts (UserModule shared + StudentModule + AdminModule), roles / permissions
   - student theme: own layouts `student.main` (top navbar) / `student.auth`, engineering-paper grid, sharp corners
-  - PickupPointModule: admin CRUD (`can:pickup_points`), name / address / notes, drag and drop order, 4 seeded colleges
-  - students: register (name, mobile, email, college, password, friend's code), **login by mobile number**, My profile (details, default address as a written address, referral, balance), edit profile, password, default address
+  - students: register, **login by mobile number**, My profile, edit profile, password, default address (now with a **zone** select)
+  - pricing back office (2026-12-10): PaperModule (types, sizes, price matrix), ExtraModule (paid extras), ZoneModule (delivery zones), SettingModule (super-admin settings), pickup point `delivery_fee`; sidebar group "Pricing & settings"
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
-  41 feature tests pass. `students` and `pickup_points` use soft deletes. Local DB rebuilt with `migrate:fresh --seed` on 2026-12-09 (migrations merged per table). Student / pickup pages checked in headless Chrome at 375 / 768 / 1024.
-- **Next up:** First business modules on top of the permissions:
-  - orders (`can:orders`): upload drawings + print specs per file; student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
-  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**, **referrals page**
-  - admin students list (`can:students`)
-  - pricing, coupons, referrals, ratings, content
-  - landing page (`/` still shows Laravel's welcome view)
+  61 feature tests pass. Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Local DB migrated + seeded on 2026-12-10 (rollback of the 6 new migrations checked); local prices re-seeded, 51 zones seeded (fee 0 until the setting is set). Matrix / settings / address pages checked in headless Chrome (no sideways scroll at 500 / 768 / 1024; headless can't go below 500).
+- **Next up:** Orders on top of the pricing data:
+  - orders (`can:orders`): upload drawings + print specs per file (paper type / size / B&W or color from the price matrix, extras); student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
+  - **order snapshot (decided 2026-12-10):** each order line stores a snapshot of its unit price, its extras (name, price, applies_to, delivery_fee) and the order stores its delivery fee at order time; old orders never read live prices
+  - delivery fee of an order = the zone's `delivery_fee` (delivery to the student's address) or the pickup point's `delivery_fee`, plus each used extra's `delivery_fee` once
+  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**, **referrals page**; use `max_file_size_mb` for uploads and the payment / WhatsApp settings on the order page
+  - admin students list (`can:students`); coupons, referrals, ratings, content; landing page (`/` still shows Laravel's welcome view)
+- **Hidden features (code + DB only, 2026-12-10):** settings `min_order_enabled`, `min_order_amount`, `free_delivery_enabled`, `free_delivery_threshold`. Never shown, saved from the screen or applied while `config('settingmodule.features.order_limits')` is false (`SettingService::minOrderAmount()` / `freeDeliveryThreshold()` return null). Free delivery, once enabled, removes ALL delivery fees of the order (zone / pickup point fee + extras' delivery fees), not the extras' prices.
 - **Known issues:**
   - `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist.
   - The password reset email is Laravel's default (needs our own for Arabic later).
@@ -29,24 +30,32 @@
   - `layoutmodule::account/main` + `account/sidebar` (and the `messages.account.dashboard / welcome / placeholder` keys) are no longer used since the student theme; delete them once confirmed.
   - `2026_12_08_000001_move_student_class_to_student_module` (data only) is a no-op on a fresh DB; kept with its test until the user says to delete it.
   - Migrations were merged / renamed on 2026-12-09: any DB that ran the old files must be rebuilt (`migrate:fresh --seed`), not migrated.
+  - `public/assets/admin/js/plugins/dataTables.min.js` is DataTables 2.0.0: its empty-table bug is patched around in `datatables.js` (`emptyMessage()`); an upgrade to 2.0.x+ would make that unnecessary.
+  - The new admin lists (types, sizes, extras, zones) and the `data-fit` / row menu changes were not screenshotted with real rows (only the matrix, settings, address and an empty zones list were).
+  - Existing student addresses got `zone_id = null` (the old free-text `area` was dropped); the student picks a zone the next time they save the address.
+  - The seeded extra "Foam board mounting" has price 0: set its price on the Extras screen.
 
 ---
 
 ## Modules
 
 ### Architecture (cross-cutting)
-- **Last updated:** 2026-12-08
-- **Status:** Modules, layering, the lang layout and the context docs are in place.
+- **Last updated:** 2026-12-10
+- **Status:** Modules, layering, the lang layout and the context docs are in place. Shared list code (2026-12-10): `App\Repositories\Concerns\SortOrderQueries` + `App\Services\Concerns\ReordersRows` (drag and drop order, used by every sortable list incl. pickup points), `App\Http\Requests\RowActiveRequest` / `ReorderRequest` (new lists), `Str::money()`.
 - **Decisions:** Strict layering (user). Repositories have no interfaces yet.
 - **Pending:** none.
 
 ### LayoutModule
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-10
 - **Status:** Done:
   - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / Password / Logout) + `student.auth` (own "Student theme")
   - shared partials (new: `choice-cards`)
   - `custom.js` (popup, ajax forms, confirms, toggles, dynamic forms; toasts at the top end) and `datatables.js` (now also drag and drop row order: `data-reorder`, SortableJS 1.15.7 local copy)
   - brand recolour and the responsive layer
+  - empty lists show their "no data" / "no matching results" text instead of "Loading..." (`emptyMessage()` in `datatables.js`, works around DataTables 2.0.0, 2026-12-10)
+  - `th[data-fit]` in `datatables.js` (2026-12-10): Active / status and actions columns of every list are as narrow as their content (user)
+  - row "⋮" menu items: 6px top / bottom padding (`.row-menu`), 40px min height on touch screens (user)
+  - admin sidebar group "Pricing & settings" (2026-12-10): Paper types, Sizes, Price matrix, Extras (`@can('pricing')`), Zones (`@can('zones')`), Pickup points (`@can('pickup_points')`), Settings (`@role('super-admin')`); CSS `.price-matrix*`, `.settings-group*`
 - **Decisions:**
   - Admin keeps the template shell (`main` + sidebar). Students have their own look (user): top navbar, no sidebar, grid-paper background, sharp corners; the template's `script.js` / `theme.js` are not loaded there.
   - i18next / multi-lang.js are not loaded (texts come from the Laravel lang files).
@@ -68,16 +77,17 @@
 - **Pending:** none.
 
 ### StudentModule
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-10
 - **Status:** Done:
   - register (name, mobile number, email, college cards, password, friend's code / `?ref=`), login by mobile number + password, password reset (by email), logout, `student` middleware
   - `/account` → profile (details, default address, referral code + link with copy, balance), edit profile, change password, default address
-  - FK `students.pickup_point_id`, `student_addresses`
+  - FK `students.pickup_point_id`, `student_addresses` (`area` replaced by `zone_id` → `zones`, restrict on delete, 2026-12-10)
 - **Decisions:**
   - Soft deleted (user): the row and its login stay, the mobile number / email stay taken, no login / reset; only a force delete removes the `users` row.
   - Split from UserModule (user). No department, no year (user; `academic_year` dropped 2026-12-09).
   - Mobile number (was "WhatsApp number", renamed by the user) = `students.phone`, Egyptian mobile `01[0125]` + 8 digits (spaces / dashes dropped), unique: it is the student login (user). The email stays for password reset.
   - College must be an active pickup point, on register and on the profile.
+  - The address zone must be an active zone (`ZoneService::activeZoneIds()`); a deleted zone still shows on an old address (`withTrashed()`).
   - One default address per student, enforced in `StudentAddressService`; the student pages edit only the default one. lat / lng are stored but not on the form yet (maps later).
   - My profile (user): on desktop Personal details | Invite friends side by side at the same height, then Default address | Balance (phones: details, address, invite, balance); Edit profile / Edit address buttons inside their panels; the address is a written block, not rows; saving the address returns to My profile; no Address link in the account menu.
 - **Pending:**
@@ -87,16 +97,16 @@
   - Several addresses per student (only the default one has a page).
 
 ### AdminModule
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-10
 - **Status:** Done: admin login, dashboard, Admins + Roles CRUD (super-admin only), permissions + super-admin seeders, `admin` middleware.
-- **Decisions:** The Admins / Roles screens are super-admin only (user), so the `admins` permission isn't used yet. New permission `pickup_points`.
+- **Decisions:** The Admins / Roles screens are super-admin only (user), so the `admins` permission isn't used yet. Permissions added: `pickup_points`, `zones` (2026-12-10).
 - **Pending:**
   - Decide whether the `admins` permission should open the Admins screen for sub-admins.
   - Admin "my profile / change password" page.
 
 ### PickupPointModule
-- **Last updated:** 2026-12-09
-- **Status:** Done: `pickup_points` table (name, address, notes, lat / lng, active, sort), model / repository / service, seeder (Alex Engineering, Arab Academy, Fine Arts, Pharos University), admin screen (list with search / status filters, active row toggle, drag and drop order, popup create / edit, delete with confirm).
+- **Last updated:** 2026-12-10
+- **Status:** Done: `pickup_points` table (name, address, notes, lat / lng, `delivery_fee` (on the form + list, 2026-12-10), active, sort), model / repository / service, seeder (Alex Engineering, Arab Academy, Fine Arts, Pharos University), admin screen (list with search / status filters, active row toggle, drag and drop order, popup create / edit, delete with confirm).
 - **Decisions:**
   - Admin-managed (user). No type, no spot details (user): every active point is offered to students (`activePoints()`). `notes` are admin-only for now.
   - Sort order is not on the form or list (user): set by dragging rows (`admin.pickup_points.reorder`, the dragged rows swap their own sort orders); a new point goes last; no hint text above the list (user).
@@ -104,21 +114,73 @@
 - **Pending:** maps (lat / lng are stored), choosing a point at order time, maybe showing `notes` to students.
   - Drag and drop order checked in headless Chrome (mouse at 1280, touch at 375), not on a real device.
 
+### PaperModule (`can:pricing`)
+- **Last updated:** 2026-12-10
+- **Status:** Done: `paper_types` (name, active, sort), `paper_sizes` (name, width / height mm, active, sort), `paper_prices` (type × size, `price_bw` / `price_color`, unique pair); admin lists for types and sizes (search / status filter, row toggle, drag and drop order, popup create / edit, delete with confirm); one "Price matrix" page (menu label "Pricing"; rows = sizes, columns = types with B&W | Color inputs side by side, small centred inputs with an EGP addon (`messages.ui.currency`), every cell centred (user, 2026-12-10), one ajax save). Seeder: Plain, Semi-glossy, Glossy; A0–A4 with mm sizes; starting prices 100–500 by size + type place (`PaperPricesSeeder`, fills empty cells only; user, 2026-12-10).
+- **Decisions:**
+  - An empty price = that option is not available (user); a cell with both empty has no row. Every pair of the matrix is saved on submit (a missing pair is emptied); deleted / unknown ids are ignored.
+  - The matrix shows inactive types / sizes (badge), not deleted ones.
+  - Types / sizes soft deleted; one used in `paper_prices` can't be deleted (422, "deactivate it instead"). Sort order set by dragging (same as pickup points).
+- **Pending:** use it on the order screen (active types / sizes with a price only).
+
+### ExtraModule (`can:pricing` + super-admin)
+- **Last updated:** 2026-12-10
+- **Status:** Done: `extras` (name, price, delivery_fee, applies_to `file` / `order`, active, sort), admin list (search / applies-to / status filters, row toggle, drag and drop order), popup create / edit, delete. Seeder: "Foam board mounting" (file, price 0).
+- **Decisions:**
+  - `file`: price × copies of that file; `order`: price once per order. `delivery_fee` is added to the order's delivery fee ONCE if any line uses the extra (user).
+  - Super-admin only (user): create, delete, edit name / applies_to / delivery_fee (routes `role:super-admin` for create / store / destroy). `pricing`: list + price / is_active only, enforced in `ExtraRequest` (rules limited to `ExtraService::editableFields()`) and `ExtraService::update()` (drops the other keys); the form shows the other fields as text.
+  - Soft deleted, no delete guard yet (no orders).
+  - The list shows the price with its unit ("40.00 EGP per file" / "per order", `messages.extras.price_per.*`) and the header "Delivery fee (per order)" (user). The Applies to column is still there (asked the user whether to drop it, no answer yet).
+- **Pending:** use it on the order screen; a delete guard once orders point to extras.
+
+### ZoneModule (`can:zones`)
+- **Last updated:** 2026-12-10
+- **Status:** Done: `zones` (name, delivery_fee, active, sort), admin list (search / status, row toggle, drag and drop order), popup create / edit (name, active), delete; student address zone select.
+- **Decisions:**
+  - `delivery_fee` is hidden from every screen and JSON, also for super-admin (user). A new zone gets the setting `zone_delivery_fee`; changing that setting updates ALL zones (soft-deleted too) through `SettingService::set()` → `ZoneService::syncDeliveryFee()`. The zone forms never take it.
+  - Soft deleted. A zone used by an address of a student who isn't deleted can't be deleted (422); the guard reads `student_addresses` + `students` through the tables (no StudentModule import).
+  - Seeder (user, 2026-12-10): 51 Alexandria areas with the setting fee (`ZonesSeeder`, skips existing names); the list order = the seeder order (user placed Janaklis between Louran and Gleem; the user spells it "Janaklis").
+- **Pending:** maybe per-zone fees later (the column is per zone already).
+
+### SettingModule (super-admin)
+- **Last updated:** 2026-12-10
+- **Status:** Done: `settings` (key unique, value, type `string` / `number` / `boolean`), `SettingService` (`get()` cast by type with defaults, `set()`, cache `settingmodule.settings` cleared on save, `seedDefaults()`), one grouped page: Delivery (`zone_delivery_fee`), Uploads (`max_file_size_mb`), Contact (`whatsapp_number`), Payment (`instapay_number`, `instapay_name`, `wallet_number`). Seeder writes missing defaults only.
+- **Decisions:**
+  - The keys, types, groups, defaults and validation live in `SettingService::DEFINITIONS`; the page and `SettingRequest` are built from the visible ones.
+  - Hidden features: see "Current status" (gated by `config('settingmodule.features.order_limits')`).
+- **Pending:** use the settings on the order / contact pages.
+
 ## Dependencies map
 - **UserModule** ↔ StudentModule + AdminModule:
   - shared `users` table, userable class names, `AuthService` login / reset, `HasUserAccount`, shared `messages.auth` texts
   - later, OrderModule (`orders.user_id`)
   - UserModule imports neither StudentModule nor AdminModule.
 - **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
+- **ZoneModule** ↔ StudentModule (`student_addresses.zone_id` FK restrict, `StudentAddress::zone()` `withTrashed()`, `AddressRequest` uses `activeZoneIds()`, the delete guard reads `student_addresses` + `students`), SettingModule (`zone_delivery_fee` → `syncDeliveryFee()`; `ZoneAdminModuleController` reads the setting for a new zone), AdminModule (`zones` permission), later OrderModule (delivery fee snapshot).
+- **SettingModule** ↔ ZoneModule (above); later OrderModule (upload size, payment details, hidden order limits).
+- **PaperModule / ExtraModule** ↔ AdminModule (`pricing` permission, `super-admin` role for extras), later OrderModule (order lines snapshot prices / extras).
+- **Shared list code** (`App\Repositories\Concerns\SortOrderQueries`, `App\Services\Concerns\ReordersRows`, `App\Http\Requests\RowActiveRequest` / `ReorderRequest`) ↔ PickupPoint, Paper, Extra, Zone lists.
 - **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students` incl. `deleted_at`, `Student::pickupPoint()` is `withTrashed()`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
 - **AdminModule** ↔ every admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
 - **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, the data attributes and JSON answers of `custom.js` / `datatables.js` (incl. `data-reorder` → a `PATCH {ids}` route answering `{message}`), the responsive rules and the "Student theme" section in `custom.css`. `student.main` links to `account.orders.index` / `account.orders.create` when they exist.
-- **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`.
+- **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`, `Str::money` (`messages.ui.money`).
 - **Model classes** ↔ data: `users.userable_type` / `model_has_roles.model_type` hold class names.
 
 ---
 
 ## Session log
+
+### 2026-12-10 — Pricing UI follow-ups, seeders, empty lists
+- **Changed:** price matrix flipped (sizes × types), B&W | Color inputs side by side, small, centred, EGP addon (`messages.ui.currency`); `th[data-fit]` on every Active / status / actions column; tighter row menu items (`.row-menu`); empty lists show "no data" / "no matching results" (`emptyMessage()`, DataTables 2.0.0 bug); `PaperPricesSeeder` (100–500 by size + type place, fills empty cells); `ZonesSeeder` (51 Alexandria areas, Janaklis between Louran and Gleem); extras list price "per file / per order" + header "Delivery fee (per order)". Tests: 61 pass. Local: prices re-seeded, zones seeded and ordered
+- **Why:** User requests after reviewing the pricing screens
+- **Affects:** LayoutModule (`datatables.js`, `row-menu`, `custom.css`), PaperModule (matrix view, seeder), ZoneModule (seeder), ExtraModule (list), lang (en + ar), DatabaseSeeder
+- **Commit:** pending
+
+### 2026-12-10 — Pricing & settings back office
+- **Changed:** new modules PaperModule (paper types / sizes CRUD + price matrix, `can:pricing`), ExtraModule (extras; `pricing` edits price / active, super-admin the rest + create / delete), ZoneModule (zones, `can:zones`, fee hidden and synced from the setting), SettingModule (super-admin grouped settings page, cached `SettingService`, hidden order-limit features behind `config('settingmodule.features.order_limits')`). PickupPointModule: `delivery_fee` (migration, form, list). StudentModule: `student_addresses.area` → `zone_id` (migration, address form zone select, profile, tests). Permission `zones`; sidebar group "Pricing & settings"; shared `SortOrderQueries` / `ReordersRows` / `RowActiveRequest` / `ReorderRequest` (PickupPoint repository / service moved to the two traits; its own requests kept), `Str::money()`; lang sections `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings` (en + ar). Tests: `PaperPricingTest`, `ExtrasTest`, `ZonesTest`, `SettingsTest` + updated pickup / address tests (59 pass). Migrated + seeded locally (rollback checked)
+- **Why:** User spec: pricing data, delivery fees and settings before the orders module; order lines will store a snapshot of prices
+- **Affects:** new Paper / Extra / Zone / Setting modules, PickupPointModule, StudentModule (address), AdminModule (permission), LayoutModule (sidebar, CSS), DatabaseSeeder
+- **Commit:** pending
 
 ### 2026-12-09 — Soft deletes for students and pickup points
 - **Changed:** new migrations `2026_12_09_000003_add_soft_deletes_to_students` / `_to_pickup_points`; `SoftDeletes` on `Student` / `PickupPoint`; `HasUserAccount` deletes the `users` row only on force delete; `AuthService::sendResetLink` skips a deleted userable; `Student::pickupPoint()` / `referrer()` `withTrashed()`; the pickup point delete guard ignores deleted students. Rule added to `01-overview` Conventions: decide soft deletes for every new table. Tests: 3 new + the delete-user test now force deletes (41 pass). Migrated locally
@@ -166,16 +228,4 @@
 - **Changed:** new migration `2026_12_08_000006_simplify_pickup_points_table` (`area` → `address`, drop `spot` + `type`, add `notes`); model / request / service / admin list + form / seeder updated; type filter and `typeOptions()` removed; `activeColleges()` / `activeCollegeIds()` → `activePoints()` / `activePointIds()` (StudentModule register / profile); sort order removed from the admin form and list (a new point gets max + 10, edits keep it, the list still orders by it when no column is clicked); lang `pickup_points` keys (en + ar); tests updated (36 pass). Migrated locally (rollback checked)
 - **Why:** User: no type, area → address, no spot details, add notes, no sort order on the form or list
 - **Affects:** PickupPointModule, StudentModule (college cards, profile, validation)
-- **Commit:** pending
-
-### 2026-12-08 — Student theme, PickupPointModule, student profile / password / address
-- **Changed:** LayoutModule `student.main` (top navbar: My orders / New order — disabled until the orders routes exist — account dropdown) + `student.auth`, "Student theme" CSS (grid paper, sharp corners), `choice-cards` partial, `[data-copy]` in `custom.js`; all student pages moved to them. New PickupPointModule (table, model / repo / service, seeder, admin CRUD + row toggle + delete guard, `pickup_points` permission + sidebar). StudentModule: migrations (FK `pickup_point_id`, `academic_year`, `student_addresses`), register with WhatsApp / college / year, `account.profile.{show,edit,update}`, `account.password.*`, `account.address.*`, `/account` → profile. Lang `student_ui`, `pickup_points`, new `account` / `auth` keys (en + ar). Tests: new `StudentAccountTest`, `PickupPointsTest`; register tests updated (36 pass). Migrated + seeded locally
-- **Why:** User: own student look, admin-managed pickup points, student account pages
-- **Affects:** LayoutModule (student pages), StudentModule, PickupPointModule, AdminModule (permission / sidebar), DatabaseSeeder
-- **Commit:** pending
-
-### 2026-12-08 — Removed User::isAdmin()
-- **Changed:** `User::isAdmin()` and its `Admin` import removed from UserModule; `EnsureAdmin` and `Gate::before` (`AppServiceProvider`) now call `hasUserableType(Admin::class)`; `01-overview.md` Accounts updated. 24 tests pass
-- **Why:** User: UserModule must not import AdminModule
-- **Affects:** UserModule, AdminModule middleware, AppServiceProvider
 - **Commit:** pending

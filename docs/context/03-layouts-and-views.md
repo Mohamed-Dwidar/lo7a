@@ -1,6 +1,6 @@
 # 03 — Layouts and views
 
-> State of the code on 2026-12-08. All layouts and shared partials live in `Modules/LayoutModule/resources/views` (`layoutmodule::`).
+> State of the code on 2026-12-10. All layouts and shared partials live in `Modules/LayoutModule/resources/views` (`layoutmodule::`).
 > Design, language and responsive *rules* are in `01-overview.md`; this file covers how they are built.
 
 ---
@@ -37,7 +37,7 @@
 | `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
 | `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`. The welcome text is hidden below `md` |
 | `sidebar` | Shell. Params: `homeUrl`, `menu` (the view that holds the `<li>` items) |
-| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')` |
+| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')`. Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`) |
 | `flash`, `footer` | Validation errors and `success` alert; footer line |
 | `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: messages.js}` |
 
@@ -96,7 +96,8 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 
 **Lists (`datatables.js`)**
 - `table[data-datatable]` — attributes: `data-url`, `data-filters="#form-id"`, `data-order='[[0,"asc"]]'`, `data-empty`.
-- Per `<th>`: `data-data` (the JSON key), `data-name` (the column to order by), `data-orderable="false"`, `data-class`, `data-visible-if`.
+- Per `<th>`: `data-data` (the JSON key), `data-name` (the column to order by), `data-orderable="false"`, `data-class`, `data-visible-if`, `data-fit` (the column is as narrow as its content and keeps that width: class `col-fit` + width 1%; the switch label gets room for "Inactive" so clicking doesn't move the column). Every Active / status column and every actions column uses `data-fit`.
+- Empty list: the body shows `data-empty` (or `js.table.empty`) when the list has no rows at all, `js.table.zero` when filters hide them. `emptyMessage()` sets it after each answer, because DataTables 2.0.0 (our local copy) keeps "Loading..." after its first empty server side answer.
 - Drag and drop order: `data-reorder="{{ route(...reorder) }}"` on the table + a first `<th data-reorder-handle></th>` + `datatable-assets` with `['reorder' => true]`.
   - The handle (40px, works with touch) drags a row; on drop it sends `PATCH {ids: [the page's row ids in the new order]}` (JSON, CSRF header) and toasts the answer's `message`. A failed save redraws the page.
   - Only while no column order is chosen: the handle column hides otherwise. DataTables 2 leaves `[[col, ""]]` after the 3rd header click; that counts as no order (in JS and on the server).
@@ -119,7 +120,10 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 | Create / edit (popup or full page) | `admin/admins/{create,edit}` + `partials/form` (fields with `col-md-6`) |
 | Row actions / delete | `admin/admins/partials/{row-actions,delete-form}` |
 | List controller (`data` / `table` / `row`, JSON answers) | `AdminAdminModuleController` |
-| Admin list with an active toggle + type filter | `pickuppointmodule::admin/pickup-points/index` + `PickupPointAdminModuleController` |
+| Admin list with an active toggle + drag and drop order | `zonemodule::admin/zones/*` + `ZoneAdminModuleController` (smallest), or `pickuppointmodule::admin/pickup-points/index` |
+| A form whose fields depend on who edits | `extramodule::admin/extras/partials/form` (`$canEditAll`: locked fields shown as a `<dl>`) |
+| A grid of inputs saved in one ajax submit | `papermodule::admin/paper-prices/edit` (`.price-matrix`) |
+| A grouped settings page built from definitions | `settingmodule::admin/settings/edit` (`.settings-group`) |
 | Student guest page | `studentmodule::auth/{login,register}` (extends `layoutmodule::student.auth`) |
 | Student page with panels | `studentmodule::account/profile/show` (`.st-panel` + `.st-panel__header` / `__body`, `.st-details` label / value list, `.st-address` written address block) |
 | Student form page | `studentmodule::account/{profile/edit,password,address}` (normal POST form in a `.st-panel`, `form-actions` with `cancel`) |
@@ -138,10 +142,12 @@ The rules are in `01-overview.md`. Already built — in `custom.css` (section "R
   - Inputs are 16px, so iOS doesn't zoom in on focus.
   - These stack full width: page title and actions, filters, Save / Cancel, and the DataTables length / info / paging.
 - **Popup:** `modal-fullscreen-sm-down`.
-- **Row "⋮" menu:** Popper `strategy: fixed`, so `.table-responsive` doesn't clip it.
+- **Row "⋮" menu:** Popper `strategy: fixed`, so `.table-responsive` doesn't clip it. Items have 6px top / bottom padding (`.row-menu`), at least 40px high on touch screens.
 - **Student theme** (`custom.css` section "Student theme"): inputs / buttons at least 44px; the navbar collapses below 992px and the account dropdown opens inline at full width; on phones the page actions go full width and `.st-details` stacks label over value.
 
 ## 7. Student theme (CSS)
+
+Admin-only classes (section "Forms" of `custom.css`): `.price-matrix` (+ `__corner`, `__size`: sticky first column; `__option`: the B&W / Color sub-header; `__cell`: one small 84px input; the table scrolls sideways) and `.settings-group` (+ `__title`).
 
 All in `custom.css`, section "Student theme", scoped to `body.student-theme`:
 - Background: CSS-only grid of 20px squares with a stronger line every 100px.

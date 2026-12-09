@@ -1,0 +1,39 @@
+@extends('layoutmodule::admin.main')
+
+@section('title', __('messages.paper_types.title'))
+
+@section('actions')
+    <a href="{{ route('admin.paper_types.create') }}" data-modal class="btn btn-primary"><i class="ti ti-plus"></i> {{ __('messages.paper_types.add') }}</a>
+@endsection
+
+@section('content')
+    <div class="card-header">
+        <form id="paper-types-filters" class="filter-bar">
+            <input type="search" name="search" class="{{ config('layoutmodule.form.input') }}" placeholder="{{ __('messages.paper_types.search') }}" autocomplete="off">
+            <select name="status" class="{{ config('layoutmodule.form.select') }}" aria-label="{{ __('messages.paper_types.attributes.is_active') }}">
+                <option value="">{{ __('messages.ui.all') }}</option>
+                <option value="active">{{ __('messages.ui.status.active') }}</option>
+                <option value="inactive">{{ __('messages.ui.status.inactive') }}</option>
+            </select>
+            @include('layoutmodule::partials.datatable-clear')
+        </form>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover data-table" data-datatable data-url="{{ route('admin.paper_types.data') }}" data-reorder="{{ route('admin.paper_types.reorder') }}"
+                data-filters="#paper-types-filters" data-empty="{{ __('messages.paper_types.empty') }}">
+                <thead>
+                    <tr>
+                        <th data-reorder-handle></th>
+                        <th data-data="name" data-name="name">{{ __('messages.paper_types.attributes.name') }}</th>
+                        <th data-data="active_html" data-name="is_active" data-fit>{{ __('messages.paper_types.attributes.is_active') }}</th>
+                        <th data-data="actions" data-orderable="false" data-fit></th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+@endsection
+
+@include('layoutmodule::partials.datatable-assets', ['reorder' => true])

@@ -30,9 +30,9 @@
                         <th data-data="email" data-name="email">{{ __('messages.admins.attributes.email') }}</th>
                         <th data-data="phone">{{ __('messages.admins.attributes.phone') }}</th>
                         <th data-data="role">{{ __('messages.admins.attributes.role') }}</th>
-                        <th data-data="status_html">{{ __('messages.admins.attributes.status') }}</th>
+                        <th data-data="status_html" data-fit>{{ __('messages.admins.attributes.status') }}</th>
                         <th data-data="created" data-name="created_at">{{ __('messages.ui.created_at') }}</th>
-                        <th data-data="actions"></th>
+                        <th data-data="actions" data-orderable="false" data-fit></th>
                     </tr>
                 </thead>
             </table>

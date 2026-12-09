@@ -1,6 +1,6 @@
 # 02 — Database and flows
 
-> State of the code on 2026-12-08. Rules (accounts, architecture, conventions) are in `01-overview.md`; this file is the data and the flows.
+> State of the code on 2026-12-10. Rules (accounts, architecture, conventions) are in `01-overview.md`; this file is the data and the flows.
 
 ---
 
@@ -10,8 +10,14 @@
 |---|---|---|---|
 | `users` | UserModule | `email` (unique), `password`, `userable_type`, `userable_id`, `remember_token` | Login only. `unique(userable_type, userable_id)` |
 | `students` | StudentModule | `name`, `phone` (30, null, unique; the mobile number = the student login, required on register / profile), `status` (`active` / `inactive`, index), `referral_code` (20, unique), `referred_by` (→ `students.id`, null on delete), `balance` (decimal 10,2, default 0), `pickup_point_id` (→ `pickup_points.id`, null on delete), `deleted_at` (soft deletes) | Student-only data lives here, not in `users`. A soft-deleted student keeps his `users` row (mobile number / email stay taken); he can't log in or get a reset link, and a logged-in session is ended by `student`. Only `forceDelete()` removes the `users` row (`HasUserAccount`) |
-| `student_addresses` | StudentModule | `student_id` (→ `students.id`, cascade), `label` (100, null), `area`, `street`, `building` / `floor` / `apartment` (null), `landmark` (null), `lat` / `lng` (decimal 10,7, null), `is_default` | One `is_default` per student (kept by `StudentAddressService`). `student_id` is not fillable |
-| `pickup_points` | PickupPointModule | `name`, `address`, `notes` (text, null), `lat` / `lng` (decimal 10,7, null), `is_active` (index), `deleted_at` (soft deletes), `sort_order` (not on the admin form or list, set by drag and drop in the list: a new point gets max + 10, edits keep it; the list orders by it until a column is clicked) | Students only ever see active ones. `Student::pickupPoint()` is `withTrashed()`, so a student still sees a deleted college |
+| `student_addresses` | StudentModule | `student_id` (→ `students.id`, cascade), `label` (100, null), `zone_id` (→ `zones.id`, null in the DB, required on the form, restrict on delete; replaced the free-text `area` on 2026-12-10), `street`, `building` / `floor` / `apartment` (null), `landmark` (null), `lat` / `lng` (decimal 10,7, null), `is_default` | One `is_default` per student (kept by `StudentAddressService`). `student_id` is not fillable |
+| `pickup_points` | PickupPointModule | `name`, `address`, `notes` (text, null), `lat` / `lng` (decimal 10,7, null), `delivery_fee` (decimal 10,2, default 0, on the admin form), `is_active` (index), `deleted_at` (soft deletes), `sort_order` (not on the admin form or list, set by drag and drop in the list: a new point gets max + 10, edits keep it; the list orders by it until a column is clicked) | Students only ever see active ones. `Student::pickupPoint()` is `withTrashed()`, so a student still sees a deleted college |
+| `paper_types` | PaperModule | `name`, `is_active` (index), `sort_order` (drag and drop), `deleted_at` | Name unique among non-deleted |
+| `paper_sizes` | PaperModule | `name` (50), `width_mm` / `height_mm` (null), `is_active` (index), `sort_order`, `deleted_at` | Name unique among non-deleted |
+| `paper_prices` | PaperModule | `paper_type_id` / `paper_size_id` (restrict on delete), `price_bw` / `price_color` (decimal 10,2, null) | `unique(paper_type_id, paper_size_id)`. Null price = that option is not available; no row = neither |
+| `extras` | ExtraModule | `name`, `price`, `delivery_fee` (decimal 10,2, default 0), `applies_to` (`file` / `order`), `is_active` (index), `sort_order`, `deleted_at` | `file`: price × copies of the file; `order`: once per order; `delivery_fee` added once per order if any line uses it |
+| `zones` | ZoneModule | `name`, `delivery_fee` (decimal 10,2, hidden from every screen), `is_active` (index), `sort_order`, `deleted_at` | `delivery_fee` = the setting `zone_delivery_fee` (set on create, synced to all zones when the setting changes) |
+| `settings` | SettingModule | `key` (100, unique), `value` (text, null), `type` (`string` / `number` / `boolean`) | Keys listed in `SettingService::DEFINITIONS` |
 | `admins` | AdminModule | `name`, `phone` (30, null), `status` (`active` / `inactive`, index) | |
 | `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` | AdminModule | spatie/laravel-permission defaults (guard `web`) | Roles attach to `User` |
 | `password_reset_tokens`, `sessions` | root (`0001_01_01_000000`) | Laravel defaults | The default `users` table was removed from this migration |
@@ -22,6 +28,8 @@
 - `Student` / `Admin` → `user()` (morphOne, from `HasUserAccount`). Deleting the userable also deletes its `User`.
 - `Student` → referrer (`referred_by` → `students.id`, `withTrashed()`).
 - `Student` → `pickupPoint()` (belongsTo `PickupPoint`), `addresses()` (hasMany `StudentAddress`). `PickupPoint` has no relation back (PickupPointModule doesn't import StudentModule).
+- `StudentAddress` → `zone()` (belongsTo `Zone`, `withTrashed()`). `Zone` has no relation back.
+- `PaperPrice` → `paperType()` / `paperSize()` (`withTrashed()`).
 - `User` → roles / permissions (spatie `HasRoles`). An admin has exactly one role.
 
 ### Stored class names
@@ -45,6 +53,12 @@ One file per table (merged on 2026-12-09, before any deploy, with `migrate:fresh
 | StudentModule | `2026_12_09_000002_add_unique_phone_to_students` | `unique(phone)` (students log in with it) |
 | StudentModule | `2026_12_09_000003_add_soft_deletes_to_students` | `students.deleted_at` |
 | PickupPointModule | `2026_12_09_000003_add_soft_deletes_to_pickup_points` | `pickup_points.deleted_at` |
+| SettingModule | `2026_12_10_000000_create_settings_table` | `settings` |
+| ZoneModule | `2026_12_10_000001_create_zones_table` | `zones` (before the address change) |
+| PaperModule | `2026_12_10_000002_create_paper_tables` | `paper_types`, `paper_sizes`, `paper_prices` |
+| ExtraModule | `2026_12_10_000003_create_extras_table` | `extras` |
+| StudentModule | `2026_12_10_000004_replace_area_with_zone_on_student_addresses` | adds `zone_id` (FK restrict), drops `area` (existing rows get `null`) |
+| PickupPointModule | `2026_12_10_000005_add_delivery_fee_to_pickup_points` | `pickup_points.delivery_fee` |
 | AdminModule | `2026_12_07_000002_create_admins_table` | `admins` |
 | AdminModule | `2026_12_07_000003_create_permission_tables` | spatie tables |
 | root | `0001_01_01_000000/1/2` | reset tokens + sessions, cache, jobs |
@@ -53,13 +67,19 @@ One file per table (merged on 2026-12-09, before any deploy, with `migrate:fresh
 
 ## 3. Seeders
 
-`DatabaseSeeder` → `AdminModuleDatabaseSeeder`, then `PickupPointModuleDatabaseSeeder`:
-- **`PermissionsSeeder`**: creates `orders, students, pricing, coupons, referrals, ratings, content, admins, pickup_points` (`PermissionsSeeder::PERMISSIONS`) and the `super-admin` role with no permissions. It is safe to run again. Labels are in `messages.permissions`.
+`DatabaseSeeder` → `AdminModuleDatabaseSeeder`, `PickupPointModuleDatabaseSeeder`, `SettingModuleDatabaseSeeder`, `ZoneModuleDatabaseSeeder` (after the settings), `PaperModuleDatabaseSeeder` (types / sizes, then prices), `ExtraModuleDatabaseSeeder` (all safe to run again):
+- **`PermissionsSeeder`**: creates `orders, students, pricing, coupons, referrals, ratings, content, admins, pickup_points, zones` (`PermissionsSeeder::PERMISSIONS`) and the `super-admin` role with no permissions. It is safe to run again. Labels are in `messages.permissions`.
 - **`SuperAdminSeeder`**: creates `admin@lo7a.net` / `password` with name "Super Admin" and role `super-admin`. It is skipped if the email already exists. Change the password after the first login.
 
 - **`PickupPointsSeeder`**: the colleges Alex Engineering (Shatby), Arab Academy (Abu Qir), Fine Arts (Gleem), Pharos University (Alexandria), active, sort 10–40. A name that exists is skipped.
 
-Students have no seeders or factories. Tests create students with `StudentService::register` and colleges with `makeCollege()` (`Tests\Concerns\CreatesAccounts`).
+- **`SettingModuleDatabaseSeeder`**: `SettingService::seedDefaults()` writes each missing key with its default (zone fee 0, max file 50 MB, empty contact / payment, hidden features off); saved values are kept.
+- **`PaperSeeder`**: types Plain, Semi-glossy, Glossy; sizes A0–A4 with their mm sizes. An existing name is skipped.
+- **`PaperPricesSeeder`** (after `PaperSeeder`): starting prices 100–500 EGP. B&W = size base (A4 100, A3 140, A2 200, A1 280, A0 360) + 20 per place in the type order; color = B&W + 25% rounded to 5; both capped at 500. Sizes not named A0–A4 are skipped; a cell that already has a row is kept.
+- **`ExtrasSeeder`**: "Foam board mounting" (`file`, price 0, delivery fee 0).
+- **`ZonesSeeder`**: 51 Alexandria areas (west → east, then inland / outskirts), active, each with the current `zone_delivery_fee`. An existing name is skipped.
+
+Students have no seeders or factories. Tests create students with `StudentService::register`, colleges with `makeCollege()` and zones with `makeZone()` / `zoneId('name')` (`Tests\Concerns\CreatesAccounts`).
 
 ---
 
@@ -93,7 +113,7 @@ Then the student is logged in and sent to `account.profile.show` with `messages.
 - `account.profile.show` panels: personal details, default address (`StudentAddressService::defaultFor`, shown as one written address: label tag, street + building / floor / apartment line, area, landmark; Edit / Add → `account.address.edit`), referral code + link, balance.
 - `account.profile.show` / `edit` / `update` (PUT): name, email (unique in `users` except the student's own login), mobile number, college → `StudentService::updateProfile` (student + `UserService::update` email, one transaction). Balance, referral code and status are never taken from the form.
 - `account.password.edit` / `update` (PUT): `current_password:web`, new password min 8 + confirmed → `StudentService::changePassword`; the session is regenerated.
-- `account.address.edit` / `update` (PUT): `StudentAddressService::saveDefault` creates the default address or updates it, then clears `is_default` on every other address of the student (transaction), and goes back to `account.profile.show` with `messages.account.address_saved`.
+- `account.address.edit` / `update` (PUT): the zone is a select of `ZoneService::activeZones()` and must be one of them (`messages.account.zone_invalid`); `StudentAddressService::saveDefault` creates the default address or updates it, then clears `is_default` on every other address of the student (transaction), and goes back to `account.profile.show` with `messages.account.address_saved`.
 
 ### Login
 - **Student (mobile number + password):** `POST login.store` (`LoginStudentRequest`, spaces / dashes dropped) → `StudentService::findUserByPhone()` → `AuthService::loginFound($request, $user, $password, $remember, Student::class)`. A missing number still costs one hash check. Errors go under `phone`. The email is only for password reset.
@@ -138,6 +158,23 @@ The email is Laravel's default notification. Admins have no reset page.
 - `PATCH admin.pickup_points.active` (row toggle) → `PickupPointService::setActive`, answers `{message, row}`.
 - `PATCH admin.pickup_points.reorder` (drag and drop, `ids[]`) → `PickupPointService::reorder`: the sent points swap the `sort_order`s they already had (so points on other pages / filtered out keep their place); if those values repeat, every point is first renumbered 10, 20, 30 … in its current order. Answers `{message}`.
 - Delete (soft): `deleteOne()` returns `messages.pickup_points.in_use` (422) when a student who is not deleted has the point.
+
+### Paper types / sizes and the price matrix (`can:pricing`)
+- Types and sizes: same list / popup pattern as pickup points (search by name, status filter, row toggle `PATCH …active`, drag and drop `PATCH …reorder`). Delete (soft) → 422 `messages.paper_{types,sizes}.in_use` when a `paper_prices` row uses it.
+- `GET admin.paper_prices.edit`: rows = non-deleted sizes, columns = non-deleted types, each type a B&W | Color pair of small inputs side by side (inactive ones get a badge), inputs `prices[typeId][sizeId][bw|color]`. `PUT admin.paper_prices.update` (`data-ajax`) → `PaperPriceService::saveMatrix`: in one transaction, every (type, size) pair of the matrix is saved; both empty → the row is deleted, else `updateOrCreate`; unknown / deleted ids are ignored. Answers `{message}`. Validation errors name the cell ("Plain A1 (B&W)") and show at the top of the form.
+
+### Extras (`can:pricing`, parts super-admin)
+- List / toggle / reorder / edit: `can:pricing`. `create` / `store` / `destroy`: also `role:super-admin`.
+- `ExtraService::editableFields($user)`: super-admin → name, applies_to, delivery_fee, price, is_active; else price, is_active. `ExtraRequest` validates only those (so `validated()` holds nothing else) and `ExtraService::update()` drops any other key again. The edit form shows the locked fields as text.
+
+### Zones (`can:zones`)
+- Same list / popup pattern (name, active; search, status filter, toggle, drag and drop). `delivery_fee` is never on a form, in the list JSON or on a page.
+- `store` → `ZoneService::create($data, SettingService::get('zone_delivery_fee'))`. Delete (soft) → 422 `messages.zones.in_use` when an address of a non-deleted student has the zone.
+
+### Settings (super-admin)
+- `GET admin.settings.edit`: one form, a section per group of `SettingService::groups()` (fields built from `DEFINITIONS`: number / tel / text / checkbox). `PUT admin.settings.update` (`data-ajax`, `SettingRequest` = the rules of the visible keys) → `SettingService::set()`: upserts the keys in a transaction, clears the cache; if `zone_delivery_fee` changed → `ZoneService::syncDeliveryFee()` on every zone (soft-deleted too). Answers `{message}`.
+- `get($key)` reads the cached `[key => value]` (`settingmodule.settings`, forever until a save) and casts by type; a missing key gives its default.
+- Hidden features (`feature => 'order_limits'`): left out of `visibleDefinitions()` (so not rendered, not validated, not saved from the screen) while `config('settingmodule.features.order_limits')` is false; `minOrderAmount()` / `freeDeliveryThreshold()` return null then. Free delivery, when on, removes all delivery fees of the order (base + extras), not the extras' prices.
 
 ### Roles and admins (super-admin only)
 - **Admins CRUD:** the list joins `users` for the email; the form has name / email / phone / role / password / status. The services stop:

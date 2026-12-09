@@ -11,7 +11,7 @@ class PickupPoint extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name', 'address', 'notes', 'lat', 'lng', 'is_active', 'sort_order'];
+    protected $fillable = ['name', 'address', 'notes', 'lat', 'lng', 'delivery_fee', 'is_active', 'sort_order'];
 
     protected function casts(): array
     {
@@ -20,6 +20,7 @@ class PickupPoint extends Model
             'sort_order' => 'integer',
             'lat' => 'decimal:7',
             'lng' => 'decimal:7',
+            'delivery_fee' => 'decimal:2',
         ];
     }
 

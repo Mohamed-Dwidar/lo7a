@@ -62,7 +62,7 @@
                 </div>
                 <div class="st-panel__body">
                     @if ($address)
-                        {{-- one block like a written address: street, building / floor / apartment, then the area, then the landmark --}}
+                        {{-- one block like a written address: street, building / floor / apartment, then the zone, then the landmark --}}
                         @php($line = collect([
                             $address->street,
                             filled($address->building) ? __('messages.account.address_line.building', ['value' => $address->building]) : null,
@@ -74,7 +74,9 @@
                                 <span class="st-address__label">{{ $address->label }}</span>
                             @endif
                             <div class="st-address__line text-break">{{ $line }}</div>
-                            <div class="st-address__area">{{ $address->area }}</div>
+                            @if ($address->zone)
+                                <div class="st-address__area">{{ $address->zone->name }}</div>
+                            @endif
                             @if (filled($address->landmark))
                                 <div class="st-address__landmark text-break"><i class="ti ti-flag"></i> {{ $address->landmark }}</div>
                             @endif

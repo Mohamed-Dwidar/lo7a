@@ -11,7 +11,9 @@
                 @method('PUT')
                 @include('layoutmodule::partials.field', ['name' => 'label', 'label' => __('messages.account.address_attributes.label'), 'value' => $address?->label, 'wrapperClass' => 'col-md-6',
                     'hint' => __('messages.account.address_label_hint'), 'attrs' => 'maxlength=100'])
-                @include('layoutmodule::partials.field', ['name' => 'area', 'label' => __('messages.account.address_attributes.area'), 'required' => true, 'value' => $address?->area, 'wrapperClass' => 'col-md-6', 'attrs' => 'maxlength=255'])
+                @include('layoutmodule::partials.field', ['name' => 'zone_id', 'type' => 'select', 'label' => __('messages.account.address_attributes.zone_id'), 'required' => true,
+                    'value' => $address?->zone_id, 'options' => $zones, 'placeholder' => __('messages.account.zone_placeholder'), 'wrapperClass' => 'col-md-6',
+                    'hint' => $zones ? null : __('messages.account.no_zones')])
                 @include('layoutmodule::partials.field', ['name' => 'street', 'label' => __('messages.account.address_attributes.street'), 'required' => true, 'value' => $address?->street, 'attrs' => 'autocomplete=address-line1 maxlength=255'])
                 @include('layoutmodule::partials.field', ['name' => 'building', 'label' => __('messages.account.address_attributes.building'), 'value' => $address?->building, 'wrapperClass' => 'col-12 col-sm-4', 'attrs' => 'maxlength=100'])
                 @include('layoutmodule::partials.field', ['name' => 'floor', 'label' => __('messages.account.address_attributes.floor'), 'value' => $address?->floor, 'wrapperClass' => 'col-6 col-sm-4', 'attrs' => 'maxlength=50'])

@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/papermodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\PaperModule\\": "app/",
+            "Modules\\PaperModule\\database\\factories\\": "database/factories/",
+            "Modules\\PaperModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\PaperModule\\Tests\\": "tests/"
+        }
+    }
+}

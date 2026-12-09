@@ -139,23 +139,23 @@ class StudentAccountTest extends TestCase
         $student = $user->userable;
         $this->actingAs($user);
 
-        $this->put(route('account.address.update'), ['area' => 'Smouha', 'street' => 'Victor Emmanuel St.', 'floor' => '3'])
+        $this->put(route('account.address.update'), ['zone_id' => $this->zoneId('Smouha'), 'street' => 'Victor Emmanuel St.', 'floor' => '3'])
             ->assertRedirect(route('account.profile.show'));
-        $this->put(route('account.address.update'), ['area' => 'Gleem', 'street' => 'Abu Qir St.', 'landmark' => 'Near the mosque'])
+        $this->put(route('account.address.update'), ['zone_id' => $this->zoneId('Gleem'), 'street' => 'Abu Qir St.', 'landmark' => 'Near the mosque'])
             ->assertRedirect(route('account.profile.show'));
 
         $this->assertSame(1, StudentAddress::where('student_id', $student->id)->count());
         $address = StudentAddress::where('student_id', $student->id)->first();
         $this->assertTrue($address->is_default);
-        $this->assertSame('Gleem', $address->area);
+        $this->assertSame('Gleem', $address->zone->name);
         $this->assertNull($address->floor);
 
         // even with an extra (old) default row, saving leaves exactly one default
-        $student->addresses()->create(['area' => 'Old', 'street' => 'Old St.', 'is_default' => true]);
-        app(StudentAddressService::class)->saveDefault($student, ['area' => 'Miami', 'street' => 'Gamal Abdel Nasser St.']);
+        $student->addresses()->create(['zone_id' => $this->zoneId('Old'), 'street' => 'Old St.', 'is_default' => true]);
+        app(StudentAddressService::class)->saveDefault($student, ['zone_id' => $this->zoneId('Miami'), 'street' => 'Gamal Abdel Nasser St.']);
         $this->assertSame(1, $student->addresses()->where('is_default', true)->count());
 
-        $this->put(route('account.address.update'), ['area' => ''])->assertSessionHasErrors(['area', 'street']);
+        $this->put(route('account.address.update'), ['zone_id' => ''])->assertSessionHasErrors(['zone_id', 'street']);
     }
 
     public function test_a_student_only_touches_his_own_data(): void
@@ -163,7 +163,7 @@ class StudentAccountTest extends TestCase
         $me = $this->makeStudent(['email' => 'me@example.com', 'name' => 'Me']);
         $other = $this->makeStudent(['email' => 'other@example.com', 'name' => 'Other']);
         $college = $this->makeCollege();
-        app(StudentAddressService::class)->saveDefault($other->userable, ['area' => 'Other area', 'street' => 'Other St.']);
+        app(StudentAddressService::class)->saveDefault($other->userable, ['zone_id' => $this->zoneId('Other area'), 'street' => 'Other St.']);
 
         $this->actingAs($me);
         $this->get(route('account.profile.show'))->assertSee('me@example.com')->assertDontSee('other@example.com');
@@ -174,15 +174,15 @@ class StudentAccountTest extends TestCase
             'id' => $other->userable_id, 'student_id' => $other->userable_id, 'user_id' => $other->id,
         ])->assertRedirect();
         $this->put(route('account.address.update'), [
-            'area' => 'My area', 'street' => 'My St.', 'student_id' => $other->userable_id, 'id' => $other->userable->addresses()->first()->id,
+            'zone_id' => $this->zoneId('My area'), 'street' => 'My St.', 'student_id' => $other->userable_id, 'id' => $other->userable->addresses()->first()->id,
         ])->assertRedirect();
 
         $this->assertSame('Me Edited', $me->fresh()->userable->name);
         $this->assertSame('Other', $other->fresh()->userable->name);
-        $this->assertSame('Other area', $other->userable->addresses()->first()->area);
+        $this->assertSame('Other area', $other->userable->addresses()->first()->zone->name);
         $this->assertSame(1, $other->userable->addresses()->count());
-        $this->assertSame('My area', $me->userable->addresses()->first()->area);
-        $this->get(route('account.address.edit'))->assertSee('My area')->assertDontSee('Other area');
+        $this->assertSame('My area', $me->userable->addresses()->first()->zone->name);
+        $this->get(route('account.address.edit'))->assertSee('My St.')->assertDontSee('Other St.');   // (every active zone is a choice of the select)
     }
 
     public function test_guests_and_admins_can_not_open_the_account_pages(): void
@@ -203,8 +203,8 @@ class StudentAccountTest extends TestCase
             ->assertSee(__('messages.account.no_address'))->assertSee(route('account.address.edit'));
 
         $student = $user->userable;
-        $student->addresses()->create(['area' => 'Old area', 'street' => 'Old St.', 'is_default' => false]);
-        $student->addresses()->create(['area' => 'Smouha', 'street' => 'Victor Emmanuel St.', 'floor' => '3', 'is_default' => true]);
+        $student->addresses()->create(['zone_id' => $this->zoneId('Old area'), 'street' => 'Old St.', 'is_default' => false]);
+        $student->addresses()->create(['zone_id' => $this->zoneId('Smouha'), 'street' => 'Victor Emmanuel St.', 'floor' => '3', 'is_default' => true]);
 
         $this->get(route('account.profile.show'))->assertOk()->assertSee('Smouha')->assertSee('Victor Emmanuel St.')
             ->assertSee(__('messages.account.edit_address'))->assertDontSee('Old area')->assertDontSee(__('messages.account.no_address'))

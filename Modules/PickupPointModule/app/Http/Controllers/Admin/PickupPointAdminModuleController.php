@@ -73,9 +73,10 @@ class PickupPointAdminModuleController extends Controller
             ->addColumn('actions', fn ($point) => view('pickuppointmodule::admin.pickup-points.partials.row-actions', compact('point'))->render())
             ->editColumn('name', fn ($point) => e($point->name))
             ->editColumn('address', fn ($point) => e($point->address))
+            ->editColumn('delivery_fee', fn ($point) => e(Str::money($point->delivery_fee)))
             ->editColumn('notes', fn ($point) => e(Str::limit((string) $point->notes, 80)))
             ->rawColumns(['active_html', 'actions'])
-            ->only(['DT_RowId', 'name', 'address', 'notes', 'active_html', 'actions']);
+            ->only(['DT_RowId', 'name', 'address', 'delivery_fee', 'notes', 'active_html', 'actions']);
     }
 
     // the updated row with the list filters (list[...]), null when it does not match them any more

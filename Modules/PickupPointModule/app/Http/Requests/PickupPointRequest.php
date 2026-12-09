@@ -15,6 +15,7 @@ class PickupPointRequest extends FormRequest
             'notes' => 'nullable|string|max:2000',
             'lat' => 'nullable|numeric|between:-90,90|required_with:lng',
             'lng' => 'nullable|numeric|between:-180,180|required_with:lat',
+            'delivery_fee' => 'required|numeric|min:0|max:99999999.99',
             'is_active' => 'required|boolean',
         ];
     }

@@ -3,5 +3,9 @@
     "UserModule": true,
     "PickupPointModule": true,
     "StudentModule": true,
-    "AdminModule": true
+    "AdminModule": true,
+    "PaperModule": true,
+    "ExtraModule": true,
+    "ZoneModule": true,
+    "SettingModule": true
 }

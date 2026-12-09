@@ -1,0 +1,11 @@
+{
+    "name": "ExtraModule",
+    "alias": "extramodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\ExtraModule\\Providers\\ExtraModuleServiceProvider"
+    ],
+    "files": []
+}

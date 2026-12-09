@@ -26,7 +26,7 @@ class PickupPointsTest extends TestCase
 
     private function pointData(array $data = []): array
     {
-        return $data + ['name' => 'Alex Engineering', 'address' => 'Shatby', 'notes' => 'Main gate, 9am to 5pm', 'is_active' => 1];
+        return $data + ['name' => 'Alex Engineering', 'address' => 'Shatby', 'notes' => 'Main gate, 9am to 5pm', 'delivery_fee' => '25', 'is_active' => 1];
     }
 
     public function test_crud(): void
@@ -40,10 +40,11 @@ class PickupPointsTest extends TestCase
         $this->assertTrue($point->is_active);
         $this->assertSame('Main gate, 9am to 5pm', $point->notes);
         $this->assertSame(10, $point->sort_order);   // not on the form: a new point goes last
+        $this->assertSame('25.00', $point->delivery_fee);
 
         $this->get(route('admin.pickup_points.edit', $point->id))->assertOk();
         $this->putJson(route('admin.pickup_points.update', $point->id), $this->pointData(['name' => 'Alex Eng.', 'address' => 'Shatby, Alexandria', 'notes' => '', 'lat' => '31.2001', 'lng' => '29.9187']))
-            ->assertOk()->assertJsonPath('row.address', 'Shatby, Alexandria');
+            ->assertOk()->assertJsonPath('row.address', 'Shatby, Alexandria')->assertJsonPath('row.delivery_fee', '25.00 EGP');
         $this->assertNull($point->fresh()->notes);
         $this->assertSame(10, $point->fresh()->sort_order);   // kept on edit
         $this->assertSame('31.2001000', $point->fresh()->lat);
@@ -55,7 +56,7 @@ class PickupPointsTest extends TestCase
         $this->getJson(route('admin.pickup_points.data', ['status' => 'active']))->assertOk()->assertJsonPath('recordsFiltered', 0);
 
         $this->postJson(route('admin.pickup_points.store'), ['name' => '', 'notes' => str_repeat('x', 2001), 'lat' => 200])
-            ->assertStatus(422)->assertJsonValidationErrors(['name', 'address', 'notes', 'lat', 'lng', 'is_active']);
+            ->assertStatus(422)->assertJsonValidationErrors(['name', 'address', 'notes', 'lat', 'lng', 'delivery_fee', 'is_active']);
 
         $this->deleteJson(route('admin.pickup_points.destroy', $point->id))->assertOk()->assertJsonPath('row', null);
         $this->assertNull(PickupPoint::find($point->id));

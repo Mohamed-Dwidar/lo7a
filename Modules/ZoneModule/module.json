@@ -1,0 +1,11 @@
+{
+    "name": "ZoneModule",
+    "alias": "zonemodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\ZoneModule\\Providers\\ZoneModuleServiceProvider"
+    ],
+    "files": []
+}

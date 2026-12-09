@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/zonemodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\ZoneModule\\": "app/",
+            "Modules\\ZoneModule\\database\\factories\\": "database/factories/",
+            "Modules\\ZoneModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\ZoneModule\\Tests\\": "tests/"
+        }
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace Modules\PickupPointModule\app\Repositories;
 
+use App\Repositories\Concerns\SortOrderQueries;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\PickupPointModule\app\Models\PickupPoint;
@@ -9,6 +10,8 @@ use Prettus\Repository\Eloquent\BaseRepository;
 
 class PickupPointRepository extends BaseRepository
 {
+    use SortOrderQueries;
+
     public function model()
     {
         return PickupPoint::class;
@@ -34,30 +37,6 @@ class PickupPointRepository extends BaseRepository
     public function isUsedByStudents(int $id): bool
     {
         return DB::table('students')->where('pickup_point_id', $id)->whereNull('deleted_at')->exists();
-    }
-
-    // [id => sort_order] of these points
-    public function sortOrders(array $ids): array
-    {
-        return array_map('intval', PickupPoint::whereIn('id', $ids)->pluck('sort_order', 'id')->all());
-    }
-
-    // every point gets 10, 20, 30 ... in its current order (ties broken by name, then id)
-    public function renumberAll(): void
-    {
-        PickupPoint::ordered()->orderBy('id')->pluck('id')->each(function ($id, $i) {
-            $this->setSortOrder($id, ($i + 1) * 10);
-        });
-    }
-
-    public function setSortOrder(int $id, int $sortOrder): void
-    {
-        PickupPoint::whereKey($id)->update(['sort_order' => $sortOrder]);
-    }
-
-    public function maxSortOrder(): int
-    {
-        return (int) PickupPoint::max('sort_order');
     }
 
     public function nameExists(string $name): bool

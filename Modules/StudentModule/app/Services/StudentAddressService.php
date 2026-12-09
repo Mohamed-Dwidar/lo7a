@@ -10,7 +10,7 @@ use Modules\StudentModule\app\Repositories\StudentAddressRepository;
 // A student's addresses: always for the given (logged in) student, and only one default per student.
 class StudentAddressService
 {
-    const FIELDS = ['label', 'area', 'street', 'building', 'floor', 'apartment', 'landmark', 'lat', 'lng'];
+    const FIELDS = ['label', 'zone_id', 'street', 'building', 'floor', 'apartment', 'landmark', 'lat', 'lng'];
 
     private $addressRepository;
 

@@ -9,6 +9,7 @@
  *     <th data-data="name_html" data-name="name">Name</th>          (data-name = column used to order)
  *     <th data-data="actions" data-orderable="false"></th>
  *     <th data-data="created_at" data-class="whitespace-nowrap">Added</th>
+ *     <th data-data="active_html" data-fit>Active</th>   (data-fit = as narrow as its content, never stretched: the active switch)
  *   </tr></thead>
  * </table>
  *
@@ -50,6 +51,15 @@
 
     function icons() {
         if (window.feather) window.feather.replace();
+    }
+
+    // DataTables 2.0.0 keeps "Loading..." in an empty server side table after its first answer (it reads iDraw <= 1 as
+    // "not loaded yet"): once an answer is in (settings.json), show "no data" (nothing at all) or "no matching results" (filtered)
+    function emptyMessage(settings) {
+        var cell = settings.nTBody && settings.nTBody.querySelector('td.dt-empty');
+        if (!cell || !settings.json) return;
+        var language = settings.oLanguage;
+        cell.innerHTML = Number(settings.json.recordsTotal) === 0 ? language.sEmptyTable : language.sZeroRecords;
     }
 
     // "Showing 1 to 9 of 9 entries" after removing a row (the server sends the counts only on a draw,
@@ -223,7 +233,8 @@
                 name: th.dataset.name || th.dataset.data,
                 orderable: th.dataset.orderable !== 'false' && !!th.dataset.name,
                 searchable: false,
-                className: th.dataset.class || 'align-middle',
+                className: (th.dataset.class || 'align-middle') + (th.hasAttribute('data-fit') ? ' col-fit' : ''),
+                width: th.hasAttribute('data-fit') ? '1%' : undefined,
                 visible: !th.dataset.visibleIf || !!(form && form.querySelector('[name="' + th.dataset.visibleIf + '"]') && form.querySelector('[name="' + th.dataset.visibleIf + '"]').value),
             };
         });
@@ -279,7 +290,10 @@
                 infoFiltered: t('table.info_filtered'),
                 paginate: { first: t('table.first'), last: t('table.last'), next: t('table.next'), previous: t('table.previous') },
             },
-            drawCallback: icons,
+            drawCallback: function (settings) {
+                icons();
+                emptyMessage(settings);
+            },
         });
 
         if (tableEl.dataset.reorder) {

@@ -28,9 +28,10 @@
                         <th data-reorder-handle></th>
                         <th data-data="name" data-name="name">{{ __('messages.pickup_points.attributes.name') }}</th>
                         <th data-data="address" data-name="address">{{ __('messages.pickup_points.attributes.address') }}</th>
+                        <th data-data="delivery_fee" data-name="delivery_fee">{{ __('messages.pickup_points.attributes.delivery_fee') }}</th>
                         <th data-data="notes" data-name="notes" data-orderable="false" class="text-wrap">{{ __('messages.pickup_points.attributes.notes') }}</th>
-                        <th data-data="active_html" data-name="is_active">{{ __('messages.pickup_points.attributes.is_active') }}</th>
-                        <th data-data="actions" data-orderable="false"></th>
+                        <th data-data="active_html" data-name="is_active" data-fit>{{ __('messages.pickup_points.attributes.is_active') }}</th>
+                        <th data-data="actions" data-orderable="false" data-fit></th>
                     </tr>
                 </thead>
             </table>

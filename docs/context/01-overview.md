@@ -34,7 +34,11 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 - **UserModule** — shared account code
 - **StudentModule** — student auth and the student area (profile, password, address)
 - **AdminModule** — admin auth, admins, roles, permissions
-- **PickupPointModule** — pickup points (colleges, any spot), admin-managed
+- **PickupPointModule** — pickup points (colleges, any spot), admin-managed, with a delivery fee
+- **PaperModule** — paper types, paper sizes and the price matrix (`can:pricing`)
+- **ExtraModule** — paid extras per file / per order (`can:pricing`; some fields super-admin only)
+- **ZoneModule** — delivery zones of student addresses (`can:zones`)
+- **SettingModule** — site settings (super-admin)
 - **LayoutModule** — layouts and shared partials; no pages of its own
 
 **Shared code outside the modules:**
@@ -42,7 +46,9 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
   - `SafeMorphHelper`: a morphTo that returns null for an unknown or empty type
   - `LocalizedHelper`: maps `name_ar` / `name_en` to `->name`
   - `UploaderHelper`: needs `intervention/image`, which is not installed yet
-- `app/Providers/AppServiceProvider.php`: the `Str::humanize()` macro and `Gate::before` for super-admin
+- `app/Providers/AppServiceProvider.php`: the `Str::humanize()` and `Str::money()` (`1,250.50 EGP`, `messages.ui.money`) macros and `Gate::before` for super-admin
+- `app/Repositories/Concerns/SortOrderQueries` + `app/Services/Concerns/ReordersRows`: drag and drop order of an admin list (a repository uses the first, its service the second and gives `sortRepository()`; `nextSortOrder()` puts a new row last)
+- `app/Http/Requests/RowActiveRequest` (row toggle) and `ReorderRequest` (abstract, a subclass sets `$table`)
 - `database/fixes/`: data-fix SQL files named `YYYY-MM-DD-<what>.sql`. Claude writes and tests them on the local DB; the user runs them on the server.
 
 ## Accounts
@@ -60,7 +66,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `admins`, `roles`, `permissions`.
   - A new feature adds its own section, e.g. `orders`.
 - **JS texts** go in `messages.js` and are read with `t('key', {name})`.
 - **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
@@ -96,5 +102,7 @@ What is already built for this is listed in `03` §6.
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
   - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
-- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`.
+- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`.
+- **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`.
+- **Order prices (decided 2026-12-10):** an order line stores a snapshot of its unit price, extras and delivery fee at order time; never read live prices for old orders.
 - **Tests:** feature tests in `tests/Feature`. Create students through `StudentService::register`.

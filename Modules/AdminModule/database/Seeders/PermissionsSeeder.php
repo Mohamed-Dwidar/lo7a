@@ -14,7 +14,7 @@ use Spatie\Permission\PermissionRegistrar;
  */
 class PermissionsSeeder extends Seeder
 {
-    const PERMISSIONS = ['orders', 'students', 'pricing', 'coupons', 'referrals', 'ratings', 'content', 'admins', 'pickup_points'];
+    const PERMISSIONS = ['orders', 'students', 'pricing', 'coupons', 'referrals', 'ratings', 'content', 'admins', 'pickup_points', 'zones'];
 
     public function run(PermissionRepository $permissions, RoleRepository $roles): void
     {

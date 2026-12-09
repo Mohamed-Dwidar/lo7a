@@ -5,13 +5,28 @@
 </li>
 @include('layoutmodule::partials.menu-item', ['route' => 'admin.dashboard', 'icon' => 'ph-gauge', 'label' => __('messages.ui.dashboard')])
 
-@can('pickup_points')
+{{-- super-admin passes every @can (Gate::before), so @canany also shows the group to them --}}
+@canany(['pricing', 'zones', 'pickup_points'])
     <li class="pc-item pc-caption">
-        <label>{{ __('messages.ui.menu.settings') }}</label>
-        <i class="ph-duotone ph-map-pin"></i>
+        <label>{{ __('messages.ui.menu.pricing_settings') }}</label>
+        <i class="ph-duotone ph-currency-circle-dollar"></i>
     </li>
-    @include('layoutmodule::partials.menu-item', ['route' => 'admin.pickup_points.index', 'active' => 'admin.pickup_points.*', 'icon' => 'ph-map-pin', 'label' => __('messages.pickup_points.title')])
-@endcan
+    @can('pricing')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.paper_types.index', 'active' => 'admin.paper_types.*', 'icon' => 'ph-stack', 'label' => __('messages.paper_types.title')])
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.paper_sizes.index', 'active' => 'admin.paper_sizes.*', 'icon' => 'ph-frame-corners', 'label' => __('messages.paper_sizes.title')])
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.paper_prices.edit', 'active' => 'admin.paper_prices.*', 'icon' => 'ph-grid-four', 'label' => __('messages.paper_prices.title')])
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.extras.index', 'active' => 'admin.extras.*', 'icon' => 'ph-plus-circle', 'label' => __('messages.extras.title')])
+    @endcan
+    @can('zones')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.zones.index', 'active' => 'admin.zones.*', 'icon' => 'ph-map-trifold', 'label' => __('messages.zones.title')])
+    @endcan
+    @can('pickup_points')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.pickup_points.index', 'active' => 'admin.pickup_points.*', 'icon' => 'ph-map-pin', 'label' => __('messages.pickup_points.title')])
+    @endcan
+    @role('super-admin')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'icon' => 'ph-sliders-horizontal', 'label' => __('messages.settings.title')])
+    @endrole
+@endcanany
 
 @role('super-admin')
     <li class="pc-item pc-caption">

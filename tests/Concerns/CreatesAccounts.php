@@ -9,6 +9,8 @@ use Modules\PickupPointModule\app\Models\PickupPoint;
 use Modules\PickupPointModule\app\Services\PickupPointService;
 use Modules\UserModule\app\Models\User;
 use Modules\StudentModule\app\Services\StudentService;
+use Modules\ZoneModule\app\Models\Zone;
+use Modules\ZoneModule\app\Services\ZoneService;
 
 // accounts built through the real services (the same path as register / the admin screens)
 trait CreatesAccounts
@@ -35,6 +37,17 @@ trait CreatesAccounts
             'address' => 'Shatby',
             'is_active' => true,
         ]);
+    }
+
+    protected function makeZone(array $data = [], float $deliveryFee = 0): Zone
+    {
+        return app(ZoneService::class)->create($data + ['name' => 'Zone ' . uniqid(), 'is_active' => true], $deliveryFee);
+    }
+
+    // the id of the zone with this name (made on first use)
+    protected function zoneId(string $name): int
+    {
+        return (Zone::where('name', $name)->first() ?? $this->makeZone(['name' => $name]))->id;
     }
 
     protected function makeAdmin(string $role = 'super-admin', array $data = []): User
