@@ -1,0 +1,11 @@
+{
+    "name": "ReferralModule",
+    "alias": "referralmodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\ReferralModule\\Providers\\ReferralModuleServiceProvider"
+    ],
+    "files": []
+}

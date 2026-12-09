@@ -28,6 +28,16 @@
     @endrole
 @endcanany
 
+@can('referrals')
+    <li class="pc-item pc-caption">
+        <label>{{ __('messages.ui.menu.referrals') }}</label>
+        <i class="ph-duotone ph-gift"></i>
+    </li>
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.referrals.index', 'active' => ['admin.referrals.index', 'admin.referrals.show', 'admin.referrals.payout.*'], 'icon' => 'ph-users-three', 'label' => __('messages.referrals.referrers_title')])
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.referrals.payouts.index', 'active' => 'admin.referrals.payouts.*', 'icon' => 'ph-hand-coins', 'label' => __('messages.referrals.payouts_title')])
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.referrals.settings.edit', 'active' => 'admin.referrals.settings.*', 'icon' => 'ph-sliders-horizontal', 'label' => __('messages.referrals.settings_title')])
+@endcan
+
 @role('super-admin')
     <li class="pc-item pc-caption">
         <label>{{ __('messages.ui.menu.system') }}</label>

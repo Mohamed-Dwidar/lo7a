@@ -31,13 +31,13 @@
 | `admin.main` | `@extends('layoutmodule::main')` with the admin header, sidebar `admin.sidebar` and `admin.logout` |
 | `account.main` / `account.sidebar` | **Not used any more** (student pages moved to `student.main`); kept until their deletion is confirmed |
 | `auth.main` | Admin login page (template look): centred card with the logo. Sections: `title`, `subtitle`, `content`, `below` |
-| `student.main` | Student area (Student theme): sticky top navbar (logo → `account.dashboard`, "My orders", "New order", account dropdown: Profile / Password / Logout; the address page is reached from the profile's address section), page title + `actions`, flash, `content`, footer. No sidebar, no card wrapper: pages put blocks in `.st-panel`. Below `lg` the menu collapses behind the toggler |
+| `student.main` | Student area (Student theme): sticky top navbar (logo → `account.dashboard`, "My orders", "New order", account dropdown: Profile / Referrals (when `account.referrals.index` exists) / Password / Logout; the address page is reached from the profile's address section), page title + `actions`, flash, `content`, footer. No sidebar, no card wrapper: pages put blocks in `.st-panel`. Below `lg` the menu collapses behind the toggler |
 | `student.auth` | Student guest pages (login / register / forgot / reset): logo, `.st-panel` with `title`, `subtitle`, `success` flash, `content`, then `below`. `auth-size`: `sm` (default, 460px) / `lg` (720px, register) |
 | `student.partials.head` / `student.partials.scripts` | `<head>` (reuses `head-assets`) and JS of the student layouts: Popper, Bootstrap, jQuery, SweetAlert2, `custom.js` (not the template's `script.js` / `theme.js`) |
 | `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
 | `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`. The welcome text is hidden below `md` |
 | `sidebar` | Shell. Params: `homeUrl`, `menu` (the view that holds the `<li>` items) |
-| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')`. Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`) |
+| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')`. Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`). Group "Referrals" (`@can('referrals')`): Code owners (the referrers list), Payouts, Referral settings |
 | `flash`, `footer` | Validation errors and `success` alert; footer line |
 | `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: messages.js}` |
 
@@ -49,18 +49,41 @@
 
 | Partial | Params |
 |---|---|
-| `field` | `name`, `label`, `type` (text / email / password / tel / number / date / textarea / select / file), `value`, `required`, `options` (`[value => label]` or `[value => ['name', 'data' => [...]]]`), `placeholder` (empty first option of a select), `hint`, `attrs` (raw attributes, e.g. `'dir=ltr autofocus'`), `size` (`lg`), `wrapperClass` (default `col-12`) |
+| `field` | `name`, `label`, `type` (text / email / password / tel / number / date / textarea / select / file), `value`, `required`, `options` (`[value => label]` or `[value => ['name', 'data' => [...]]]`), `placeholder` (empty first option of a select), `hint`, `attrs` (raw attributes, e.g. `'dir=ltr autofocus'`), `size` (`lg`), `wrapperClass` (default `col-12`), `money` (true = the `messages.ui.currency` addon), `addon` (a unit after the input, e.g. `messages.ui.units.percent` / `mb` / `mm`; or `[text => attributes]` for several addons, e.g. % / EGP each with a `data-show-if`), `wrapperAttrs` (attributes of the field box, e.g. `data-show-if="type=percent"`), `humanize` (select: true runs `Str::humanize` on the labels, only for raw keys; default off, labels are shown as written), `narrow` (select: a short list of choices, `.field-number` width). Every `number` / `money` / `addon` field is narrow: `.field-number` (max 220px), an input group when it has an addon |
 | `checkbox` | `name`, `label`, `checked`, `hint`, `wrapperClass` (sends `0` when unticked) |
 | `checkbox-list` | `name`, `label`, `options`, `checked` (array), `wrapperClass`; has "select all" |
 | `form-actions` | `cancel` (URL used on a full page; inside the popup, Cancel closes it or goes back) |
 | `row-menu` | `links` (`label`, `icon`, `url`, `modal`, `blank`, `can`), `actions` (`view`, `data`, `can`; rendered with `menu => true`) |
 | `row-toggle` | `url`, `row`, `name`, `checked`, `on` / `off`, `method` (default PATCH), `onLabel` / `offLabel`, `title` |
 | `status-badge` | `status` (`active` → green, anything else → red; text from `messages.ui.status.*`) |
-| `menu-item` | `route`, `icon` (phosphor `ph-*`), `label`, `active` (route pattern) |
+| `menu-item` | `route`, `icon` (phosphor `ph-*`), `label`, `active` (route pattern, or an array of patterns) |
 | `datatable-assets` | Include once on a list page (DataTables CSS / JS + `datatables.js`). `reorder` (true = also loads `Sortable.min.js`, for `data-reorder`) |
 | `datatable-clear` | No params. The Clear button of a filters form |
-| `filter-options` | `options` (`[id => ['name', 'active']]`), `prefix`; inactive options are greyed |
+| `filter-options` | `options` (`[id => ['name', 'active']]`), `prefix`; inactive options are greyed; names shown as written |
 | `choice-cards` | Radios shown as cards (pick one). `name`, `label`, `required`, `value`, `options` (`[value => ['title', 'subtitle', 'icon']]`), `columns` (each card, default `col-12 col-sm-6`), `wrapperClass`, `hint`, `empty`. Used for the college on register / profile |
+
+Module partials used by more than one page:
+- `settingmodule::admin.settings.partials.groups` — `groups` (`SettingService::groups($page)`), `values` (`[key => value]`): the sections + fields of a settings page (site and referral settings). Each field box is its definition's `'col'` (default `col-12`; pairs `col-md-6`, triples `col-md-4`). Its `options` selects are `narrow`.
+- `referralmodule::partials.{referred-table, rewards-table, payouts-table}` — the tables of the student referrals page and the admin referrer page (`admin => true`: full referee name + order id, payout notes + paid by); `reward-status` / `referee-status` badges.
+
+**Form layouts** (rule: `01-overview` → Conventions → "Forms"; checked at 375 / 768 / 1024 on 2026-12-11):
+
+| Form | Rows |
+|---|---|
+| Admin (popup lg) | Name · Email · Phone · Password + Confirm · Role + Status (narrow) |
+| Role (popup lg) | Name · Permissions |
+| Paper type / Zone (popup) | Name · Active |
+| Paper size (popup) | Name · Width + Height (mm) · Active |
+| Extra (popup) | Name · Price + Applies to · Delivery fee · Active (a `pricing` admin: the locked fields as text · Price · Active) |
+| Pickup point (popup lg) | Name · Address · Delivery fee · Lat + Lng · Notes · Active |
+| Payout (popup) | Amount (read only) · Method (narrow) + Reference · Notes |
+| Site settings | one field a row, InstaPay number + name |
+| Referral settings | Enable · Discount type + value + max · Reward type + value + min · Balance toggle |
+| Register | Name · Mobile · Email · College cards · Password + Confirm · Friend's code |
+| Login / Forgot / Reset | one field a row; Reset: Email · Password + Confirm |
+| Profile edit | Name · Email · Mobile · College cards |
+| Password | Current · New + Confirm |
+| Address | Label · Zone + Street · Building + Floor + Apartment · Landmark |
 
 CSS classes for form elements and menus come from `config('layoutmodule.form.*')` / `config('layoutmodule.menu.*')`. Don't hard-code them.
 `partials/gallery` and `partials/images-input` are **not ported yet**; port them with the first upload screen.
@@ -123,7 +146,9 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 | Admin list with an active toggle + drag and drop order | `zonemodule::admin/zones/*` + `ZoneAdminModuleController` (smallest), or `pickuppointmodule::admin/pickup-points/index` |
 | A form whose fields depend on who edits | `extramodule::admin/extras/partials/form` (`$canEditAll`: locked fields shown as a `<dl>`) |
 | A grid of inputs saved in one ajax submit | `papermodule::admin/paper-prices/edit` (`.price-matrix`) |
-| A grouped settings page built from definitions | `settingmodule::admin/settings/edit` (`.settings-group`) |
+| A grouped settings page built from definitions | `settingmodule::admin/settings/edit` (`.settings-group`, fields from `partials/groups`); another page of keys: `referralmodule::admin/settings/edit` |
+| A read-only admin log (DataTables, joined table, no actions) | `referralmodule::admin/payouts/index` + `ReferralPayoutAdminModuleController` |
+| An admin detail page (summary + several plain tables + a popup action with confirm) | `referralmodule::admin/referrers/{show,payout}` |
 | Student guest page | `studentmodule::auth/{login,register}` (extends `layoutmodule::student.auth`) |
 | Student page with panels | `studentmodule::account/profile/show` (`.st-panel` + `.st-panel__header` / `__body`, `.st-details` label / value list, `.st-address` written address block) |
 | Student form page | `studentmodule::account/{profile/edit,password,address}` (normal POST form in a `.st-panel`, `form-actions` with `cancel`) |

@@ -7,5 +7,6 @@
     "PaperModule": true,
     "ExtraModule": true,
     "ZoneModule": true,
-    "SettingModule": true
+    "SettingModule": true,
+    "ReferralModule": true
 }

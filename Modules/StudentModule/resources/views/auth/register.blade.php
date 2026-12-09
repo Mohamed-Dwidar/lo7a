@@ -7,8 +7,8 @@
 @section('content')
     <form method="POST" action="{{ route('register.store') }}" class="row">
         @csrf
-        @include('layoutmodule::partials.field', ['name' => 'name', 'label' => __('messages.auth.attributes.name'), 'required' => true, 'wrapperClass' => 'col-md-6', 'attrs' => 'autofocus autocomplete=name maxlength=255'])
-        @include('layoutmodule::partials.field', ['name' => 'phone', 'type' => 'tel', 'label' => __('messages.auth.attributes.phone'), 'required' => true, 'wrapperClass' => 'col-md-6',
+        @include('layoutmodule::partials.field', ['name' => 'name', 'label' => __('messages.auth.attributes.name'), 'required' => true, 'attrs' => 'autofocus autocomplete=name maxlength=255'])
+        @include('layoutmodule::partials.field', ['name' => 'phone', 'type' => 'tel', 'label' => __('messages.auth.attributes.phone'), 'required' => true,
             'hint' => __('messages.account.phone_hint'), 'attrs' => 'dir=ltr autocomplete=tel inputmode=numeric placeholder=01xxxxxxxxx maxlength=13'])
         @include('layoutmodule::partials.field', ['name' => 'email', 'type' => 'email', 'label' => __('messages.auth.attributes.email'), 'required' => true, 'attrs' => 'dir=ltr autocomplete=email maxlength=255'])
         @include('studentmodule::partials.college', ['student' => null])

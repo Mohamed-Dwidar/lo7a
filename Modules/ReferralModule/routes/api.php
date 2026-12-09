@@ -1,0 +1,3 @@
+<?php
+
+// ReferralModule API routes

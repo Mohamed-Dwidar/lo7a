@@ -38,7 +38,8 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 - **PaperModule** — paper types, paper sizes and the price matrix (`can:pricing`)
 - **ExtraModule** — paid extras per file / per order (`can:pricing`; some fields super-admin only)
 - **ZoneModule** — delivery zones of student addresses (`can:zones`)
-- **SettingModule** — site settings (super-admin)
+- **SettingModule** — site settings (super-admin); also stores the referral settings (own page)
+- **ReferralModule** — referral rewards, payouts, referral settings page, student "My referrals" (`can:referrals`); hooks for the order phase
 - **LayoutModule** — layouts and shared partials; no pages of its own
 
 **Shared code outside the modules:**
@@ -54,7 +55,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 ## Accounts
 
 - **`users` is the login only:** email, password, `userable_type` / `userable_id`. Name, phone, status and all other data live on the userable.
-- **Userables:** `students` (StudentModule) and `admins` (AdminModule). Each implements `Userable` and uses `HasUserAccount`. Student-only data (`referral_code`, `referred_by`, `balance`, `pickup_point_id`) lives in `students`; delivery addresses in `student_addresses`.
+- **Userables:** `students` (StudentModule) and `admins` (AdminModule). Each implements `Userable` and uses `HasUserAccount`. Student-only data (`referral_code`, `referred_by`, `balance`, `first_order_id`, `pickup_point_id`) lives in `students`; delivery addresses in `student_addresses`.
 - **No morph map:** the database stores full class names. Moving or renaming a userable class (or `User`) needs a new migration that updates `users.userable_type` / `model_has_roles.model_type`, with a `down()`.
 - **UserModule never imports a userable module.** The owner passes its class: `hasUserableType(Student::class)`, `AuthService::loginFound(…, Student::class)` (students log in with their mobile number; admins with email through `AuthService::login(…, Admin::class)`). Each userable module owns its own auth pages, middleware and views. There are no type helpers like `isAdmin()` / `isStudent()` on `User`; callers use `hasUserableType(Admin::class)` (e.g. `EnsureAdmin`, `Gate::before` in `AppServiceProvider`).
 - **Areas:** `/account/*` sits behind `student`; `/admin/*` (all but the login page) sits behind `admin`. Registering creates a Student and its User only, and never takes `userable_type` from the request.
@@ -66,7 +67,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `admins`, `roles`, `permissions`.
   - A new feature adds its own section, e.g. `orders`.
 - **JS texts** go in `messages.js` and are read with `t('key', {name})`.
 - **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
@@ -102,7 +103,17 @@ What is already built for this is listed in `03` §6.
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
   - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
-- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`.
-- **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`.
+- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Not soft deleted on purpose: `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited).
+- **Forms (user, 2026-12-11):** every form (admin popups and pages, student and auth pages) follows this layout:
+  - Group fields by meaning, not by available space: a row holds fields that belong together, never unrelated fields just because there is room.
+    - The identity / main field (name, title, email) has its own row.
+    - Related pairs share a row: width + height, B&W + color price, area (zone) + street, building + floor + apartment, password + confirm, min + max, lat + lng.
+    - A select that defines the item (type, applies to, method) sits with the field it qualifies (price + applies to, payout method + reference, discount type + value + max).
+    - Toggles / checkboxes (Active …) go together at the end, before the buttons.
+  - Size rows with the field partial's `wrapperClass`: nothing (= `col-12`) for a single field, `col-md-6` for a pair, `col-md-4` for a triple. Phones always stack (`col-12`). Settings definitions use `'col'`.
+  - Compact: no extra headings, dividers, empty columns or spacing between fields, unless the form has clearly separate sections (e.g. settings groups). A hint only when the label isn't enough, one short line.
+  - Example (Add paper size): Name; Width + Height; Active.
+- **Select labels:** shown exactly as written in the lang files or the DB (sentence case, e.g. "Fixed amount"); never auto-capitalised. A select never shows raw keys.
+- **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`. No number input (price, amount, discount, percent, size …) is full width (user): the `field` partial makes every `type => number` narrow (`.field-number`, max 220px); give it its unit with `'money' => true` (currency) or `'addon'` (`messages.ui.units.*`). Settings: `'money' => true` / `'unit' => 'percent'` in `DEFINITIONS`. Hand-made inputs: `.field-number` (+ `.input-group` and the addon). A change to `students.balance` happens in the same DB transaction as the reward / payout rows, with the student row locked (`lockForUpdate`).
 - **Order prices (decided 2026-12-10):** an order line stores a snapshot of its unit price, extras and delivery fee at order time; never read live prices for old orders.
 - **Tests:** feature tests in `tests/Feature`. Create students through `StudentService::register`.

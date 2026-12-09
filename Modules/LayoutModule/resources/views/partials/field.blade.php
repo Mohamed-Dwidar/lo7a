@@ -5,12 +5,19 @@
         'type' => 'text|email|password|tel|number|date|textarea|select|file',  (default text)
         'value' => $model->name ?? null, 'required' => true,
         'options' => [value => label] or [value => ['name' => label, 'data' => ['amount' => 10]]] (select),
-        'placeholder' => '- Select -' (select: an empty first option), 'hint' => '...', 'attrs' => 'dir=ltr autofocus',
+        'placeholder' => '- Select -' (select: an empty first option), 'humanize' => true (select: Str::humanize the labels, only for raw keys; default off: labels come readable from lang / the DB), 'hint' => '...', 'attrs' => 'dir=ltr autofocus',
         'size' => 'lg' (login / register pages), 'wrapperClass' => 'col-md-6' (the field box, default col-12),
+        'money' => true (a price / amount: the currency addon), 'addon' => '%' (any unit shown after the input: %, MB, mm ...)
+            or ['%' => 'data-show-if="type=percent"', 'EGP' => 'data-show-if="type=fixed"'] (several addons, each with its attributes),
+        'wrapperAttrs' => 'data-show-if="type=percent"' (attributes of the field box),
+        'narrow' => true (select: a short list of choices, not full width: .field-number),
+        type number (and money) inputs are never full width: .field-number (max 220px), an input group when there is an addon.
     ])
 --}}
 @php
     $type = $type ?? 'text';
+    $addon = $addon ?? (!empty($money) ? __('messages.ui.currency') : null);
+    $numberBox = $type == 'number' || !empty($money) || $addon !== null;
     $id = 'field-' . $name;
     $current = $type == 'password' || $type == 'file' ? null : old($name, $value ?? null);
 
@@ -20,7 +27,7 @@
         $class .= ' ' . config('layoutmodule.form.invalid');
     }
 @endphp
-<div data-field="{{ $name }}" class="{{ $wrapperClass ?? 'col-12' }} mb-3">
+<div data-field="{{ $name }}" class="{{ $wrapperClass ?? 'col-12' }} mb-3" {!! $wrapperAttrs ?? '' !!}>
     <label for="{{ $id }}" class="{{ config('layoutmodule.form.label') }}">
         {{ $label }}
         @if (!empty($required))
@@ -31,7 +38,7 @@
     @if ($type == 'textarea')
         <textarea name="{{ $name }}" id="{{ $id }}" rows="4" class="{{ $class }}" @required(!empty($required)) {!! $attrs ?? '' !!}>{{ $current }}</textarea>
     @elseif ($type == 'select')
-        <select name="{{ $name }}" id="{{ $id }}" class="{{ $class }}" @required(!empty($required)) {!! $attrs ?? '' !!}>
+        <select name="{{ $name }}" id="{{ $id }}" class="{{ $class }}{{ !empty($narrow) ? ' field-number' : '' }}" @required(!empty($required)) {!! $attrs ?? '' !!}>
             @isset($placeholder)
                 <option value="">{{ $placeholder }}</option>
             @endisset
@@ -39,15 +46,24 @@
                 {{-- an option can be ['name' => ..., 'data' => ['amount' => 10]] (data-amount="10") --}}
                 <option value="{{ $optionValue }}" @selected((string) $current === (string) $optionValue)
                     @if (is_array($optionLabel)) @foreach ($optionLabel['data'] ?? [] as $dataKey => $dataValue) data-{{ $dataKey }}="{{ $dataValue }}" @endforeach @endif
-                    >{{ Str::humanize(is_array($optionLabel) ? $optionLabel['name'] : $optionLabel) }}</option>
+                    >{{ !empty($humanize) ? Str::humanize(is_array($optionLabel) ? $optionLabel['name'] : $optionLabel) : (is_array($optionLabel) ? $optionLabel['name'] : $optionLabel) }}</option>
             @endforeach
         </select>
     @else
+        @if ($numberBox)
+            <div @class(['field-number', 'input-group' => $addon !== null])>
+        @endif
         <input type="{{ $type }}" name="{{ $name }}" id="{{ $id }}" class="{{ $class }}"
             @if ($current !== null) value="{{ $current }}" @endif
             @if ($type == 'file') accept="image/*" @endif
             @required(!empty($required))
             {!! $attrs ?? '' !!}>
+        @if ($numberBox)
+                @foreach (is_array($addon) ? $addon : ($addon !== null ? [$addon => ''] : []) as $addonText => $addonAttrs)
+                    <span class="input-group-text"{!! $addonAttrs !== '' ? ' ' . $addonAttrs : '' !!}>{{ $addonText }}</span>
+                @endforeach
+            </div>
+        @endif
     @endif
 
     @if (!empty($hint))

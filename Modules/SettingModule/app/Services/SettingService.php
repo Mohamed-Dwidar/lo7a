@@ -19,19 +19,36 @@ class SettingService
 {
     const CACHE_KEY = 'settingmodule.settings';
 
-    // key => type, group (the screen section), default, rules (screen validation), feature (hidden while disabled)
+    /**
+     * key => type, group (the screen section), default, rules (screen validation), feature (hidden while disabled),
+     * page (the screen that edits it: 'site' (default) = admin.settings.edit, 'referrals' = admin.referrals.settings.edit),
+     * nullable (an empty value is stored as null and get() returns null), money (a price / amount: currency addon on the screen), unit (another addon: messages.ui.units.*),
+     * options (a select: [value], labels messages.settings.options.*), unit_from (the addon follows that percent | fixed select: % or EGP),
+     * show_if (the field shows only while that condition holds: data-show-if, e.g. 'referee_discount_type=percent'),
+     * col (the field box: col-md-6 for a pair, col-md-4 for a triple; default col-12, see 01-overview "Forms").
+     */
     const DEFINITIONS = [
-        'zone_delivery_fee' => ['type' => 'number', 'group' => 'delivery', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99'],
-        'max_file_size_mb' => ['type' => 'number', 'group' => 'uploads', 'default' => 50, 'rules' => 'required|integer|min:1|max:2048'],
+        'zone_delivery_fee' => ['type' => 'number', 'group' => 'delivery', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'money' => true],
+        'max_file_size_mb' => ['type' => 'number', 'group' => 'uploads', 'default' => 50, 'rules' => 'required|integer|min:1|max:2048', 'unit' => 'mb'],
         'whatsapp_number' => ['type' => 'string', 'group' => 'contact', 'default' => '', 'rules' => 'nullable|string|max:30'],
-        'instapay_number' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:100'],
-        'instapay_name' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:255'],
+        'instapay_number' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:100', 'col' => 'col-md-6'],
+        'instapay_name' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:255', 'col' => 'col-md-6'],
         'wallet_number' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:30'],
         // hidden features
-        'min_order_enabled' => ['type' => 'boolean', 'group' => 'order_limits', 'default' => false, 'rules' => 'required|boolean', 'feature' => 'order_limits'],
-        'min_order_amount' => ['type' => 'number', 'group' => 'order_limits', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'feature' => 'order_limits'],
-        'free_delivery_enabled' => ['type' => 'boolean', 'group' => 'order_limits', 'default' => false, 'rules' => 'required|boolean', 'feature' => 'order_limits'],
-        'free_delivery_threshold' => ['type' => 'number', 'group' => 'order_limits', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'feature' => 'order_limits'],
+        'min_order_enabled' => ['type' => 'boolean', 'group' => 'order_limits', 'default' => false, 'rules' => 'required|boolean', 'feature' => 'order_limits', 'col' => 'col-md-6'],
+        'min_order_amount' => ['type' => 'number', 'group' => 'order_limits', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'feature' => 'order_limits', 'money' => true, 'col' => 'col-md-6'],
+        'free_delivery_enabled' => ['type' => 'boolean', 'group' => 'order_limits', 'default' => false, 'rules' => 'required|boolean', 'feature' => 'order_limits', 'col' => 'col-md-6'],
+        'free_delivery_threshold' => ['type' => 'number', 'group' => 'order_limits', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'feature' => 'order_limits', 'money' => true, 'col' => 'col-md-6'],
+        // referral program (ReferralModule page, can:referrals)
+        'referrals_enabled' => ['type' => 'boolean', 'group' => 'referral_program', 'default' => false, 'rules' => 'required|boolean', 'page' => 'referrals'],
+        // *_type: percent | fixed; *_value: a percent (max 100, checked by ReferralSettingRequest) or an amount
+        'referee_discount_type' => ['type' => 'string', 'group' => 'referee', 'default' => 'percent', 'rules' => 'required|in:percent,fixed', 'page' => 'referrals', 'options' => ['percent', 'fixed'], 'col' => 'col-md-4'],
+        'referee_discount_value' => ['type' => 'number', 'group' => 'referee', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'page' => 'referrals', 'unit_from' => 'referee_discount_type', 'col' => 'col-md-4'],
+        'referee_discount_max' => ['type' => 'number', 'group' => 'referee', 'default' => null, 'rules' => 'nullable|numeric|min:0|max:99999999.99', 'page' => 'referrals', 'nullable' => true, 'money' => true, 'show_if' => 'referee_discount_type=percent', 'col' => 'col-md-4'],
+        'referrer_reward_type' => ['type' => 'string', 'group' => 'referrer', 'default' => 'percent', 'rules' => 'required|in:percent,fixed', 'page' => 'referrals', 'options' => ['percent', 'fixed'], 'col' => 'col-md-4'],
+        'referrer_reward_value' => ['type' => 'number', 'group' => 'referrer', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'page' => 'referrals', 'unit_from' => 'referrer_reward_type', 'col' => 'col-md-4'],
+        'referrer_min_order_amount' => ['type' => 'number', 'group' => 'referrer', 'default' => null, 'rules' => 'nullable|numeric|min:0|max:99999999.99', 'page' => 'referrals', 'nullable' => true, 'money' => true, 'col' => 'col-md-4'],
+        'balance_usable_on_orders' => ['type' => 'boolean', 'group' => 'referral_balance', 'default' => false, 'rules' => 'required|boolean', 'page' => 'referrals'],
     ];
 
     private $settingRepository;
@@ -49,17 +66,18 @@ class SettingService
         return (bool) config('settingmodule.features.' . $feature, false);
     }
 
-    // [key => definition] of the settings shown on the screen (hidden features left out while disabled)
-    public function visibleDefinitions(): array
+    // [key => definition] of the settings shown on that page's screen (hidden features left out while disabled)
+    public function visibleDefinitions(string $page = 'site'): array
     {
-        return array_filter(self::DEFINITIONS, fn ($definition) => empty($definition['feature']) || $this->featureEnabled($definition['feature']));
+        return array_filter(self::DEFINITIONS, fn ($definition) => ($definition['page'] ?? 'site') === $page
+            && (empty($definition['feature']) || $this->featureEnabled($definition['feature'])));
     }
 
-    // [group => [key => definition]] for the screen, in DEFINITIONS order
-    public function groups(): array
+    // [group => [key => definition]] for that page's screen, in DEFINITIONS order
+    public function groups(string $page = 'site'): array
     {
         $groups = [];
-        foreach ($this->visibleDefinitions() as $key => $definition) {
+        foreach ($this->visibleDefinitions($page) as $key => $definition) {
             $groups[$definition['group']][$key] = $definition;
         }
 
@@ -95,8 +113,7 @@ class SettingService
 
         DB::transaction(function () use ($values, $oldFee) {
             foreach ($values as $key => $value) {
-                $type = self::DEFINITIONS[$key]['type'];
-                $this->settingRepository->put($key, $this->store($value, $type), $type);
+                $this->settingRepository->put($key, $this->store($value, self::DEFINITIONS[$key]), self::DEFINITIONS[$key]['type']);
             }
 
             if (array_key_exists('zone_delivery_fee', $values) && (float) $values['zone_delivery_fee'] !== (float) $oldFee) {
@@ -112,7 +129,7 @@ class SettingService
     {
         foreach (self::DEFINITIONS as $key => $definition) {
             if (! $this->settingRepository->exists($key)) {
-                $this->settingRepository->put($key, $this->store($definition['default'], $definition['type']), $definition['type']);
+                $this->settingRepository->put($key, $this->store($definition['default'], $definition), $definition['type']);
             }
         }
         Cache::forget(self::CACHE_KEY);
@@ -139,9 +156,14 @@ class SettingService
         };
     }
 
-    private function store($value, string $type): string
+    // the DB value; null for an empty nullable setting
+    private function store($value, array $definition): ?string
     {
-        return match ($type) {
+        if (! empty($definition['nullable']) && ($value === null || $value === '')) {
+            return null;
+        }
+
+        return match ($definition['type']) {
             'boolean' => $value ? '1' : '0',
             'number' => (string) ($value + 0),
             default => (string) ($value ?? ''),

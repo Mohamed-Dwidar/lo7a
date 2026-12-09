@@ -247,6 +247,12 @@ form.is-sending {
     pointer-events: none;
 }
 
+/* number / price / discount inputs (field partial: type number, 'money', 'addon'): never full width, the unit addon after the number */
+.field-number {
+    width: 100%;
+    max-width: 220px;
+}
+
 .row-toggle .row-toggle__spinner {
     display: none;
     margin-inline-start: .35rem;

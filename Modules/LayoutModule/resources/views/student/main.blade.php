@@ -2,13 +2,15 @@
     Student area layout (/account/*): top navbar, no sidebar ("Student theme" in custom.css, not the admin template shell).
     Pages fill: title, actions (buttons next to the title), content (put blocks in <div class="st-panel">); @push('styles') / @push('scripts').
     "My orders" / "New order" link to account.orders.index / account.orders.create once those routes exist (shown disabled until then).
+    The account menu's "Referrals" item shows when account.referrals.index exists (ReferralModule).
 --}}
 @php
     $dir = in_array(app()->getLocale(), config('layoutmodule.rtl_locales', [])) ? 'rtl' : 'ltr';
     $authUser = Auth::user();
     $ordersRoute = Route::has('account.orders.index') ? route('account.orders.index') : null;
     $newOrderRoute = Route::has('account.orders.create') ? route('account.orders.create') : null;
-    $accountActive = request()->routeIs('account.profile.*', 'account.address.*', 'account.password.*');
+    $referralsRoute = Route::has('account.referrals.index') ? route('account.referrals.index') : null;
+    $accountActive = request()->routeIs('account.profile.*', 'account.address.*', 'account.password.*', 'account.referrals.*');
 @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
@@ -57,6 +59,9 @@
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.profile.*')]) href="{{ route('account.profile.show') }}"><i class="ti ti-id"></i> {{ __('messages.student_ui.profile') }}</a></li>
+                            @if ($referralsRoute)
+                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.referrals.*')]) href="{{ $referralsRoute }}"><i class="ti ti-gift"></i> {{ __('messages.student_ui.referrals') }}</a></li>
+                            @endif
                             <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.password.*')]) href="{{ route('account.password.edit') }}"><i class="ti ti-lock"></i> {{ __('messages.student_ui.password') }}</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>

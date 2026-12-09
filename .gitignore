@@ -22,7 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-*DS_*
+.DS_Store
 /tools
 composer.lock
 /public/uploads/*

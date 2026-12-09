@@ -7,20 +7,23 @@
 ---
 
 ## Current status
-- **Working on:** Foundation, student account and the pricing / settings back office are done:
+- **Working on:** Foundation, student account, the pricing / settings back office and the referral program (without orders) are done:
   - admin look (DESIGN) and code patterns (STRUCTURE); accounts (UserModule shared + StudentModule + AdminModule), roles / permissions
   - student theme: own layouts `student.main` (top navbar) / `student.auth`, engineering-paper grid, sharp corners
   - students: register, **login by mobile number**, My profile, edit profile, password, default address (now with a **zone** select)
   - pricing back office (2026-12-10): PaperModule (types, sizes, price matrix), ExtraModule (paid extras), ZoneModule (delivery zones), SettingModule (super-admin settings), pickup point `delivery_fee`; sidebar group "Pricing & settings"
+  - referrals (2026-12-11): ReferralModule (`referral_rewards`, `referral_payouts`, `students.first_order_id`), `ReferralService` order hooks (tested without orders), admin Referrers / referrer page / payout popup / Payouts log / Referral settings (`can:referrals`, sidebar group "Referrals"), student "My referrals" (`account.referrals.index`, in the account menu)
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
-  61 feature tests pass. Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Local DB migrated + seeded on 2026-12-10 (rollback of the 6 new migrations checked); local prices re-seeded, 51 zones seeded (fee 0 until the setting is set). Matrix / settings / address pages checked in headless Chrome (no sideways scroll at 500 / 768 / 1024; headless can't go below 500).
+  75 feature tests pass. Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Local DB: the 5 referral migrations ran on 2026-12-11 (rollbacks checked; your percent values were moved to the type / value keys), referral settings seeded off; no duplicate `students.phone` (the unique index already existed since `2026_12_09_000002`, so no new migration). Local DB migrated + seeded on 2026-12-10 (rollback of the 6 new migrations checked); local prices re-seeded, 51 zones seeded (fee 0 until the setting is set). Matrix / settings / address pages checked in headless Chrome (no sideways scroll at 500 / 768 / 1024; headless can't go below 500).
 - **Next up:** Orders on top of the pricing data:
   - orders (`can:orders`): upload drawings + print specs per file (paper type / size / B&W or color from the price matrix, extras); student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
   - **order snapshot (decided 2026-12-10):** each order line stores a snapshot of its unit price, its extras (name, price, applies_to, delivery_fee) and the order stores its delivery fee at order time; old orders never read live prices
   - delivery fee of an order = the zone's `delivery_fee` (delivery to the student's address) or the pickup point's `delivery_fee`, plus each used extra's `delivery_fee` once
-  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**, **referrals page**; use `max_file_size_mb` for uploads and the payment / WhatsApp settings on the order page
-  - admin students list (`can:students`); coupons, referrals, ratings, content; landing page (`/` still shows Laravel's welcome view)
+  - **referral hooks (ReferralModule, built 2026-12-11):** order screen → `ReferralService::refereeDiscount($student, $printSubtotal, $hasCoupon)`; after the order is created → `registerFirstOrder($student, $orderId, $printSubtotal)` (every student's first order, it sets `first_order_id`); order Delivered AND Paid → `approveForOrder($orderId)`; order cancelled → `cancelForOrder($orderId)`; then add the FKs `students.first_order_id` / `referral_rewards.order_id` → `orders`
+  - **balance usage on orders** (setting `balance_usable_on_orders`, default off; no logic yet; the student page mentions it only when on)
+  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**; use `max_file_size_mb` for uploads and the payment / WhatsApp settings on the order page
+  - admin students list (`can:students`); coupons, ratings, content; landing page (`/` still shows Laravel's welcome view)
 - **Hidden features (code + DB only, 2026-12-10):** settings `min_order_enabled`, `min_order_amount`, `free_delivery_enabled`, `free_delivery_threshold`. Never shown, saved from the screen or applied while `config('settingmodule.features.order_limits')` is false (`SettingService::minOrderAmount()` / `freeDeliveryThreshold()` return null). Free delivery, once enabled, removes ALL delivery fees of the order (zone / pickup point fee + extras' delivery fees), not the extras' prices.
 - **Known issues:**
   - `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist.
@@ -34,6 +37,7 @@
   - The new admin lists (types, sizes, extras, zones) and the `data-fit` / row menu changes were not screenshotted with real rows (only the matrix, settings, address and an empty zones list were).
   - Existing student addresses got `zone_id = null` (the old free-text `area` was dropped); the student picks a zone the next time they save the address.
   - The seeded extra "Foam board mounting" has price 0: set its price on the Extras screen.
+  - The referral pages: the forms (payout popup, referral settings) were checked in headless Chrome at 375 / 768 / 1024 on 2026-12-11; the student "My referrals" page and the admin referrer / payouts lists were not.
 
 ---
 
@@ -46,7 +50,7 @@
 - **Pending:** none.
 
 ### LayoutModule
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 - **Status:** Done:
   - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / Password / Logout) + `student.auth` (own "Student theme")
   - shared partials (new: `choice-cards`)
@@ -55,6 +59,9 @@
   - empty lists show their "no data" / "no matching results" text instead of "Loading..." (`emptyMessage()` in `datatables.js`, works around DataTables 2.0.0, 2026-12-10)
   - `th[data-fit]` in `datatables.js` (2026-12-10): Active / status and actions columns of every list are as narrow as their content (user)
   - row "⋮" menu items: 6px top / bottom padding (`.row-menu`), 40px min height on touch screens (user)
+  - forms (user, 2026-12-11): every form follows the "Forms" rule of `01-overview` (rows by meaning, `wrapperClass`); select labels are never auto-capitalised (`field` / `filter-options` `humanize` off by default)
+  - no number input is full width (user, 2026-12-11): every `field` of `type => number` is `.field-number` (max 220px), with a unit addon from `'money' => true` (EGP) or `'addon'` (`messages.ui.units.percent` / `mb` / `mm`): prices, delivery fees, discounts / percents, max file size, paper mm sizes, lat / lng, the payout amount; settings use `'money'` / `'unit'` in `DEFINITIONS`
+  - admin sidebar group "Referrals" (`@can('referrals')`, 2026-12-11); student account menu item "Referrals" (`Route::has('account.referrals.index')`); `menu-item` `active` takes an array
   - admin sidebar group "Pricing & settings" (2026-12-10): Paper types, Sizes, Price matrix, Extras (`@can('pricing')`), Zones (`@can('zones')`), Pickup points (`@can('pickup_points')`), Settings (`@role('super-admin')`); CSS `.price-matrix*`, `.settings-group*`
 - **Decisions:**
   - Admin keeps the template shell (`main` + sidebar). Students have their own look (user): top navbar, no sidebar, grid-paper background, sharp corners; the template's `script.js` / `theme.js` are not loaded there.
@@ -77,10 +84,11 @@
 - **Pending:** none.
 
 ### StudentModule
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 - **Status:** Done:
   - register (name, mobile number, email, college cards, password, friend's code / `?ref=`), login by mobile number + password, password reset (by email), logout, `student` middleware
   - `/account` → profile (details, default address, referral code + link with copy, balance), edit profile, change password, default address
+  - My profile's Invite friends panel links to "My referrals" (when the route exists); `students.first_order_id` is added and written by ReferralModule
   - FK `students.pickup_point_id`, `student_addresses` (`area` replaced by `zone_id` → `zones`, restrict on delete, 2026-12-10)
 - **Decisions:**
   - Soft deleted (user): the row and its login stay, the mobile number / email stay taken, no login / reset; only a force delete removes the `users` row.
@@ -143,12 +151,37 @@
 - **Pending:** maybe per-zone fees later (the column is per zone already).
 
 ### SettingModule (super-admin)
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 - **Status:** Done: `settings` (key unique, value, type `string` / `number` / `boolean`), `SettingService` (`get()` cast by type with defaults, `set()`, cache `settingmodule.settings` cleared on save, `seedDefaults()`), one grouped page: Delivery (`zone_delivery_fee`), Uploads (`max_file_size_mb`), Contact (`whatsapp_number`), Payment (`instapay_number`, `instapay_name`, `wallet_number`). Seeder writes missing defaults only.
 - **Decisions:**
   - The keys, types, groups, defaults and validation live in `SettingService::DEFINITIONS`; the page and `SettingRequest` are built from the visible ones.
   - Hidden features: see "Current status" (gated by `config('settingmodule.features.order_limits')`).
+  - Pages (2026-12-11): a definition's `page` (`site` default / `referrals`) picks its screen; the referral keys live in `DEFINITIONS` but are edited on the Referral settings page (`can:referrals`), never on the site page. `nullable` definitions store empty as null (no cap / no minimum). The fields of both pages come from `settingmodule::admin.settings.partials.groups`.
 - **Pending:** use the settings on the order / contact pages.
+
+### ReferralModule (`can:referrals`)
+- **Last updated:** 2026-12-11
+- **Status:** Done:
+  - `referral_rewards` (one per referee, `pending` / `approved` / `paid` / `cancelled`), `referral_payouts` (cash / instapay / wallet, paid by an admin), `students.first_order_id`
+  - `ReferralService`: `refereeDiscount()`, `registerFirstOrder()`, `approveForOrder()`, `cancelForOrder()`, `payout()` (+ page data); balance changes inside a transaction with the student row locked
+  - admin: Code owners list (= referrers; DataTables, "has balance" filter), referrer page (referees, rewards, payouts, "Pay out" popup with confirm), Payouts log (DataTables, method filter), Referral settings page
+  - student: `account.referrals.index` (code + link, copy, WhatsApp share, how it works from the settings, referees with first name / date / status, rewards, payouts, balance)
+  - tests: `ReferralsTest` (14)
+- **Decisions:**
+  - UI wording (user, 2026-12-11): "New student (signed up with a friend's code)" for the referee, "Code owner" for the referrer, "Friend's first order printing" for the base amount; used on the settings page, the student page and the admin screens (code / keys still say referee / referrer).
+  - Settings in `SettingService` (page `referrals`), seeded off. Access: `can:referrals` (super-admin passes through `Gate::before`).
+  - Both sides are a percent OR a fixed amount (user, 2026-12-11): `referee_discount_type` / `_value`, `referrer_reward_type` / `_value`; the old percent keys were migrated (type percent) and removed.
+  - Referee discount: first order only, print subtotal only (no delivery), never with a coupon; percent capped by `referee_discount_max` (null = no cap, percent only); fixed never more than the print subtotal. Referrer reward: percent of the first order print subtotal before the referee discount, or a fixed amount; only if the subtotal reaches `referrer_min_order_amount` (null = any). The reward row keeps `type` + `rate`.
+  - "First order" = `students.first_order_id`, set by `registerFirstOrder()` for every student (also below the minimum / without a referrer / program off).
+  - A cancelled first order does NOT count (user, 2026-12-11): `cancelForOrder()` sets `first_order_id` back to null and deletes its pending reward (not marked `cancelled`), so the next order gets the discount and a new pending reward (the one-per-referee slot is free). An approved / paid reward is never touched (its order stays the first one). The `cancelled` status is no longer set by the code.
+  - A soft-deleted referrer counts as no referrer (no discount, no reward); a deleted referrer with a balance is still listed and can be paid out.
+  - Approve needs the order Delivered AND Paid: the caller (OrderModule) checks it.
+  - A payout always pays the whole balance (the amount is shown read-only, never sent); refused at 0. Referees are shown to the referrer by first name only.
+  - Rewards / payouts are money logs: no soft deletes; FKs to `students` restrict on delete.
+- **Pending:**
+  - Wire the hooks into OrderModule (see "Next up") + FKs to `orders`.
+  - Balance usage on orders (`balance_usable_on_orders`).
+  - Maybe: cancel / adjust an approved reward, partial payouts, a "has balance" counter on the admin dashboard.
 
 ## Dependencies map
 - **UserModule** ↔ StudentModule + AdminModule:
@@ -157,7 +190,8 @@
   - UserModule imports neither StudentModule nor AdminModule.
 - **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
 - **ZoneModule** ↔ StudentModule (`student_addresses.zone_id` FK restrict, `StudentAddress::zone()` `withTrashed()`, `AddressRequest` uses `activeZoneIds()`, the delete guard reads `student_addresses` + `students`), SettingModule (`zone_delivery_fee` → `syncDeliveryFee()`; `ZoneAdminModuleController` reads the setting for a new zone), AdminModule (`zones` permission), later OrderModule (delivery fee snapshot).
-- **SettingModule** ↔ ZoneModule (above); later OrderModule (upload size, payment details, hidden order limits).
+- **ReferralModule** ↔ StudentModule (`Student` model, `students.referred_by` / `balance` / `first_order_id`, the referral code + `register?ref=`), SettingModule (referral keys in `DEFINITIONS`, page `referrals`, the `groups` partial), UserModule (`referral_payouts.paid_by` → `users`), AdminModule (`referrals` permission), LayoutModule (sidebar group, student account menu via `Route::has`), later OrderModule (the four hooks, `order_id` / `first_order_id` FKs). StudentModule never imports ReferralModule.
+- **SettingModule** ↔ ZoneModule (above), ReferralModule (above); later OrderModule (upload size, payment details, hidden order limits).
 - **PaperModule / ExtraModule** ↔ AdminModule (`pricing` permission, `super-admin` role for extras), later OrderModule (order lines snapshot prices / extras).
 - **Shared list code** (`App\Repositories\Concerns\SortOrderQueries`, `App\Services\Concerns\ReordersRows`, `App\Http\Requests\RowActiveRequest` / `ReorderRequest`) ↔ PickupPoint, Paper, Extra, Zone lists.
 - **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students` incl. `deleted_at`, `Student::pickupPoint()` is `withTrashed()`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
@@ -169,6 +203,18 @@
 ---
 
 ## Session log
+
+### 2026-12-11 — Referral program (ReferralModule)
+- **Changed:**
+  - New ReferralModule: migrations `students.first_order_id`, `referral_payouts`, `referral_rewards`, then `…000003` (old percent settings → type / value, data only) and `…000004` (`referral_rewards.percent` → `rate` + `type`); models, repositories, `ReferralService` (order hooks + payout); admin Code owners list / referrer page / payout popup / Payouts log / Referral settings (`can:referrals`, sidebar group "Referrals"); student "My referrals" + account menu item + link from My profile.
+  - Rules added by the user the same day: a cancelled first order doesn't count (`cancelForOrder()` clears `first_order_id` + deletes the pending reward); percent OR fixed amount for both sides (fixed discount ≤ print subtotal); UI wording "New student (signed up with a friend's code)" / "Code owner" (en + ar, keys unchanged).
+  - SettingService: `page` / `nullable` / `money` / `unit` / `unit_from` / `options` / `show_if` / `col` per definition, `visibleDefinitions($page)` / `groups($page)`; fields rendered by `settings/partials/groups`.
+  - LayoutModule `field`: every number input narrow (`.field-number`) with a unit addon (`money` / `addon`, lang `ui.units`), `wrapperAttrs`, `narrow` selects, `humanize` off by default (select labels shown as written; `filter-options` too).
+  - "Forms" rule (01-overview Conventions) applied to every form: rows by meaning (main field alone, pairs / triples together, toggles last), `wrapperClass` col-12 / col-md-6 / col-md-4; extras applies-to hint + lang key removed. Row table per form in `03`.
+  - Tests: `ReferralsTest` (14); 75 pass. Migrated locally (rollbacks checked), referral settings seeded off. Forms checked in headless Chrome at 375 / 768 / 1024 (rows as designed, no sideways scroll; temporary local accounts removed). Phone: no duplicates, unique index already existed (no new migration).
+- **Why:** User spec: referral rewards / payouts / settings before the orders module, with hooks for it
+- **Affects:** new ReferralModule, SettingModule (service, view partial), StudentModule (profile link, `first_order_id` column, forms), LayoutModule (`field`, `filter-options`, sidebar, student menu, `menu-item`, CSS), every form view (Admin, Extra, Paper, PickupPoint, Student), lang
+- **Commit:** pending
 
 ### 2026-12-10 — Pricing UI follow-ups, seeders, empty lists
 - **Changed:** price matrix flipped (sizes × types), B&W | Color inputs side by side, small, centred, EGP addon (`messages.ui.currency`); `th[data-fit]` on every Active / status / actions column; tighter row menu items (`.row-menu`); empty lists show "no data" / "no matching results" (`emptyMessage()`, DataTables 2.0.0 bug); `PaperPricesSeeder` (100–500 by size + type place, fills empty cells); `ZonesSeeder` (51 Alexandria areas, Janaklis between Louran and Gleem); extras list price "per file / per order" + header "Delivery fee (per order)". Tests: 61 pass. Local: prices re-seeded, zones seeded and ordered
@@ -222,10 +268,4 @@
 - **Changed:** SortableJS 1.15.7 copied to `public/assets/admin/js/plugins/Sortable.min.js`; generic `data-reorder` + `th[data-reorder-handle]` in `datatables.js` (handle hides while a column order is chosen); `datatable-assets` `reorder` param; "drag and drop" CSS in `custom.css`. PickupPointModule: `PATCH admin.pickup_points.reorder` (`PickupPointReorderRequest`), `PickupPointService::reorder()` (swaps the sent rows' own sort orders, renumbers when they repeat), repository `sortOrders` / `renumberAll` / `setSortOrder`; the list orders by `sort_order` with a yajra `order()` callback when no column order is sent. Lang `js.table.drag`, `pickup_points.reordered`; the list has no hint text above it (user); fixed the stale search placeholder ("area or spot"). New test `test_reorder_by_drag_and_drop` (37 pass). Checked in headless Chrome: mouse drag at 1280, touch drag at 375, no sideways scroll
 - **Why:** User: admins set the order by dragging rows up and down. Same day: student phone field label "WhatsApp number" → "Mobile number" (en + ar, hint too)
 - **Affects:** LayoutModule (`datatables.js`, `datatable-assets`, `custom.css`; any list can use it), PickupPointModule
-- **Commit:** pending
-
-### 2026-12-08 — Pickup points simplified
-- **Changed:** new migration `2026_12_08_000006_simplify_pickup_points_table` (`area` → `address`, drop `spot` + `type`, add `notes`); model / request / service / admin list + form / seeder updated; type filter and `typeOptions()` removed; `activeColleges()` / `activeCollegeIds()` → `activePoints()` / `activePointIds()` (StudentModule register / profile); sort order removed from the admin form and list (a new point gets max + 10, edits keep it, the list still orders by it when no column is clicked); lang `pickup_points` keys (en + ar); tests updated (36 pass). Migrated locally (rollback checked)
-- **Why:** User: no type, area → address, no spot details, add notes, no sort order on the form or list
-- **Affects:** PickupPointModule, StudentModule (college cards, profile, validation)
 - **Commit:** pending

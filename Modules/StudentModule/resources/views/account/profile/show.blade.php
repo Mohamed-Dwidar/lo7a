@@ -47,6 +47,9 @@
                         <input type="text" id="referral-link" class="form-control" dir="ltr" readonly value="{{ $referralLink }}" onclick="this.select()">
                         <button type="button" class="btn btn-dark" data-copy="#referral-link"><i class="ti ti-copy"></i> {{ __('messages.account.copy') }}</button>
                     </div>
+                    @if (Route::has('account.referrals.index'))
+                        <a href="{{ route('account.referrals.index') }}" class="btn btn-outline-dark mt-2"><i class="ti ti-gift"></i> {{ __('messages.referrals.my_title') }}</a>
+                    @endif
                 </div>
         </div>
         </div>

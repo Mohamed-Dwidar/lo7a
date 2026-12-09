@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/referralmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\ReferralModule\\": "app/",
+            "Modules\\ReferralModule\\database\\factories\\": "database/factories/",
+            "Modules\\ReferralModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\ReferralModule\\Tests\\": "tests/"
+        }
+    }
+}
