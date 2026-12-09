@@ -7,23 +7,25 @@
 ---
 
 ## Current status
-- **Working on:** Foundation, student account, the pricing / settings back office and the referral program (without orders) are done:
+- **Working on:** Foundation, student account, the pricing / settings back office, the referral program and coupons (both without orders) are done:
   - admin look (DESIGN) and code patterns (STRUCTURE); accounts (UserModule shared + StudentModule + AdminModule), roles / permissions
   - student theme: own layouts `student.main` (top navbar) / `student.auth`, engineering-paper grid, sharp corners
   - students: register, **login by mobile number**, My profile, edit profile, password, default address (now with a **zone** select)
   - pricing back office (2026-12-10): PaperModule (types, sizes, price matrix), ExtraModule (paid extras), ZoneModule (delivery zones), SettingModule (super-admin settings), pickup point `delivery_fee`; sidebar group "Pricing & settings"
   - referrals (2026-12-11): ReferralModule (`referral_rewards`, `referral_payouts`, `students.first_order_id`), `ReferralService` order hooks (tested without orders), admin Referrers / referrer page / payout popup / Payouts log / Referral settings (`can:referrals`, sidebar group "Referrals"), student "My referrals" (`account.referrals.index`, in the account menu)
+  - coupons (2026-12-12): CouponModule (`coupons`, `coupon_usages`), `CouponService` order hooks `check()` / `redeem()` / `releaseForOrder()` (tested without orders), admin list / coupon page / popup form with Generate (5 characters; the code input takes no spaces) (`can:coupons`, sidebar group "Discounts")
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
-  75 feature tests pass. Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Local DB: the 5 referral migrations ran on 2026-12-11 (rollbacks checked; your percent values were moved to the type / value keys), referral settings seeded off; no duplicate `students.phone` (the unique index already existed since `2026_12_09_000002`, so no new migration). Local DB migrated + seeded on 2026-12-10 (rollback of the 6 new migrations checked); local prices re-seeded, 51 zones seeded (fee 0 until the setting is set). Matrix / settings / address pages checked in headless Chrome (no sideways scroll at 500 / 768 / 1024; headless can't go below 500).
+  88 feature tests pass. Local DB: the 2 coupon migrations ran on 2026-12-12 (rollback checked); the coupon list / popup / page were checked in headless Chrome at 375 / 768 / 1024 (no sideways scroll; Generate, the percent / fixed switch and the no-spaces code input work; temporary admin + coupons removed). Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Local DB: the 5 referral migrations ran on 2026-12-11 (rollbacks checked; your percent values were moved to the type / value keys), referral settings seeded off; no duplicate `students.phone` (the unique index already existed since `2026_12_09_000002`, so no new migration). Local DB migrated + seeded on 2026-12-10 (rollback of the 6 new migrations checked); local prices re-seeded, 51 zones seeded (fee 0 until the setting is set). Matrix / settings / address pages checked in headless Chrome (no sideways scroll at 500 / 768 / 1024; headless can't go below 500).
 - **Next up:** Orders on top of the pricing data:
   - orders (`can:orders`): upload drawings + print specs per file (paper type / size / B&W or color from the price matrix, extras); student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
   - **order snapshot (decided 2026-12-10):** each order line stores a snapshot of its unit price, its extras (name, price, applies_to, delivery_fee) and the order stores its delivery fee at order time; old orders never read live prices
   - delivery fee of an order = the zone's `delivery_fee` (delivery to the student's address) or the pickup point's `delivery_fee`, plus each used extra's `delivery_fee` once
   - **referral hooks (ReferralModule, built 2026-12-11):** order screen → `ReferralService::refereeDiscount($student, $printSubtotal, $hasCoupon)`; after the order is created → `registerFirstOrder($student, $orderId, $printSubtotal)` (every student's first order, it sets `first_order_id`); order Delivered AND Paid → `approveForOrder($orderId)`; order cancelled → `cancelForOrder($orderId)`; then add the FKs `students.first_order_id` / `referral_rewards.order_id` → `orders`
+  - **coupon hooks (CouponModule, built 2026-12-12):** base = print + extras subtotal (no delivery). Order screen coupon field → `CouponService::check($student, $code, $base)` (`{coupon, discount, error}`); with a coupon, `refereeDiscount(..., hasCoupon: true)` and show `messages.coupons.referral_removed` if the student had the friend's code discount; after the order is created → `redeem($student, $code, $orderId, $base)` inside the order transaction (throws a `ValidationException` key `coupon` when refused); order cancelled → `releaseForOrder($orderId)`; then add the FK `coupon_usages.order_id` → `orders` (+ store the coupon id / code / discount on the order)
   - **balance usage on orders** (setting `balance_usable_on_orders`, default off; no logic yet; the student page mentions it only when on)
-  - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**; use `max_file_size_mb` for uploads and the payment / WhatsApp settings on the order page
-  - admin students list (`can:students`); coupons, ratings, content; landing page (`/` still shows Laravel's welcome view)
+  - designed together with the order screen (placeholders, no code yet): **wallet payment**, **order notes**; use `max_file_size_mb` for uploads and the payment / WhatsApp settings on the order page
+  - admin students list (`can:students`); ratings, content; landing page (`/` still shows Laravel's welcome view)
 - **Hidden features (code + DB only, 2026-12-10):** settings `min_order_enabled`, `min_order_amount`, `free_delivery_enabled`, `free_delivery_threshold`. Never shown, saved from the screen or applied while `config('settingmodule.features.order_limits')` is false (`SettingService::minOrderAmount()` / `freeDeliveryThreshold()` return null). Free delivery, once enabled, removes ALL delivery fees of the order (zone / pickup point fee + extras' delivery fees), not the extras' prices.
 - **Known issues:**
   - `app/Helpers/GeneralHelper.php` (unused, from another project) calls `__('messages.january')` etc., keys that don't exist.
@@ -38,6 +40,7 @@
   - Existing student addresses got `zone_id = null` (the old free-text `area` was dropped); the student picks a zone the next time they save the address.
   - The seeded extra "Foam board mounting" has price 0: set its price on the Extras screen.
   - The referral pages: the forms (payout popup, referral settings) were checked in headless Chrome at 375 / 768 / 1024 on 2026-12-11; the student "My referrals" page and the admin referrer / payouts lists were not.
+  - Coupon redeem under real concurrency: the lock (`findByCodeLocked()`, `SELECT … FOR UPDATE`) is only checked by a mock in the tests (SQLite has no row locks); not tried with two parallel MySQL requests. The coupon page with uses and the locked edit form were not screenshotted (tests only).
 
 ---
 
@@ -50,7 +53,7 @@
 - **Pending:** none.
 
 ### LayoutModule
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-12
 - **Status:** Done:
   - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / Password / Logout) + `student.auth` (own "Student theme")
   - shared partials (new: `choice-cards`)
@@ -61,6 +64,7 @@
   - row "⋮" menu items: 6px top / bottom padding (`.row-menu`), 40px min height on touch screens (user)
   - forms (user, 2026-12-11): every form follows the "Forms" rule of `01-overview` (rows by meaning, `wrapperClass`); select labels are never auto-capitalised (`field` / `filter-options` `humanize` off by default)
   - no number input is full width (user, 2026-12-11): every `field` of `type => number` is `.field-number` (max 220px), with a unit addon from `'money' => true` (EGP) or `'addon'` (`messages.ui.units.percent` / `mb` / `mm`): prices, delivery fees, discounts / percents, max file size, paper mm sizes, lat / lng, the payout amount; settings use `'money'` / `'unit'` in `DEFINITIONS`
+  - admin sidebar group "Discounts" with Coupons (`@can('coupons')`, 2026-12-12); `custom.js` `[data-generate-code="#input"]` (random chars without look-alikes, `data-length`, default 8; the coupon form uses 5, 2026-12-12); `input[data-no-spaces]` (coupon code: spaces can't be typed or pasted)
   - admin sidebar group "Referrals" (`@can('referrals')`, 2026-12-11); student account menu item "Referrals" (`Route::has('account.referrals.index')`); `menu-item` `active` takes an array
   - admin sidebar group "Pricing & settings" (2026-12-10): Paper types, Sizes, Price matrix, Extras (`@can('pricing')`), Zones (`@can('zones')`), Pickup points (`@can('pickup_points')`), Settings (`@role('super-admin')`); CSS `.price-matrix*`, `.settings-group*`
 - **Decisions:**
@@ -183,6 +187,28 @@
   - Balance usage on orders (`balance_usable_on_orders`).
   - Maybe: cancel / adjust an approved reward, partial payouts, a "has balance" counter on the admin dashboard.
 
+### CouponModule (`can:coupons`)
+- **Last updated:** 2026-12-12
+- **Status:** Done:
+  - `coupons` (code unique upper-case, notes, type percent / fixed, value, max_discount, min_order_amount, first_order_only, usage_limit, per_student_limit (default 1), starts_at / expires_at dates, is_active, soft deletes), `coupon_usages` (coupon, student, order_id unique no FK yet, base_amount, discount)
+  - `CouponService`: `check()`, `redeem()` (transaction + coupon row locked, idempotent for the same order), `releaseForOrder()`, `discountFor()`, computed `status()`; admin CRUD
+  - admin: list (DataTables: code, discount "10% (max 100.00 EGP)" / "50.00 EGP", uses "12 / 100" / "12 / ∞", valid dates, status badge, active toggle; filters search / status / type), popup form (lg) with Generate (5 characters), coupon page (summary: uses, total discount, last used; settings; uses table), delete (soft, confirm)
+  - lang `messages.coupons` (incl. `referral_removed` for the order screen, `errors.*` for the student)
+  - tests: `CouponsTest` (13)
+- **Decisions:**
+  - Base = print + extras subtotal (no delivery). Percent capped by `max_discount` (null = no cap, saved null for fixed); fixed never more than the base.
+  - Valid: active, not deleted, today within starts_at .. expires_at (whole days, end of the last day), total uses < `usage_limit`, the student's uses < `per_student_limit` (null = unlimited), `first_order_only` → `students.first_order_id` null (or equal to the order being redeemed, so the call order with `registerFirstOrder()` doesn't matter), base ≥ `min_order_amount`. Each refusal has its own message; the first failing check wins (not found, inactive, not started, expired, used up, already used, first order only, min order).
+  - A use counts when the order is created (`redeem()`); a cancelled order deletes its usage row (frees the use).
+  - Coupon + referral discount never together: the coupon wins (ReferralService already returns 0 with `hasCoupon`).
+  - Once a coupon has uses, code / type / value are locked: left out of `CouponRequest` rules and dropped by `CouponService::update()`; the form shows them as text with a hint. Dates, limits, min order, max discount, notes, flags stay editable.
+  - Codes (user, 2026-12-12): Generate makes 5 characters without look-alikes (`data-length="5"`; `CouponService::newCode()` also 5); the code input takes no spaces (`data-no-spaces`: the space key does nothing, pasted spaces are removed); the server still refuses spaces (`^[A-Z0-9_-]+$`, 3–30 chars for typed codes).
+  - A deleted coupon's code stays taken (DB unique index, validation counts deleted rows) and isn't found by `check()`.
+  - The status filter / badge is computed (no column): Off (inactive) > Expired > Used up > Scheduled > Active (`CouponRepository::whereStatus()` = `CouponService::status()`).
+  - No seeder (coupons are made by the admins).
+- **Pending:**
+  - Wire `check()` / `redeem()` / `releaseForOrder()` + the referral removal message into OrderModule (see "Next up"), FK `coupon_usages.order_id` → `orders`.
+  - Later: coupons for one student / one college; a DataTables list of uses if a coupon gets many.
+
 ## Dependencies map
 - **UserModule** ↔ StudentModule + AdminModule:
   - shared `users` table, userable class names, `AuthService` login / reset, `HasUserAccount`, shared `messages.auth` texts
@@ -191,6 +217,7 @@
 - **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
 - **ZoneModule** ↔ StudentModule (`student_addresses.zone_id` FK restrict, `StudentAddress::zone()` `withTrashed()`, `AddressRequest` uses `activeZoneIds()`, the delete guard reads `student_addresses` + `students`), SettingModule (`zone_delivery_fee` → `syncDeliveryFee()`; `ZoneAdminModuleController` reads the setting for a new zone), AdminModule (`zones` permission), later OrderModule (delivery fee snapshot).
 - **ReferralModule** ↔ StudentModule (`Student` model, `students.referred_by` / `balance` / `first_order_id`, the referral code + `register?ref=`), SettingModule (referral keys in `DEFINITIONS`, page `referrals`, the `groups` partial), UserModule (`referral_payouts.paid_by` → `users`), AdminModule (`referrals` permission), LayoutModule (sidebar group, student account menu via `Route::has`), later OrderModule (the four hooks, `order_id` / `first_order_id` FKs). StudentModule never imports ReferralModule.
+- **CouponModule** ↔ StudentModule (`Student` model, `coupon_usages.student_id` FK restrict, reads `students.first_order_id` through the table), ReferralModule (coupon and friend's code discount never together: `refereeDiscount(..., hasCoupon)`), AdminModule (`coupons` permission), LayoutModule (sidebar group "Discounts", `data-generate-code`), later OrderModule (the three hooks, `order_id` FK).
 - **SettingModule** ↔ ZoneModule (above), ReferralModule (above); later OrderModule (upload size, payment details, hidden order limits).
 - **PaperModule / ExtraModule** ↔ AdminModule (`pricing` permission, `super-admin` role for extras), later OrderModule (order lines snapshot prices / extras).
 - **Shared list code** (`App\Repositories\Concerns\SortOrderQueries`, `App\Services\Concerns\ReordersRows`, `App\Http\Requests\RowActiveRequest` / `ReorderRequest`) ↔ PickupPoint, Paper, Extra, Zone lists.
@@ -203,6 +230,12 @@
 ---
 
 ## Session log
+
+### 2026-12-12 — Coupons (CouponModule)
+- **Changed:** new CouponModule: migrations `2026_12_12_000000_create_coupons_table` / `000001_create_coupon_usages_table`; models, repositories, `CouponService` (`check()` / `redeem()` with the coupon row locked / `releaseForOrder()`, computed status, locked code / type / value after the first use); admin list / popup form (Generate) / coupon page / toggle / soft delete (`can:coupons`, sidebar group "Discounts"); `custom.js` `data-generate-code`; lang `coupons` + `ui.menu.discounts` (en + ar). Follow-ups from the user the same day: generated codes are 5 characters; `custom.js` `input[data-no-spaces]` on the code input (checked in headless Chrome with real key / paste events). Tests: `CouponsTest` (13); 88 pass. Migrated locally (rollback checked); screens checked in headless Chrome at 375 / 768 / 1024
+- **Why:** User spec: coupons before the orders module, with hooks for it
+- **Affects:** new CouponModule, LayoutModule (sidebar, `custom.js`: `data-generate-code`, `data-no-spaces`), lang, `modules_statuses.json`, docs/context 01 / 02 / 03
+- **Commit:** pending
 
 ### 2026-12-11 — Referral program (ReferralModule)
 - **Changed:**
@@ -262,10 +295,4 @@
 - **Changed:** new migration `2026_12_09_000001_drop_academic_year_from_students`; year removed from register / profile edit / profile page, `StudentProfileRules`, `StudentService` (`yearOptions()` gone), `Student` (`YEARS`, fillable, cast), both controllers; partial `college-year` → `college`; lang `auth.attributes.academic_year` + `account.years` removed (en + ar); tests updated (37 pass). Migrated locally (rollback checked)
 - **Why:** User: no need for the year
 - **Affects:** StudentModule (register, profile)
-- **Commit:** pending
-
-### 2026-12-08 — Drag and drop order of the pickup points
-- **Changed:** SortableJS 1.15.7 copied to `public/assets/admin/js/plugins/Sortable.min.js`; generic `data-reorder` + `th[data-reorder-handle]` in `datatables.js` (handle hides while a column order is chosen); `datatable-assets` `reorder` param; "drag and drop" CSS in `custom.css`. PickupPointModule: `PATCH admin.pickup_points.reorder` (`PickupPointReorderRequest`), `PickupPointService::reorder()` (swaps the sent rows' own sort orders, renumbers when they repeat), repository `sortOrders` / `renumberAll` / `setSortOrder`; the list orders by `sort_order` with a yajra `order()` callback when no column order is sent. Lang `js.table.drag`, `pickup_points.reordered`; the list has no hint text above it (user); fixed the stale search placeholder ("area or spot"). New test `test_reorder_by_drag_and_drop` (37 pass). Checked in headless Chrome: mouse drag at 1280, touch drag at 375, no sideways scroll
-- **Why:** User: admins set the order by dragging rows up and down. Same day: student phone field label "WhatsApp number" → "Mobile number" (en + ar, hint too)
-- **Affects:** LayoutModule (`datatables.js`, `datatable-assets`, `custom.css`; any list can use it), PickupPointModule
 - **Commit:** pending

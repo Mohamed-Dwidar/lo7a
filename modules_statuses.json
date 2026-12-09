@@ -8,5 +8,6 @@
     "ExtraModule": true,
     "ZoneModule": true,
     "SettingModule": true,
-    "ReferralModule": true
+    "ReferralModule": true,
+    "CouponModule": true
 }

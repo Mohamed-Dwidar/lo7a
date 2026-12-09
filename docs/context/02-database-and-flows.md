@@ -20,6 +20,8 @@
 | `settings` | SettingModule | `key` (100, unique), `value` (text, null), `type` (`string` / `number` / `boolean`) | Keys listed in `SettingService::DEFINITIONS` |
 | `referral_payouts` | ReferralModule | `student_id` (→ `students.id`, restrict), `amount` (decimal 10,2), `method` (`cash` / `instapay` / `wallet`), `reference` (null), `notes` (text, null), `paid_by` (→ `users.id`, null on delete), `paid_at` (index) | Money log: no soft deletes, never edited. `amount` = the student's whole balance at payout time |
 | `referral_rewards` | ReferralModule | `referrer_id` / `referee_id` (→ `students.id`, restrict; `referee_id` unique = one reward per referee), `order_id` (null, unique, no FK yet), `base_amount` (first order print subtotal before the referee discount, no delivery), `type` (`percent` / `fixed`), `rate` (10,2: the percent, or the fixed amount; was `percent` until `2026_12_11_000004`), `amount`, `status` (`pending` / `approved` / `paid`; `cancelled` exists but is not set by the code), `payout_id` (→ `referral_payouts.id`, null on delete) | No soft deletes; the pending reward of a cancelled first order is deleted. `index(referrer_id, status)` |
+| `coupons` | CouponModule | `code` (30, unique also among deleted rows, stored upper-case), `notes` (text, null, admin only), `type` (`percent` / `fixed`), `value` (10,2), `max_discount` (null = no cap; percent only, null for fixed), `min_order_amount` (null = any), `first_order_only`, `usage_limit` (null = unlimited, total), `per_student_limit` (null = unlimited, default 1), `starts_at` / `expires_at` (date, null; whole days), `is_active` (index), `deleted_at` | Status is computed, not stored (Off / Expired / Used up / Scheduled / Active) |
+| `coupon_usages` | CouponModule | `coupon_id` (→ `coupons.id`, restrict), `student_id` (→ `students.id`, restrict), `order_id` (null, unique, no FK yet), `base_amount` (print + extras, no delivery), `discount` | One row per order that used a coupon. No soft deletes; deleted when the order is cancelled. `index(coupon_id, student_id)` |
 | `admins` | AdminModule | `name`, `phone` (30, null), `status` (`active` / `inactive`, index) | |
 | `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` | AdminModule | spatie/laravel-permission defaults (guard `web`) | Roles attach to `User` |
 | `password_reset_tokens`, `sessions` | root (`0001_01_01_000000`) | Laravel defaults | The default `users` table was removed from this migration |
@@ -33,6 +35,7 @@
 - `StudentAddress` → `zone()` (belongsTo `Zone`, `withTrashed()`). `Zone` has no relation back.
 - `ReferralReward` → `referrer()` / `referee()` (`Student`, `withTrashed()`), `payout()`. `ReferralPayout` → `student()` (`withTrashed()`), `paidBy()` (`User`), `rewards()`. `Student` has no relation to them (StudentModule doesn't import ReferralModule).
 - `PaperPrice` → `paperType()` / `paperSize()` (`withTrashed()`).
+- `Coupon` → `usages()`. `CouponUsage` → `coupon()` / `student()` (`withTrashed()`). `Student` has no relation to them (StudentModule doesn't import CouponModule).
 - `User` → roles / permissions (spatie `HasRoles`). An admin has exactly one role.
 
 ### Stored class names
@@ -67,6 +70,8 @@ One file per table (merged on 2026-12-09, before any deploy, with `migrate:fresh
 | ReferralModule | `2026_12_11_000002_create_referral_rewards_table` | `referral_rewards` (after payouts: FK `payout_id`) |
 | ReferralModule | `2026_12_11_000003_move_referral_percent_settings_to_type_value` | Data only: `referee_discount_percent` / `referrer_reward_percent` → `*_type = percent` + `*_value`, old keys deleted (`down()` puts them back; a fixed amount becomes 0) |
 | ReferralModule | `2026_12_11_000004_add_type_and_rate_to_referral_rewards` | `percent` → `rate` (decimal 10,2) + `type` (default `percent`) |
+| CouponModule | `2026_12_12_000000_create_coupons_table` | `coupons` |
+| CouponModule | `2026_12_12_000001_create_coupon_usages_table` | `coupon_usages` (FKs to `coupons` / `students`) |
 | AdminModule | `2026_12_07_000002_create_admins_table` | `admins` |
 | AdminModule | `2026_12_07_000003_create_permission_tables` | spatie tables |
 | root | `0001_01_01_000000/1/2` | reset tokens + sessions, cache, jobs |
@@ -202,3 +207,14 @@ The email is Laravel's default notification. Admins have no reset page.
   - `payout($student, $method, $reference, $notes, $admin)`: locks the student; null when the balance is 0; else a `referral_payouts` row with the whole balance, the student's `approved` rewards → `paid` (+ `payout_id`), balance → 0 (one transaction).
 - **Admin:** `admin.referrals.index` (referrers = students with at least one referee, deleted referees and referrers counted; columns: referrals count, approved total (approved + paid), paid total (sum of payouts), balance; filter `balance=yes`); `admin.referrals.show` (referees, rewards, payouts); `admin.referrals.payout.create` (popup, amount read-only) → `POST payout.store` (`ReferralPayoutRequest`: method / reference / notes; the amount is never sent; `data-confirm`) → `{message, reload, redirect}` or 422 `messages.referrals.nothing_to_pay`; `admin.referrals.payouts.index` (DataTables log, method filter).
 - **Student:** `account.referrals.index` (own data only): code + link (copy, WhatsApp share `wa.me/?text=`), "how it works" built from the settings, referees (first name, registration date, status `registered` / `ordered` (`first_order_id` set) / `rewarded` (reward approved or paid)), rewards, payouts, balance.
+
+### Coupons (`can:coupons`; super-admin passes it)
+- **Order hooks** (`CouponService`, called by nothing yet; the order phase wires them). Base = the order's print + extras subtotal (no delivery):
+  - `check($student, $code, $base, ?$orderId)` → `['coupon', 'discount', 'error']`. The code is trimmed + upper-cased. Checks in this order, the first failure is the `error` (`messages.coupons.errors.*`): not found (also deleted), inactive, not started (`starts_at` after today), expired (after the end of `expires_at`), used up (`usage_limit` reached), already used (the student reached `per_student_limit`), first order only (`students.first_order_id` set and not this order), min order (base < `min_order_amount`, the message names the amount).
+  - Discount: percent = value % of the base, capped by `max_discount`; fixed = value; never more than the base (2 decimals).
+  - `redeem($student, $code, $orderId, $base)` → the discount: in a transaction, reads the coupon row `lockForUpdate`, runs the same checks (so two orders can't take the last use), stores the `coupon_usages` row. Refused → `ValidationException` (key `coupon`), which rolls back the caller's transaction. Called again for the same order and coupon → the stored discount, nothing new.
+  - `releaseForOrder($orderId)` → bool: deletes the order's usage row (the use no longer counts).
+  - With a coupon the referral discount is 0 (`ReferralService::refereeDiscount(..., hasCoupon: true)`); the order screen shows `messages.coupons.referral_removed` when the student had it.
+- **Admin:** `admin.coupons.index` (DataTables; search code / notes, filters `status` (`CouponRepository::whereStatus()`: off = inactive; expired; used_up; scheduled; active = the rest, in that priority) and `type`; columns code (link to the page, "First order" badge), discount, uses, valid dates, status badge, active toggle `PATCH …active`), `create` / `edit` (popup lg, `CouponRequest`: code upper-cased, `^[A-Z0-9_-]+$`, unique counting deleted coupons; percent value ≤ 100; `max_discount` only for percent; `expires_at` ≥ `starts_at`) → `{message, reload}` / `{message, row, redirect: show}`; `admin.coupons.show` (summary + settings + uses table); `DELETE` (soft) → `{message, row: null, redirect}`.
+- **Locked fields:** once the coupon has a usage, `CouponService::lockedFields()` = code, type, value: `CouponRequest` leaves their rules out (so `validated()` never holds them), `update()` drops them again, and the form shows them as text.
+

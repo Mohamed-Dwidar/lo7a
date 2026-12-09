@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/couponmodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\CouponModule\\": "app/",
+            "Modules\\CouponModule\\database\\factories\\": "database/factories/",
+            "Modules\\CouponModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\CouponModule\\Tests\\": "tests/"
+        }
+    }
+}

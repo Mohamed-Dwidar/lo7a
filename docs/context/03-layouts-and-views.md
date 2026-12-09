@@ -37,7 +37,7 @@
 | `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
 | `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`. The welcome text is hidden below `md` |
 | `sidebar` | Shell. Params: `homeUrl`, `menu` (the view that holds the `<li>` items) |
-| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')`. Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`). Group "Referrals" (`@can('referrals')`): Code owners (the referrers list), Payouts, Referral settings |
+| `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Admins and Roles are inside `@role('super-admin')`. Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`). Group "Discounts" (`@can('coupons')`): Coupons. Group "Referrals" (`@can('referrals')`): Code owners (the referrers list), Payouts, Referral settings |
 | `flash`, `footer` | Validation errors and `success` alert; footer line |
 | `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: messages.js}` |
 
@@ -77,6 +77,7 @@ Module partials used by more than one page:
 | Extra (popup) | Name · Price + Applies to · Delivery fee · Active (a `pricing` admin: the locked fields as text · Price · Active) |
 | Pickup point (popup lg) | Name · Address · Delivery fee · Lat + Lng · Notes · Active |
 | Payout (popup) | Amount (read only) · Method (narrow) + Reference · Notes |
+| Coupon (popup lg) | Code + Generate button · Type + Value (% / EGP addon) + Max discount (percent only) · Min order + Usage limit + Per student limit · Starts + Expires · Notes · First order only + Active (with uses: code + discount as text, then Max discount (percent) …) |
 | Site settings | one field a row, InstaPay number + name |
 | Referral settings | Enable · Discount type + value + max · Reward type + value + min · Balance toggle |
 | Register | Name · Mobile · Email · College cards · Password + Confirm · Friend's code |
@@ -116,6 +117,8 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 - `[data-show-if="checkbox"]`, `"!checkbox"`, `"field=value other"` — show / hide; `[data-disable-if]` + `data-default-from` — disable / empty.
 - `[data-checkbox-list] [data-check-all]` — select all.
 - `[data-copy="#input-id"]` — a button that copies the input's value (or element text) and shows a `copied` toast.
+- `[data-generate-code="#input-id"]` (+ `data-length`, default 8) — a button that fills the input with random characters without look-alikes (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, like the referral codes); the server still checks the code is free. Used by the coupon form with `data-length="5"`.
+- `input[data-no-spaces]` — the space key does nothing and spaces in pasted / dropped text are removed (caret kept); the server still validates. Used by the coupon code.
 
 **Lists (`datatables.js`)**
 - `table[data-datatable]` — attributes: `data-url`, `data-filters="#form-id"`, `data-order='[[0,"asc"]]'`, `data-empty`.
@@ -148,7 +151,8 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 | A grid of inputs saved in one ajax submit | `papermodule::admin/paper-prices/edit` (`.price-matrix`) |
 | A grouped settings page built from definitions | `settingmodule::admin/settings/edit` (`.settings-group`, fields from `partials/groups`); another page of keys: `referralmodule::admin/settings/edit` |
 | A read-only admin log (DataTables, joined table, no actions) | `referralmodule::admin/payouts/index` + `ReferralPayoutAdminModuleController` |
-| An admin detail page (summary + several plain tables + a popup action with confirm) | `referralmodule::admin/referrers/{show,payout}` |
+| An admin detail page (summary + several plain tables + a popup action with confirm) | `referralmodule::admin/referrers/{show,payout}`; with Edit / Delete in `actions`: `couponmodule::admin/coupons/show` |
+| A form whose fields lock after the record is used (shown as text) | `couponmodule::admin/coupons/partials/form` (`$locked` from the service) |
 | Student guest page | `studentmodule::auth/{login,register}` (extends `layoutmodule::student.auth`) |
 | Student page with panels | `studentmodule::account/profile/show` (`.st-panel` + `.st-panel__header` / `__body`, `.st-details` label / value list, `.st-address` written address block) |
 | Student form page | `studentmodule::account/{profile/edit,password,address}` (normal POST form in a `.st-panel`, `form-actions` with `cancel`) |

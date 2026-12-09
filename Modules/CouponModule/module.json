@@ -1,0 +1,11 @@
+{
+    "name": "CouponModule",
+    "alias": "couponmodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\CouponModule\\Providers\\CouponModuleServiceProvider"
+    ],
+    "files": []
+}

@@ -6,6 +6,8 @@
  *   - a[data-modal]: the page opens in the popup (#app-modal), rendered with layoutmodule::modal
  *   - row toggles, dynamic forms (data-show-if / data-disable-if), "select all" of checkbox lists
  *   - [data-copy="#input"]: copy the value of an input (e.g. the referral link)
+ *   - [data-generate-code="#input"]: fill the input with a random code (e.g. a coupon code)
+ *   - input[data-no-spaces]: spaces can't be typed or pasted (e.g. a coupon code)
  * UI texts come from window.lo7a.lang (messages.js in lang/{locale}/messages.php, set in partials/body-scripts); t('key', {name: value}).
  */
 
@@ -450,4 +452,42 @@ document.addEventListener("click", function (e) {
     } else {
         fallback();
     }
+});
+
+// ------------------------------------------------------------------
+// Generate: <button data-generate-code="#input-id" data-length="8"> fills the input with random characters without
+// look-alikes (no 0 O 1 I), like the referral codes. The server still checks that the code is free.
+// ------------------------------------------------------------------
+document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("[data-generate-code]");
+    if (!button) return;
+    e.preventDefault();
+    var input = document.querySelector(button.dataset.generateCode);
+    if (!input) return;
+    var chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    var length = parseInt(button.dataset.length, 10) || 8;
+    var values = new Uint32Array(length);
+    (window.crypto || window.msCrypto).getRandomValues(values);
+    input.value = Array.prototype.map.call(values, function (n) { return chars.charAt(n % chars.length); }).join("");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+});
+
+// ------------------------------------------------------------------
+// No spaces: <input data-no-spaces> — the space key does nothing and spaces in pasted / dropped text are removed
+// (the server still validates the value).
+// ------------------------------------------------------------------
+document.addEventListener("keydown", function (e) {
+    if (e.target.matches && e.target.matches("input[data-no-spaces]") && (e.key === " " || e.key === "Spacebar")) {
+        e.preventDefault();
+    }
+});
+
+document.addEventListener("input", function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches("input[data-no-spaces]") || !/\s/.test(input.value)) return;
+    var caret = input.selectionStart;
+    var before = input.value.slice(0, caret).replace(/\s+/g, "").length;
+    input.value = input.value.replace(/\s+/g, "");
+    try { input.setSelectionRange(before, before); } catch (err) {}
 });

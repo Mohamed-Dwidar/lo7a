@@ -28,6 +28,14 @@
     @endrole
 @endcanany
 
+@can('coupons')
+    <li class="pc-item pc-caption">
+        <label>{{ __('messages.ui.menu.discounts') }}</label>
+        <i class="ph-duotone ph-ticket"></i>
+    </li>
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.coupons.index', 'active' => 'admin.coupons.*', 'icon' => 'ph-ticket', 'label' => __('messages.coupons.title')])
+@endcan
+
 @can('referrals')
     <li class="pc-item pc-caption">
         <label>{{ __('messages.ui.menu.referrals') }}</label>

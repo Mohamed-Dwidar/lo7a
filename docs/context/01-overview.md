@@ -40,6 +40,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 - **ZoneModule** — delivery zones of student addresses (`can:zones`)
 - **SettingModule** — site settings (super-admin); also stores the referral settings (own page)
 - **ReferralModule** — referral rewards, payouts, referral settings page, student "My referrals" (`can:referrals`); hooks for the order phase
+- **CouponModule** — discount coupons and their uses (`can:coupons`); hooks for the order phase
 - **LayoutModule** — layouts and shared partials; no pages of its own
 
 **Shared code outside the modules:**
@@ -67,7 +68,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `coupons`, `admins`, `roles`, `permissions`.
   - A new feature adds its own section, e.g. `orders`.
 - **JS texts** go in `messages.js` and are read with `t('key', {name})`.
 - **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
@@ -103,7 +104,7 @@ What is already built for this is listed in `03` §6.
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
   - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
-- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`. Not soft deleted on purpose: `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited).
+- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Not soft deleted on purpose: `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited) / `coupon_usages` (the use of a cancelled order is deleted).
 - **Forms (user, 2026-12-11):** every form (admin popups and pages, student and auth pages) follows this layout:
   - Group fields by meaning, not by available space: a row holds fields that belong together, never unrelated fields just because there is room.
     - The identity / main field (name, title, email) has its own row.
