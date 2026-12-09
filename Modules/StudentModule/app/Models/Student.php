@@ -5,14 +5,16 @@ namespace Modules\StudentModule\app\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\PickupPointModule\app\Models\PickupPoint;
 use Modules\UserModule\app\Contracts\Userable;
 use Modules\UserModule\app\Models\Concerns\HasUserAccount;
 
 // Student (users.userable_type = this class name); its login (email / password) is its User.
+// Soft deleted: the row and its User stay (the mobile number / email stay taken), he can no longer log in.
 class Student extends Model implements Userable
 {
-    use HasUserAccount;
+    use HasUserAccount, SoftDeletes;
 
     protected $fillable = ['name', 'phone', 'status', 'referral_code', 'referred_by', 'balance', 'pickup_point_id'];
 
@@ -26,7 +28,7 @@ class Student extends Model implements Userable
     // the student whose referral code was used at register
     public function referrer(): BelongsTo
     {
-        return $this->belongsTo(Student::class, 'referred_by');
+        return $this->belongsTo(Student::class, 'referred_by')->withTrashed();
     }
 
     public function referrals(): HasMany
@@ -37,7 +39,7 @@ class Student extends Model implements Userable
     // the college / pickup point chosen at register
     public function pickupPoint(): BelongsTo
     {
-        return $this->belongsTo(PickupPoint::class);
+        return $this->belongsTo(PickupPoint::class)->withTrashed();
     }
 
     public function addresses(): HasMany

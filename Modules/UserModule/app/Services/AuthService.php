@@ -78,11 +78,11 @@ class AuthService
         $request->session()->regenerateToken();
     }
 
-    // the reset link, sent only when the email belongs to a $userableType login; the broker status (Password::RESET_LINK_SENT ...)
+    // the reset link, sent only when the email belongs to a $userableType login whose userable exists (not soft deleted); the broker status (Password::RESET_LINK_SENT ...)
     public function sendResetLink(string $email, string $userableType): string
     {
         return Password::broker()->sendResetLink(['email' => $email], function ($user, $token) use ($userableType) {
-            if ($user->hasUserableType($userableType)) {
+            if ($user->hasUserableType($userableType) && $user->userable) {
                 $user->sendPasswordResetNotification($token);
             }
         });

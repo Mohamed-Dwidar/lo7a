@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\PickupPointModule\app\Models\PickupPoint;
 use Modules\PickupPointModule\app\Services\PickupPointService;
 use Modules\PickupPointModule\database\Seeders\PickupPointsSeeder;
+use Modules\StudentModule\app\Models\Student;
 use Modules\UserModule\app\Models\User;
 use Tests\Concerns\CreatesAccounts;
 use Tests\TestCase;
@@ -58,6 +59,7 @@ class PickupPointsTest extends TestCase
 
         $this->deleteJson(route('admin.pickup_points.destroy', $point->id))->assertOk()->assertJsonPath('row', null);
         $this->assertNull(PickupPoint::find($point->id));
+        $this->assertSoftDeleted('pickup_points', ['id' => $point->id]);
     }
 
     public function test_permission(): void
@@ -89,6 +91,21 @@ class PickupPointsTest extends TestCase
         $this->actingAs($this->super)->deleteJson(route('admin.pickup_points.destroy', $point->id))
             ->assertStatus(422)->assertJsonPath('message', __('messages.pickup_points.in_use'));
         $this->assertNotNull(PickupPoint::find($point->id));
+    }
+
+    public function test_a_point_of_deleted_students_only_is_soft_deleted_and_still_shown_to_them(): void
+    {
+        $point = $this->makeCollege(['name' => 'Old College']);
+        $student = $this->makeStudent(['pickup_point_id' => $point->id])->userable;
+        $student->delete();
+
+        $this->actingAs($this->super)->deleteJson(route('admin.pickup_points.destroy', $point->id))->assertOk();
+        $this->assertSoftDeleted('pickup_points', ['id' => $point->id]);
+
+        // gone from the choices, the list and the validation; kept on the student
+        $this->assertFalse(app(PickupPointService::class)->activePoints()->contains('id', $point->id));
+        $this->getJson(route('admin.pickup_points.data', ['search' => ['value' => 'Old College']]))->assertJsonPath('recordsFiltered', 0);
+        $this->assertSame('Old College', Student::withTrashed()->find($student->id)->pickupPoint->name);
     }
 
     public function test_active_points_and_seeder(): void

@@ -4,9 +4,10 @@
 
 @section('content')
     @php($referralLink = route('register', ['ref' => $student->referral_code]))
+    {{-- desktop: details | invite friends (same height), then address | balance; phones keep details, address, invite, balance --}}
     <div class="row g-3">
-        <div class="col-12 col-lg-7 d-flex flex-column gap-3">
-            <div class="st-panel">
+        <div class="col-12 col-lg-7 order-1">
+            <div class="st-panel h-100">
                 <div class="st-panel__header d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <h2 class="st-panel__title"><i class="ti ti-id"></i> {{ __('messages.account.details') }}</h2>
                     <a href="{{ route('account.profile.edit') }}" class="btn btn-outline-dark"><i class="ti ti-pencil"></i> {{ __('messages.account.edit_profile') }}</a>
@@ -15,10 +16,10 @@
                     <dl class="st-details">
                         <dt>{{ __('messages.auth.attributes.name') }}</dt>
                         <dd>{{ $student->name }}</dd>
-                        <dt>{{ __('messages.auth.attributes.email') }}</dt>
-                        <dd dir="ltr" class="text-break">{{ $student->user->email }}</dd>
                         <dt>{{ __('messages.auth.attributes.phone') }}</dt>
                         <dd dir="ltr">{{ $student->phone ?: '—' }}</dd>
+                        <dt>{{ __('messages.auth.attributes.email') }}</dt>
+                        <dd dir="ltr" class="text-break">{{ $student->user->email }}</dd>
                         <dt>{{ __('messages.auth.attributes.pickup_point_id') }}</dt>
                         <dd>
                             @if ($student->pickupPoint)
@@ -29,8 +30,28 @@
                         </dd>
                     </dl>
                 </div>
-            </div>
+        </div>
+        </div>
 
+        <div class="col-12 col-lg-5 order-3 order-lg-2">
+            <div class="st-panel h-100">
+                <div class="st-panel__header">
+                    <h2 class="st-panel__title"><i class="ti ti-gift"></i> {{ __('messages.account.referral_title') }}</h2>
+                </div>
+                <div class="st-panel__body">
+                    <p class="text-muted small mb-2">{{ __('messages.account.referral_help') }}</p>
+                    <div class="text-muted small">{{ __('messages.account.referral_code') }}</div>
+                    <div class="st-code mb-3" dir="ltr">{{ $student->referral_code }}</div>
+                    <label class="form-label small text-muted mb-1" for="referral-link">{{ __('messages.account.referral_link') }}</label>
+                    <div class="input-group">
+                        <input type="text" id="referral-link" class="form-control" dir="ltr" readonly value="{{ $referralLink }}" onclick="this.select()">
+                        <button type="button" class="btn btn-dark" data-copy="#referral-link"><i class="ti ti-copy"></i> {{ __('messages.account.copy') }}</button>
+                    </div>
+                </div>
+        </div>
+        </div>
+
+        <div class="col-12 col-lg-7 order-2 order-lg-3">
             {{-- the default delivery address (edited on account.address.edit) --}}
             <div class="st-panel">
                 <div class="st-panel__header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -63,26 +84,10 @@
                         <a href="{{ route('account.address.edit') }}" class="btn btn-dark"><i class="ti ti-plus"></i> {{ __('messages.account.add_address') }}</a>
                     @endif
                 </div>
-            </div>
+        </div>
         </div>
 
-        <div class="col-12 col-lg-5 d-flex flex-column gap-3">
-            <div class="st-panel">
-                <div class="st-panel__header">
-                    <h2 class="st-panel__title"><i class="ti ti-gift"></i> {{ __('messages.account.referral_title') }}</h2>
-                </div>
-                <div class="st-panel__body">
-                    <p class="text-muted small mb-2">{{ __('messages.account.referral_help') }}</p>
-                    <div class="text-muted small">{{ __('messages.account.referral_code') }}</div>
-                    <div class="st-code mb-3" dir="ltr">{{ $student->referral_code }}</div>
-                    <label class="form-label small text-muted mb-1" for="referral-link">{{ __('messages.account.referral_link') }}</label>
-                    <div class="input-group">
-                        <input type="text" id="referral-link" class="form-control" dir="ltr" readonly value="{{ $referralLink }}" onclick="this.select()">
-                        <button type="button" class="btn btn-dark" data-copy="#referral-link"><i class="ti ti-copy"></i> {{ __('messages.account.copy') }}</button>
-                    </div>
-                </div>
-            </div>
-
+        <div class="col-12 col-lg-5 order-4">
             <div class="st-panel">
                 <div class="st-panel__body d-flex align-items-center gap-3">
                     <i class="ti ti-wallet st-stat__icon"></i>
@@ -91,7 +96,7 @@
                         <div class="st-stat__value">{{ number_format((float) $student->balance, 2) }} <span class="fs-6 fw-normal">{{ __('messages.account.currency') }}</span></div>
                     </div>
                 </div>
-            </div>
+        </div>
         </div>
     </div>
 @endsection

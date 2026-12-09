@@ -30,10 +30,10 @@ class PickupPointRepository extends BaseRepository
         return PickupPoint::active()->ordered()->get();
     }
 
-    // students.pickup_point_id points here (read through the table: this module does not import StudentModule)
+    // a student who is not deleted has this point (read through the table: this module does not import StudentModule)
     public function isUsedByStudents(int $id): bool
     {
-        return DB::table('students')->where('pickup_point_id', $id)->exists();
+        return DB::table('students')->where('pickup_point_id', $id)->whereNull('deleted_at')->exists();
     }
 
     // [id => sort_order] of these points

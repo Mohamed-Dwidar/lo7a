@@ -14,7 +14,7 @@
   - students: register (name, mobile, email, college, password, friend's code), **login by mobile number**, My profile (details, default address as a written address, referral, balance), edit profile, password, default address
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
-  38 feature tests pass. Local DB rebuilt with `migrate:fresh --seed` on 2026-12-09 (migrations merged per table). Student / pickup pages checked in headless Chrome at 375 / 768 / 1024.
+  41 feature tests pass. `students` and `pickup_points` use soft deletes. Local DB rebuilt with `migrate:fresh --seed` on 2026-12-09 (migrations merged per table). Student / pickup pages checked in headless Chrome at 375 / 768 / 1024.
 - **Next up:** First business modules on top of the permissions:
   - orders (`can:orders`): upload drawings + print specs per file; student "My orders" / "New order" (the navbar links light up when `account.orders.index` / `account.orders.create` exist)
   - designed together with the order screen (placeholders, no code yet): **coupon field**, **wallet payment**, **order notes**, **referrals page**
@@ -61,6 +61,7 @@
 - **Last updated:** 2026-12-09
 - **Status:** Done: `users` (login only), `User`, `Userable`, `HasUserAccount`, `AuthService` (`login()` by email for admins, `loginFound()` for a user the caller found, e.g. students by phone), `UserService`. No pages.
 - **Decisions:**
+  - `HasUserAccount` deletes the `users` row only on a force delete; a soft-deleted userable keeps it (login refused, no reset link).
   - UserModule imports no userable module (user): no `isAdmin()` / `isStudent()`; callers use `hasUserableType(X::class)`.
   - `userable_type` / `userable_id` are not fillable; they are set only through `$userable->user()->create()`.
   - The default `0001_01_01_000000` migration keeps only `password_reset_tokens` + `sessions`.
@@ -73,11 +74,12 @@
   - `/account` → profile (details, default address, referral code + link with copy, balance), edit profile, change password, default address
   - FK `students.pickup_point_id`, `student_addresses`
 - **Decisions:**
+  - Soft deleted (user): the row and its login stay, the mobile number / email stay taken, no login / reset; only a force delete removes the `users` row.
   - Split from UserModule (user). No department, no year (user; `academic_year` dropped 2026-12-09).
   - Mobile number (was "WhatsApp number", renamed by the user) = `students.phone`, Egyptian mobile `01[0125]` + 8 digits (spaces / dashes dropped), unique: it is the student login (user). The email stays for password reset.
   - College must be an active pickup point, on register and on the profile.
   - One default address per student, enforced in `StudentAddressService`; the student pages edit only the default one. lat / lng are stored but not on the form yet (maps later).
-  - My profile (user): Edit profile / Edit address buttons inside their panels; the address is a written block, not rows; saving the address returns to My profile; no Address link in the account menu.
+  - My profile (user): on desktop Personal details | Invite friends side by side at the same height, then Default address | Balance (phones: details, address, invite, balance); Edit profile / Edit address buttons inside their panels; the address is a written block, not rows; saving the address returns to My profile; no Address link in the account menu.
 - **Pending:**
   - Our own reset-password email (translatable).
   - Email verification (not requested yet).
@@ -98,7 +100,7 @@
 - **Decisions:**
   - Admin-managed (user). No type, no spot details (user): every active point is offered to students (`activePoints()`). `notes` are admin-only for now.
   - Sort order is not on the form or list (user): set by dragging rows (`admin.pickup_points.reorder`, the dragged rows swap their own sort orders); a new point goes last; no hint text above the list (user).
-  - A point used by students can't be deleted (422, "deactivate it instead"); the check reads `students` through the table so the module doesn't import StudentModule.
+  - Soft deleted (user). A point used by a student who isn't deleted can't be deleted (422, "deactivate it instead"); the check reads `students` through the table so the module doesn't import StudentModule. Students still see a deleted college (`withTrashed()`).
 - **Pending:** maps (lat / lng are stored), choosing a point at order time, maybe showing `notes` to students.
   - Drag and drop order checked in headless Chrome (mouse at 1280, touch at 375), not on a real device.
 
@@ -108,7 +110,7 @@
   - later, OrderModule (`orders.user_id`)
   - UserModule imports neither StudentModule nor AdminModule.
 - **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
-- **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
+- **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students` incl. `deleted_at`, `Student::pickupPoint()` is `withTrashed()`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
 - **AdminModule** ↔ every admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
 - **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, the data attributes and JSON answers of `custom.js` / `datatables.js` (incl. `data-reorder` → a `PATCH {ids}` route answering `{message}`), the responsive rules and the "Student theme" section in `custom.css`. `student.main` links to `account.orders.index` / `account.orders.create` when they exist.
 - **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`.
@@ -118,8 +120,14 @@
 
 ## Session log
 
+### 2026-12-09 — Soft deletes for students and pickup points
+- **Changed:** new migrations `2026_12_09_000003_add_soft_deletes_to_students` / `_to_pickup_points`; `SoftDeletes` on `Student` / `PickupPoint`; `HasUserAccount` deletes the `users` row only on force delete; `AuthService::sendResetLink` skips a deleted userable; `Student::pickupPoint()` / `referrer()` `withTrashed()`; the pickup point delete guard ignores deleted students. Rule added to `01-overview` Conventions: decide soft deletes for every new table. Tests: 3 new + the delete-user test now force deletes (41 pass). Migrated locally
+- **Why:** User: students and pickup points soft deleted; check the need for every later table
+- **Affects:** StudentModule, PickupPointModule, UserModule (`HasUserAccount`, `AuthService`)
+- **Commit:** pending
+
 ### 2026-12-09 — Toasts top right, profile page tweaks
-- **Changed:** `toast()` in `custom.js` → SweetAlert `top-end` (right in English, left in Arabic; admin + student pages); My profile: address shown as a written block (`.st-address`, `account.address_line.*`), Edit profile button moved into the Personal details panel, saving the address returns to My profile, Address link removed from the student account menu (`student.main`, lang `student_ui.address` deleted). 38 tests pass. Checkpoint: progress.md refreshed (current status, module dates / decisions, known issues)
+- **Changed:** `toast()` in `custom.js` → SweetAlert `top-end` (right in English, left in Arabic; admin + student pages); My profile: address shown as a written block (`.st-address`, `account.address_line.*`), Edit profile button moved into the Personal details panel, saving the address returns to My profile, Address link removed from the student account menu (`student.main`, lang `student_ui.address` deleted). Profile grid: on desktop the Invite friends panel sits beside Personal details at the same height (address | balance below); phones keep details, address, invite, balance. 38 tests pass. Checkpoint: progress.md refreshed (current status, module dates / decisions, known issues)
 - **Why:** User requests (toast position, profile layout)
 - **Affects:** LayoutModule (`custom.js`, `student.main`, `custom.css`), StudentModule (profile, address controller)
 - **Commit:** pending
@@ -170,10 +178,4 @@
 - **Changed:** `User::isAdmin()` and its `Admin` import removed from UserModule; `EnsureAdmin` and `Gate::before` (`AppServiceProvider`) now call `hasUserableType(Admin::class)`; `01-overview.md` Accounts updated. 24 tests pass
 - **Why:** User: UserModule must not import AdminModule
 - **Affects:** UserModule, AdminModule middleware, AppServiceProvider
-- **Commit:** pending
-
-### 2026-12-08 — Context docs split out of CLAUDE.md
-- **Changed:** new `docs/context/01-overview.md` (what it is, stack, architecture, accounts, language, design, responsive, conventions), `02-database-and-flows.md`, `03-layouts-and-views.md`, all from the current code. CLAUDE.md now has only session rules, commands and Rules; it imports `01-overview.md` and points to 02 / 03. The "when done" step now also updates the affected context files. progress.md module sections cut to status / decisions / pending (files and how-it-works now live in 02 / 03); dependencies map moved here from CLAUDE.md
-- **Why:** User: keep project knowledge in topic files, CLAUDE.md for session rules, no duplication
-- **Affects:** docs only
 - **Commit:** pending

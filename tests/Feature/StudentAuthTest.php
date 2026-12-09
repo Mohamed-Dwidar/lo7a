@@ -71,10 +71,10 @@ class StudentAuthTest extends TestCase
         Notification::assertNothingSentTo($admin);
     }
 
-    public function test_deleting_a_student_deletes_its_user(): void
+    public function test_force_deleting_a_student_deletes_its_user(): void
     {
         $user = $this->makeStudent();
-        Student::find($user->userable_id)->delete();
+        Student::find($user->userable_id)->forceDelete();
 
         $this->assertNull(User::find($user->id));
     }
@@ -95,5 +95,37 @@ class StudentAuthTest extends TestCase
         $this->assertSame(Student::class, $user->userable_type);
         $this->assertInstanceOf(Student::class, $user->userable);
         $this->assertSame(\Modules\AdminModule\app\Models\Admin::class, $admin->fresh()->userable_type);
+    }
+
+    public function test_a_soft_deleted_student_keeps_his_rows_and_can_not_log_in_or_reset(): void
+    {
+        Notification::fake();
+        $user = $this->makeStudent(['phone' => '01033333333', 'email' => 'gone@example.com']);
+        $user->userable->delete();
+
+        $this->assertSoftDeleted('students', ['id' => $user->userable_id]);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+
+        $this->post(route('login.store'), ['phone' => '01033333333', 'password' => 'secret-123'])->assertSessionHasErrors('phone');
+        $this->assertGuest();
+
+        $this->post(route('password.email'), ['email' => 'gone@example.com']);
+        Notification::assertNothingSent();
+
+        // the number stays taken
+        $this->post(route('register.store'), [
+            'name' => 'Other', 'email' => 'other@example.com', 'phone' => '01033333333',
+            'password' => 'secret-123', 'password_confirmation' => 'secret-123',
+        ])->assertSessionHasErrors('phone');
+    }
+
+    public function test_a_logged_in_student_is_logged_out_once_soft_deleted(): void
+    {
+        $user = $this->makeStudent();
+        $this->actingAs($user)->get(route('account.profile.show'))->assertOk();
+
+        $user->userable->delete();
+        $this->actingAs($user->fresh())->get(route('account.profile.show'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 }

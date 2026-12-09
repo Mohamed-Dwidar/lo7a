@@ -9,9 +9,9 @@
 | Table | Module | Columns (besides `id`, timestamps) | Notes |
 |---|---|---|---|
 | `users` | UserModule | `email` (unique), `password`, `userable_type`, `userable_id`, `remember_token` | Login only. `unique(userable_type, userable_id)` |
-| `students` | StudentModule | `name`, `phone` (30, null, unique; the mobile number = the student login, required on register / profile), `status` (`active` / `inactive`, index), `referral_code` (20, unique), `referred_by` (→ `students.id`, null on delete), `balance` (decimal 10,2, default 0), `pickup_point_id` (→ `pickup_points.id`, null on delete) | Student-only data lives here, not in `users` |
+| `students` | StudentModule | `name`, `phone` (30, null, unique; the mobile number = the student login, required on register / profile), `status` (`active` / `inactive`, index), `referral_code` (20, unique), `referred_by` (→ `students.id`, null on delete), `balance` (decimal 10,2, default 0), `pickup_point_id` (→ `pickup_points.id`, null on delete), `deleted_at` (soft deletes) | Student-only data lives here, not in `users`. A soft-deleted student keeps his `users` row (mobile number / email stay taken); he can't log in or get a reset link, and a logged-in session is ended by `student`. Only `forceDelete()` removes the `users` row (`HasUserAccount`) |
 | `student_addresses` | StudentModule | `student_id` (→ `students.id`, cascade), `label` (100, null), `area`, `street`, `building` / `floor` / `apartment` (null), `landmark` (null), `lat` / `lng` (decimal 10,7, null), `is_default` | One `is_default` per student (kept by `StudentAddressService`). `student_id` is not fillable |
-| `pickup_points` | PickupPointModule | `name`, `address`, `notes` (text, null), `lat` / `lng` (decimal 10,7, null), `is_active` (index), `sort_order` (not on the admin form or list, set by drag and drop in the list: a new point gets max + 10, edits keep it; the list orders by it until a column is clicked) | Students only ever see active ones |
+| `pickup_points` | PickupPointModule | `name`, `address`, `notes` (text, null), `lat` / `lng` (decimal 10,7, null), `is_active` (index), `deleted_at` (soft deletes), `sort_order` (not on the admin form or list, set by drag and drop in the list: a new point gets max + 10, edits keep it; the list orders by it until a column is clicked) | Students only ever see active ones. `Student::pickupPoint()` is `withTrashed()`, so a student still sees a deleted college |
 | `admins` | AdminModule | `name`, `phone` (30, null), `status` (`active` / `inactive`, index) | |
 | `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` | AdminModule | spatie/laravel-permission defaults (guard `web`) | Roles attach to `User` |
 | `password_reset_tokens`, `sessions` | root (`0001_01_01_000000`) | Laravel defaults | The default `users` table was removed from this migration |
@@ -20,7 +20,7 @@
 ### Relationships
 - `User` → `userable` (morphTo through `SafeMorphHelper`: an unknown / empty type reads as `null` instead of failing).
 - `Student` / `Admin` → `user()` (morphOne, from `HasUserAccount`). Deleting the userable also deletes its `User`.
-- `Student` → referrer (`referred_by` → `students.id`).
+- `Student` → referrer (`referred_by` → `students.id`, `withTrashed()`).
 - `Student` → `pickupPoint()` (belongsTo `PickupPoint`), `addresses()` (hasMany `StudentAddress`). `PickupPoint` has no relation back (PickupPointModule doesn't import StudentModule).
 - `User` → roles / permissions (spatie `HasRoles`). An admin has exactly one role.
 
@@ -43,6 +43,8 @@ One file per table (merged on 2026-12-09, before any deploy, with `migrate:fresh
 | StudentModule | `2026_12_08_000001_move_student_class_to_student_module` | Data only: rewrites `users.userable_type` from the old UserModule class to the StudentModule class (and back in `down()`) |
 | StudentModule | `2026_12_08_000005_create_student_addresses_table` | `student_addresses` |
 | StudentModule | `2026_12_09_000002_add_unique_phone_to_students` | `unique(phone)` (students log in with it) |
+| StudentModule | `2026_12_09_000003_add_soft_deletes_to_students` | `students.deleted_at` |
+| PickupPointModule | `2026_12_09_000003_add_soft_deletes_to_pickup_points` | `pickup_points.deleted_at` |
 | AdminModule | `2026_12_07_000002_create_admins_table` | `admins` |
 | AdminModule | `2026_12_07_000003_create_permission_tables` | spatie tables |
 | root | `0001_01_01_000000/1/2` | reset tokens + sessions, cache, jobs |
@@ -104,7 +106,7 @@ Then the student is logged in and sent to `account.profile.show` with `messages.
 
 ### Password reset (students only)
 1. `password.request` shows the form; `POST password.email` (throttle 5/min).
-2. `AuthService::sendResetLink($email, Student::class)` sends the link only if the email belongs to a Student. The answer is the same whether the email exists or not.
+2. `AuthService::sendResetLink($email, Student::class)` sends the link only if the email belongs to a Student that is not soft-deleted. The answer is the same whether the email exists or not.
 3. `password.reset/{token}` shows the reset form; `POST password.update` → `AuthService::resetPassword` (new password + new remember token, `PasswordReset` event).
 4. The user goes to `login` with the success status.
 
@@ -135,7 +137,7 @@ The email is Laravel's default notification. Admins have no reset page.
 - Same list / popup pattern as Admins. Filters: search (name / address / notes), `status` (`active` / `inactive` → `is_active`).
 - `PATCH admin.pickup_points.active` (row toggle) → `PickupPointService::setActive`, answers `{message, row}`.
 - `PATCH admin.pickup_points.reorder` (drag and drop, `ids[]`) → `PickupPointService::reorder`: the sent points swap the `sort_order`s they already had (so points on other pages / filtered out keep their place); if those values repeat, every point is first renumbered 10, 20, 30 … in its current order. Answers `{message}`.
-- Delete: `deleteOne()` returns `messages.pickup_points.in_use` (422) when any student has the point.
+- Delete (soft): `deleteOne()` returns `messages.pickup_points.in_use` (422) when a student who is not deleted has the point.
 
 ### Roles and admins (super-admin only)
 - **Admins CRUD:** the list joins `users` for the email; the form has name / email / phone / role / password / status. The services stop:

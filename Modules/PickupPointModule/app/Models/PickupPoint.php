@@ -4,10 +4,13 @@ namespace Modules\PickupPointModule\app\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-// A place where students pick up their printed boards (e.g. a college).
+// A place where students pick up their printed boards (e.g. a college). Soft deleted.
 class PickupPoint extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = ['name', 'address', 'notes', 'lat', 'lng', 'is_active', 'sort_order'];
 
     protected function casts(): array

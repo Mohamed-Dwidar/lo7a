@@ -96,4 +96,5 @@ What is already built for this is listed in `03` §6.
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
   - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
+- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, orders, coupons …), not for pivot / log / child rows. Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`.
 - **Tests:** feature tests in `tests/Feature`. Create students through `StudentService::register`.
