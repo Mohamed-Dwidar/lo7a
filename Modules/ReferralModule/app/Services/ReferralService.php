@@ -19,7 +19,7 @@ use Modules\UserModule\app\Models\User;
  * (max only for percent), referrer_reward_type / _value, referrer_min_order_amount, balance_usable_on_orders.
  * A *_type is percent (value = % of the print subtotal) or fixed (value = an amount).
  *
- * Hooks for the order phase (OrderModule calls them, nothing does yet):
+ * Order hooks (called by OrderModule; approveForOrder() waits for the phase B admin status screen):
  *  - refereeDiscount(): the discount of the referee's first order (print subtotal only, not with a coupon)
  *  - registerFirstOrder(): once the order exists: marks the student's first order + the pending reward
  *  - approveForOrder(): once the order is Delivered AND Paid (the caller checks that): pending -> approved, + balance

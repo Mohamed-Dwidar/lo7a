@@ -9,5 +9,6 @@
     "ZoneModule": true,
     "SettingModule": true,
     "ReferralModule": true,
-    "CouponModule": true
+    "CouponModule": true,
+    "OrderModule": true
 }

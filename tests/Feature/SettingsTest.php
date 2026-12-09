@@ -29,7 +29,7 @@ class SettingsTest extends TestCase
     private function settings(array $data = []): array
     {
         return $data + [
-            'zone_delivery_fee' => '30', 'max_file_size_mb' => '100', 'whatsapp_number' => '01011112222',
+            'zone_delivery_fee' => '30', 'min_lead_hours' => '4', 'max_file_size_mb' => '100', 'whatsapp_number' => '01011112222',
             'instapay_number' => 'lo7a@instapay', 'instapay_name' => 'Lo7a Print', 'wallet_number' => '01033334444',
         ];
     }

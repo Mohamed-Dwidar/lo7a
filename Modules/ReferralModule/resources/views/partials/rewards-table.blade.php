@@ -20,7 +20,7 @@
             <tbody>
                 @foreach ($rewards as $reward)
                     <tr>
-                        <td>{{ $reward->created_at?->format('Y-m-d') }}</td>
+                        <td>{{ Str::date($reward->created_at) }}</td>
                         <td>{{ !empty($admin) ? $reward->referee?->name : Str::before(trim((string) $reward->referee?->name), ' ') }}</td>
                         @if (!empty($admin))
                             <td>{{ $reward->order_id ? '#' . $reward->order_id : '—' }}</td>

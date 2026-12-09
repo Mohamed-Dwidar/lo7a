@@ -26,6 +26,7 @@ class ReferralsTest extends TestCase
         parent::setUp();
         $this->seedPermissions();
         $this->super = $this->makeAdmin('super-admin');
+        $this->makeOrderRows([1, 2, 3, 10, 11, 20, 21, 22, 30, 31, 40, 41, 50, 60, 61, 62, 501, 502]);   // the order ids the hooks are called with
     }
 
     private function service(): ReferralService

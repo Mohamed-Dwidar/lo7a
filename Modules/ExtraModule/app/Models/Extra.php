@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A paid extra. applies_to "file": price x copies of that file; "order": price once per order.
+ * A paid extra. applies_to "file": price x boards of that file (pages x copies); "order": price once per order.
  * delivery_fee: added once to the order's delivery fee when any line uses it. Soft deleted.
  */
 class Extra extends Model

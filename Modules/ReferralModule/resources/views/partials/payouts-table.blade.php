@@ -19,7 +19,7 @@
             <tbody>
                 @foreach ($payouts as $payout)
                     <tr>
-                        <td>{{ $payout->paid_at?->format('Y-m-d') }}</td>
+                        <td>{{ Str::date($payout->paid_at) }}</td>
                         <td class="fw-semibold">{{ Str::money($payout->amount) }}</td>
                         <td>{{ __('messages.referrals.methods.' . $payout->method) }}</td>
                         <td dir="auto">{{ $payout->reference ?: '—' }}</td>

@@ -537,6 +537,29 @@ body.student-theme {
     background-color: var(--lo7a-white);
 }
 
+/* the white background above must not hide the white hover / active text */
+.student-theme .btn-outline-dark:hover,
+.student-theme .btn-outline-dark:active,
+.student-theme .btn-outline-dark.active {
+    background-color: var(--lo7a-dark);
+    color: var(--lo7a-white);
+}
+
+/* WhatsApp buttons: a deep WhatsApp green (white text stays readable), darker on hover / press */
+.btn-whatsapp {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #168a42;
+    --bs-btn-border-color: #168a42;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #117035;
+    --bs-btn-hover-border-color: #117035;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #0d5a2a;
+    --bs-btn-active-border-color: #0d5a2a;
+    --bs-btn-focus-shadow-rgb: 22, 138, 66;
+    font-weight: 600;
+}
+
 .student-theme .btn-light-secondary {
     border: 1px solid var(--st-border-soft);
     background: var(--lo7a-white);
@@ -612,6 +635,13 @@ body.student-theme {
     gap: .5rem;
 }
 
+/* "New order" on the New order page: the theme's offset shadow + an underline, like the active nav link */
+.st-nav__new.active {
+    box-shadow: 3px 3px 0 var(--lo7a-dark);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 .st-account__toggle.active {
     background: var(--lo7a-dark);
     color: var(--lo7a-white);
@@ -647,7 +677,7 @@ body.student-theme {
 /* page */
 .st-main {
     flex: 1 0 auto;
-    padding-block: 1.75rem 2.5rem;
+    padding-block: 2.25rem 2.5rem;
 }
 
 .st-page-header {
@@ -656,7 +686,7 @@ body.student-theme {
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
 }
 
 .st-page-title {
@@ -665,6 +695,14 @@ body.student-theme {
     margin: 0;
     padding-inline-start: .75rem;
     border-inline-start: 4px solid var(--lo7a-accent);
+}
+
+/* title_extra (e.g. the order status badge) inside the title */
+.st-page-title > .order-status {
+    margin-inline-start: .5rem;
+    vertical-align: middle;
+    position: relative;
+    top: -.15em;
 }
 
 .st-page-actions {
@@ -882,6 +920,14 @@ body.student-theme {
     color: rgba(var(--lo7a-dark-rgb), .6);
 }
 
+/* an option's 'aside' (e.g. a delivery fee) at the card's end */
+.choice-card__aside {
+    flex: 0 0 auto;
+    font-size: .85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .choice-card__check {
     font-size: 1.35rem;
     color: var(--lo7a-accent);
@@ -943,7 +989,7 @@ body.student-theme {
 
 @media (max-width: 575.98px) {
     .st-main {
-        padding-block: 1.25rem 2rem;
+        padding-block: 1.5rem 2rem;
     }
 
     .st-page-title {
@@ -977,5 +1023,992 @@ body.student-theme {
     .st-auth {
         align-items: flex-start;
         padding: 1.25rem .75rem;
+    }
+}
+
+/* ---------- Orders (student theme: ordermodule::account.*) ---------- */
+.order-step__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background: var(--lo7a-dark);
+    color: var(--lo7a-white);
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+/* "Print specs · 2 files" */
+.order-step__count {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* upload drop zone */
+/* compact: icon + text + button in one line (wraps on narrow screens); the whole box is the click / drop target */
+.order-drop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem .85rem;
+    margin: 0;
+    padding: .75rem 1rem;
+    text-align: start;
+    cursor: pointer;
+    border: 2px dashed var(--st-border-soft);
+    background: rgba(var(--lo7a-dark-rgb), .02);
+    transition: border-color .15s, background-color .15s;
+}
+
+.order-drop:hover,
+.order-drop.is-over {
+    border-color: var(--lo7a-accent);
+    background: rgba(var(--lo7a-accent-rgb), .05);
+}
+
+.order-drop__icon {
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--lo7a-accent);
+}
+
+.order-drop__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.order-drop__button {
+    flex: 0 0 auto;
+}
+
+.order-drop__title {
+    font-weight: 700;
+}
+
+.order-drop__hint {
+    font-size: .85rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-uploads {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-upload {
+    margin-top: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--st-border-soft);
+}
+
+.order-upload__head {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .9rem;
+}
+
+.order-upload__head > .ti {
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+    color: var(--lo7a-accent);
+}
+
+.order-upload__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.order-upload__status {
+    flex: 0 0 auto;
+    color: var(--bs-secondary-color);
+}
+
+.order-upload__cancel {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+.order-upload__progress {
+    height: 6px;
+    margin-top: .4rem;
+}
+
+.order-upload__progress .progress-bar {
+    background: var(--lo7a-accent);
+}
+
+.order-upload.is-failed {
+    border-color: var(--bs-danger);
+}
+
+.order-upload.is-failed .order-upload__status {
+    flex: 1 1 100%;
+    color: var(--bs-danger);
+    white-space: normal;
+}
+
+.order-upload.is-failed .order-upload__head {
+    flex-wrap: wrap;
+}
+
+/* one file's specs */
+.order-file {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--st-border);
+}
+
+.order-files > .order-file:first-child {
+    margin-top: 0;
+}
+
+.order-file__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .75rem;
+}
+
+.order-file__name {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.order-file__name .ti {
+    color: var(--lo7a-accent);
+}
+
+.order-file__meta {
+    font-weight: 400;
+    font-size: .85rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-file__actions {
+    display: flex;
+    gap: .5rem;
+}
+
+.order-file__actions .btn {
+    min-height: 40px;
+}
+
+/* bottom row: extras at the start, "pages × copies = boards · price / board" + the line total at the end */
+.order-file__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    padding-top: .75rem;
+    border-top: 1px dashed var(--st-border-soft);
+    font-size: .9rem;
+}
+
+.order-file__extras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+}
+
+.order-file__extras .form-check {
+    margin-bottom: 0;
+}
+
+.order-file__calc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: .25rem .75rem;
+    margin-inline-start: auto;
+    text-align: end;
+    color: var(--bs-secondary-color);
+}
+
+.order-file__price {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--lo7a-dark);
+}
+
+/* B&W | Color segmented buttons (radio) */
+.order-seg {
+    display: flex;
+}
+
+.order-seg .btn {
+    min-width: 4.5rem;
+    white-space: nowrap;
+}
+
+.order-seg .btn-check:checked + .btn {
+    background: var(--lo7a-dark);
+    border-color: var(--lo7a-dark);
+    color: var(--lo7a-white);
+}
+
+.order-file__specs {
+    margin-bottom: .75rem;
+}
+
+.order-file__specs .form-label {
+    margin-bottom: .3rem;
+}
+
+/* the copies input: as narrow as its number (beside the color buttons on phones, at the row's end from 768px) */
+.order-file__copies .field-number {
+    width: 6.5rem;
+}
+
+.order-extras {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--st-border-soft);
+}
+
+/* side column: summary + recent orders, sticky below the sticky navbar (only when the screen is tall enough to show it) */
+@media (min-width: 992px) and (min-height: 760px) {
+    .order-side {
+        position: sticky;
+        top: 5.75rem;
+    }
+}
+
+/* the selections (destination, date / time, payment) */
+.order-picks {
+    margin: 0 0 .75rem;
+    padding-bottom: .5rem;
+    border-bottom: 1px dashed var(--st-border-soft);
+}
+
+.order-picks > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .25rem 0;
+}
+
+.order-picks dt {
+    flex: 0 0 auto;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.order-picks dd {
+    margin: 0;
+    min-width: 0;
+    text-align: end;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.order-picks dd.is-empty {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--bs-secondary-color);
+}
+
+.order-coupon {
+    margin: 1rem 0;
+}
+
+/* the code is typed in capitals; the placeholder stays as written */
+.order-coupon__input {
+    text-transform: uppercase;
+}
+
+.order-coupon__input::placeholder {
+    text-transform: none;
+}
+
+/* why Confirm is disabled */
+.order-missing {
+    margin: .5rem 0 0;
+    font-size: .85rem;
+    text-align: center;
+    color: var(--bs-secondary-color);
+}
+
+.order-missing[hidden] {
+    display: none;
+}
+
+.order-bar__missing {
+    margin: 0;
+    padding: .4rem 1rem 0;
+}
+
+.order-coupon__applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-success);
+    color: var(--bs-success);
+    font-weight: 600;
+}
+
+.order-totals {
+    margin: 0;
+}
+
+.order-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .35rem 0;
+}
+
+.order-totals dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* "includes … handling X" under the Delivery label */
+.order-totals__sub {
+    display: block;
+    font-size: .8rem;
+}
+
+.order-totals dd {
+    margin: 0;
+    text-align: end;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* a readable green (the template's --bs-success is a pale teal in the student theme) */
+.order-totals__discount dd,
+.order-totals__discount dt {
+    color: #15803d;
+}
+
+.order-totals__total {
+    margin-top: .35rem;
+    padding-top: .6rem !important;
+    border-top: 2px solid var(--lo7a-dark);
+}
+
+.order-totals__total dt,
+.order-totals__total dd {
+    color: var(--lo7a-dark);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+/* phones / tablets: bottom bar with the total */
+.order-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 1030;
+    background: var(--lo7a-white);
+    border-top: 2px solid var(--lo7a-dark);
+    box-shadow: 0 -4px 12px rgba(var(--lo7a-dark-rgb), .12);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.order-bar__details {
+    max-height: 55vh;
+    overflow-y: auto;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid var(--st-border-soft);
+}
+
+.order-bar__main {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem 1rem;
+}
+
+.order-bar__total {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+}
+
+.order-bar__label {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-bar__total.is-open .ti-chevron-up {
+    transform: rotate(180deg);
+}
+
+.order-bar__amount {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+@media (max-width: 991.98px) {
+    body.has-order-bar .st-main {
+        padding-bottom: 7rem;
+    }
+}
+
+/*
+ * Order status colors: --status-color = the status's hex from order_statuses (inline style). Badge, tracker and the
+ * cancelled / not collected message all use it: soft background (12%), solid border, text darkened (65% + black) to stay readable.
+ */
+.order-status,
+.order-tracker,
+.order-state-message {
+    --status-color: #6b7280;
+    --status-text: color-mix(in srgb, var(--status-color) 65%, #000);
+    --status-soft: color-mix(in srgb, var(--status-color) 12%, #fff);
+}
+
+.order-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .6rem;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--status-text);
+    background: var(--status-soft);
+    border: 1px solid var(--status-color);
+}
+
+.order-status .ti {
+    font-size: 1rem;
+    color: var(--status-color);
+}
+
+/* tracker */
+.order-tracker {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: step;
+}
+
+.order-tracker__step {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    text-align: center;
+    font-size: .85rem;
+    color: var(--bs-secondary-color);
+}
+
+/* the line between two dots */
+.order-tracker__step + .order-tracker__step::before {
+    content: "";
+    position: absolute;
+    top: 1rem;
+    inset-inline-end: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--st-border-soft);
+    z-index: 0;
+}
+
+/* the line into a step that follows a done step: the current status color */
+.order-tracker__step.is-done + .order-tracker__step::before {
+    background: var(--status-color);
+    height: 3px;
+}
+
+.order-tracker__dot {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    font-weight: 700;
+    background: var(--lo7a-white);
+    border: 2px solid var(--st-border-soft);
+}
+
+.order-tracker__step.is-done {
+    color: var(--lo7a-dark);
+}
+
+.order-tracker__step.is-done .order-tracker__dot {
+    background: var(--status-color);
+    border-color: var(--status-color);
+    color: var(--lo7a-white);
+}
+
+/* the current step: bigger dot with a soft ring, bold label in the status color */
+.order-tracker__step.is-current {
+    color: var(--status-text);
+    font-weight: 700;
+}
+
+.order-tracker__step.is-current .order-tracker__dot {
+    border-color: var(--status-color);
+    background: var(--status-color);
+    color: var(--lo7a-white);
+    box-shadow: 0 0 0 4px var(--status-soft), 0 0 0 5px var(--status-color);
+    font-size: 1.05rem;
+}
+
+.order-state-message {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .75rem 1rem;
+    font-weight: 600;
+    color: var(--status-text);
+    background: var(--status-soft);
+    border: 1px solid var(--status-color);
+    border-inline-start-width: 4px;
+}
+
+.order-state-message__text {
+    flex: 1 1 12rem;
+}
+
+/* the WhatsApp button inside the message: compact, at the end (wraps under the text on narrow screens) */
+.student-theme .order-state-message__action,
+.student-theme .order-pay-box__send {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding-block: .25rem;
+}
+
+.order-state-message {
+    flex-wrap: wrap;
+}
+
+.order-state-message .order-state-message__action .ti,
+.order-pay-box__send .ti {
+    font-size: 1rem;
+    color: inherit;
+}
+
+.order-state-message .ti {
+    flex: 0 0 auto;
+    font-size: 1.4rem;
+    color: var(--status-color);
+}
+
+/* My orders cards */
+.order-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* 2 rows: code | status badge, date | Contact us; the date row is always as tall as a badge (1.8rem), so every header has
+   the same height with or without the button */
+.order-card__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .3rem .5rem;
+    padding: .85rem 1rem;
+    border-bottom: 1px solid var(--st-border-soft);
+}
+
+.order-card__code {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--lo7a-dark);
+    text-decoration: none;
+}
+
+.order-card__date {
+    display: flex;
+    align-items: center;
+    min-height: 1.8rem;   /* a badge's height: the row doesn't grow when "Contact us" is there */
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-card__body {
+    flex: 1 1 auto;
+    padding: .85rem 1rem;
+}
+
+.order-card__facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem 1rem;
+    margin: 0 0 .75rem;
+}
+
+.order-card__facts dt {
+    font-size: .75rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.order-card__facts dd {
+    margin: 0;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+/* a fact on its own full row (the destination: long text wraps) */
+.order-card__wide {
+    grid-column: 1 / -1;
+}
+
+.order-card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--st-border-soft);
+}
+
+.order-card__total {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.order-card__total span {
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-card__total strong {
+    font-size: 1.05rem;
+}
+
+.order-empty__icon {
+    display: block;
+    font-size: 3rem;
+    color: var(--lo7a-accent);
+    margin-bottom: .5rem;
+}
+
+/* order page: light summary card (date and time the most prominent, then delivery, total, payment); 2 x 2 on phones */
+.order-overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 4px solid var(--lo7a-accent);
+}
+
+.order-overview__item {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+    padding: .9rem 1.1rem;
+}
+
+.order-overview__label {
+    font-size: 13px;
+    color: var(--bs-secondary-color);
+}
+
+.order-overview__value {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--lo7a-dark);
+    overflow-wrap: anywhere;
+}
+
+.order-overview__item--main .order-overview__value {
+    font-size: 18px;
+}
+
+/* phones: thin lines between the 4 cells */
+.order-overview__item:nth-child(odd) {
+    border-inline-end: 1px solid var(--st-border-soft);
+}
+
+.order-overview__item:nth-child(-n+2) {
+    border-bottom: 1px solid var(--st-border-soft);
+}
+
+@media (min-width: 768px) {
+    .order-overview {
+        grid-template-columns: 1.4fr 1.4fr 1fr 1fr;
+    }
+
+    .order-overview__item:nth-child(-n+2) {
+        border-bottom: 0;
+    }
+
+    .order-overview__item:not(:last-child) {
+        border-inline-end: 1px solid var(--st-border-soft);
+    }
+
+    .order-overview__item--main .order-overview__value {
+        font-size: 20px;
+    }
+}
+
+.order-placed {
+    margin-bottom: 1rem;
+    font-size: .85rem;
+    color: var(--bs-secondary-color);
+}
+
+/* payment status badge: soft like .order-status (tinted background, dark text, thin border) */
+.order-pay-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .6rem;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    border: 1px solid;
+}
+
+.order-pay-status .ti {
+    font-size: 1rem;
+}
+
+.order-pay-status--unpaid {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
+}
+
+.order-pay-status--pay_on_delivery {
+    background: #f3f4f6;
+    color: #374151;
+    border-color: #9ca3af;
+}
+
+.order-pay-status--paid {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #22c55e;
+}
+
+/* unpaid InstaPay / wallet: the screenshot note with its WhatsApp button */
+.order-pay-box__note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .5rem;
+}
+
+.order-pay-box__note > span {
+    flex: 1 1 10rem;
+}
+
+/* My orders: the status badge and "Contact us" at the header's end */
+.order-card__state {
+    justify-self: end;
+}
+
+/* small outline green button, as tall as .order-status; the touch area is still 40px (::after) */
+.student-theme .order-card__contact {
+    position: relative;
+    min-height: 0;
+    padding: .25rem .6rem;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    gap: .3rem;
+    justify-self: end;
+    white-space: nowrap;
+    --bs-btn-color: #168a42;
+    --bs-btn-border-color: #168a42;
+    --bs-btn-bg: var(--lo7a-white);
+    --bs-btn-hover-color: var(--lo7a-white);
+    --bs-btn-hover-bg: #168a42;
+    --bs-btn-hover-border-color: #168a42;
+    --bs-btn-active-color: var(--lo7a-white);
+    --bs-btn-active-bg: #117035;
+    --bs-btn-active-border-color: #117035;
+}
+
+.order-card__contact .ti {
+    font-size: 1rem;
+}
+
+.order-card__contact::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+}
+
+/* order page: file lines */
+.order-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .85rem 1.25rem;
+    border-bottom: 1px solid var(--st-border-soft);
+}
+
+.order-line:last-child {
+    border-bottom: 0;
+}
+
+.order-line__main {
+    min-width: 0;
+}
+
+.order-line__name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.order-line__name .ti {
+    color: var(--lo7a-accent);
+}
+
+.order-line__specs,
+.order-line__meta,
+.order-line__extra {
+    font-size: .875rem;
+    color: var(--bs-secondary-color);
+}
+
+.order-line__specs {
+    color: var(--lo7a-dark);
+}
+
+/* icon-only download button right after the file name: small box, the touch area still 40px (::after) */
+.student-theme .order-line__download {
+    min-height: 0;
+}
+
+.order-line__download {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    margin-inline-start: .3rem;
+    vertical-align: middle;
+}
+
+.order-line__download::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
+.order-line__name .order-line__download .ti {
+    font-size: 1rem;
+    color: inherit;
+}
+
+.order-line__total {
+    flex: 0 0 auto;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-pay-box {
+    padding: .75rem;
+    border: 1px dashed var(--lo7a-accent);
+    background: rgba(var(--lo7a-accent-rgb), .04);
+    scroll-margin-top: 6rem;   /* below the sticky navbar */
+}
+
+/* "Pay now" lands here: a 2s accent outline flash */
+.order-pay-box.is-flash {
+    animation: order-pay-flash 2s ease-out;
+}
+
+@keyframes order-pay-flash {
+    0%, 60% {
+        outline: 3px solid var(--lo7a-accent);
+        outline-offset: 3px;
+    }
+    100% {
+        outline: 3px solid transparent;
+        outline-offset: 3px;
+    }
+}
+
+/* summary card: the payment badge with a small "Pay now" next to it */
+.order-overview__pay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+}
+
+/* solid green (the template's --bs-success is a pale teal in the student theme) */
+.student-theme .order-pay-now {
+    position: relative;
+    min-height: 0;
+    padding: .25rem .6rem;
+    font-size: .8rem;
+    line-height: 1.3;
+    --bs-btn-color: var(--lo7a-white);
+    --bs-btn-bg: #15803d;
+    --bs-btn-border-color: #15803d;
+    --bs-btn-hover-color: var(--lo7a-white);
+    --bs-btn-hover-bg: #166534;
+    --bs-btn-hover-border-color: #166534;
+    --bs-btn-active-color: var(--lo7a-white);
+    --bs-btn-active-bg: #14532d;
+    --bs-btn-active-border-color: #14532d;
+    --bs-btn-focus-shadow-rgb: 21, 128, 61;
+}
+
+/* the touch area stays 40px */
+.order-pay-now::after {
+    content: "";
+    position: absolute;
+    inset: -7px -3px;
+}
+
+@media (max-width: 575.98px) {
+    .st-page-actions > form {
+        flex: 1 1 100%;
+    }
+
+    .order-tracker__label {
+        font-size: .72rem;
+    }
+
+    .order-line {
+        padding: .75rem 1rem;
+    }
+
+    .order-card__facts {
+        grid-template-columns: 1fr;
     }
 }

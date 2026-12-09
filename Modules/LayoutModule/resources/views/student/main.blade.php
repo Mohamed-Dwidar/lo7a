@@ -1,6 +1,8 @@
 {{--
     Student area layout (/account/*): top navbar, no sidebar ("Student theme" in custom.css, not the admin template shell).
-    Pages fill: title, actions (buttons next to the title), content (put blocks in <div class="st-panel">); @push('styles') / @push('scripts').
+    Pages fill: title, title_extra (optional, inside the h1 after the title text, e.g. a status badge; not in <title>),
+    actions (buttons next to the title), content (put blocks in <div class="st-panel">); @push('styles') / @push('scripts').
+    Navbar active state: "My orders" on account.orders.index / show, "New order" on account.orders.create.
     "My orders" / "New order" link to account.orders.index / account.orders.create once those routes exist (shown disabled until then).
     The account menu's "Referrals" item shows when account.referrals.index exists (ReferralModule).
 --}}
@@ -23,7 +25,7 @@
     <nav class="navbar navbar-expand-lg st-nav">
         <div class="container">
             <a class="navbar-brand st-nav__brand" href="{{ route('account.dashboard') }}">
-                <span class="brand-logo" style="--logo-h: 46px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}"></span>
+                <span class="brand-logo" style="--logo-h: 64px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}"></span>
             </a>
             <button class="navbar-toggler st-nav__toggler" type="button" data-bs-toggle="collapse" data-bs-target="#st-nav-menu"
                 aria-controls="st-nav-menu" aria-expanded="false" aria-label="{{ __('messages.student_ui.menu') }}">
@@ -34,7 +36,7 @@
                 <ul class="navbar-nav me-auto st-nav__links">
                     <li class="nav-item">
                         @if ($ordersRoute)
-                            <a @class(['nav-link', 'active' => request()->routeIs('account.orders.*')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }}</a>
+                            <a @class(['nav-link', 'active' => request()->routeIs('account.orders.index', 'account.orders.show')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }}</a>
                         @else
                             <span class="nav-link disabled" aria-disabled="true"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }} <span class="st-soon">{{ __('messages.student_ui.soon') }}</span></span>
                         @endif
@@ -43,7 +45,8 @@
 
                 <div class="st-nav__end">
                     @if ($newOrderRoute)
-                        <a href="{{ $newOrderRoute }}" class="btn btn-primary"><i class="ti ti-plus"></i> {{ __('messages.student_ui.new_order') }}</a>
+                        <a href="{{ $newOrderRoute }}" @class(['btn btn-primary st-nav__new', 'active' => request()->routeIs('account.orders.create')])
+                            @if (request()->routeIs('account.orders.create')) aria-current="page" @endif><i class="ti ti-plus"></i> {{ __('messages.student_ui.new_order') }}</a>
                     @else
                         <span class="btn btn-primary disabled" aria-disabled="true" title="{{ __('messages.student_ui.soon') }}"><i class="ti ti-plus"></i> {{ __('messages.student_ui.new_order') }}</span>
                     @endif
@@ -80,7 +83,7 @@
     <main class="st-main">
         <div class="container">
             <div class="st-page-header">
-                <h1 class="st-page-title">@yield('title')</h1>
+                <h1 class="st-page-title">@yield('title')@hasSection('title_extra') @yield('title_extra')@endif</h1>
                 @hasSection('actions')
                     <div class="st-page-actions">@yield('actions')</div>
                 @endif

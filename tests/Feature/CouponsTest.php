@@ -25,6 +25,7 @@ class CouponsTest extends TestCase
         parent::setUp();
         $this->seedPermissions();
         $this->super = $this->makeAdmin('super-admin');
+        $this->makeOrderRows([1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 20, 21, 50]);   // the order ids the hooks are called with
     }
 
     private function service(): CouponService

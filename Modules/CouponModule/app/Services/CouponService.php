@@ -18,7 +18,7 @@ use Modules\StudentModule\app\Models\Student;
  * the student's uses < per_student_limit, first_order_only -> the student has no first order (students.first_order_id),
  * base >= min_order_amount.
  *
- * Hooks for the order phase (OrderModule calls them, nothing does yet):
+ * Order hooks (called by OrderModule: OrderPricingService / OrderService):
  *  - check(): on the order screen, the discount or the reason it is refused
  *  - redeem(): once the order is created: re-checks with the coupon row locked and stores the use
  *  - releaseForOrder(): the order is cancelled: its use is deleted, so it no longer counts

@@ -33,6 +33,20 @@ class AppServiceProvider extends ServiceProvider
             return $amount === null || $amount === '' ? '' : __('messages.ui.money', ['amount' => number_format((float) $amount, 2)]);
         });
 
+        // human dates on the screens, in the app locale (formats in messages.ui.formats): Str::date($at) => "Thu, 10 Dec 2026",
+        // Str::dateTime($at) => "Thu, 10 Dec 2026 · 1:30 PM", Str::shortDate($at) => "Thu, 10 Dec"; null => ""
+        $format = function ($date, string $key): string {
+            if ($date === null || $date === '') {
+                return '';
+            }
+
+            return \Illuminate\Support\Carbon::parse($date)->locale(app()->getLocale())->translatedFormat(__('messages.ui.formats.' . $key));
+        };
+        Str::macro('date', fn ($date): string => $format($date, 'date'));
+        Str::macro('shortDate', fn ($date): string => $format($date, 'short_date'));
+        Str::macro('dateTime', fn ($date): string => $date === null || $date === ''
+            ? '' : __('messages.ui.formats.date_time', ['date' => $format($date, 'date'), 'time' => $format($date, 'time')]));
+
         // super-admin passes every permission check; only admins can hold it
         Gate::before(function ($user, $ability) {
             return $user instanceof User && $user->hasUserableType(Admin::class) && $user->hasRole('super-admin') ? true : null;

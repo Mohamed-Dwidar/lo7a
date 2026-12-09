@@ -20,6 +20,12 @@ class ExtraRepository extends BaseRepository
         return Extra::query();
     }
 
+    // the active extras, in their sort order (the order screen)
+    public function active(): \Illuminate\Support\Collection
+    {
+        return Extra::active()->ordered()->get();
+    }
+
     public function findOrFail($id): Extra
     {
         return Extra::findOrFail($id);

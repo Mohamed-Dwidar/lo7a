@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/ordermodule",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\OrderModule\\": "app/",
+            "Modules\\OrderModule\\database\\factories\\": "database/factories/",
+            "Modules\\OrderModule\\database\\Seeders\\": "database/Seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\OrderModule\\Tests\\": "tests/"
+        }
+    }
+}

@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Africa/Cairo'),   // Egypt: delivery times, coupon days and lead hours are local times
 
     /*
     |--------------------------------------------------------------------------

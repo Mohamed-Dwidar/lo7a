@@ -29,6 +29,8 @@ class SettingService
      */
     const DEFINITIONS = [
         'zone_delivery_fee' => ['type' => 'number', 'group' => 'delivery', 'default' => 0, 'rules' => 'required|numeric|min:0|max:99999999.99', 'money' => true],
+        // the delivery time a student picks must be at least this many hours from now (OrderModule)
+        'min_lead_hours' => ['type' => 'number', 'group' => 'delivery', 'default' => 3, 'rules' => 'required|integer|min:0|max:720', 'unit' => 'hours'],
         'max_file_size_mb' => ['type' => 'number', 'group' => 'uploads', 'default' => 50, 'rules' => 'required|integer|min:1|max:2048', 'unit' => 'mb'],
         'whatsapp_number' => ['type' => 'string', 'group' => 'contact', 'default' => '', 'rules' => 'nullable|string|max:30'],
         'instapay_number' => ['type' => 'string', 'group' => 'payment', 'default' => '', 'rules' => 'nullable|string|max:100', 'col' => 'col-md-6'],

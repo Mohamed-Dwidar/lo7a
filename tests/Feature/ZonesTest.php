@@ -145,6 +145,6 @@ class ZonesTest extends TestCase
 
     private function settings(array $data = []): array
     {
-        return $data + ['zone_delivery_fee' => '0', 'max_file_size_mb' => '50', 'whatsapp_number' => '', 'instapay_number' => '', 'instapay_name' => '', 'wallet_number' => ''];
+        return $data + ['zone_delivery_fee' => '0', 'min_lead_hours' => '3', 'max_file_size_mb' => '50', 'whatsapp_number' => '', 'instapay_number' => '', 'instapay_name' => '', 'wallet_number' => ''];
     }
 }

@@ -1,6 +1,6 @@
 # 03 — Layouts and views
 
-> State of the code on 2026-12-10. All layouts and shared partials live in `Modules/LayoutModule/resources/views` (`layoutmodule::`).
+> State of the code on 2026-12-13. All layouts and shared partials live in `Modules/LayoutModule/resources/views` (`layoutmodule::`).
 > Design, language and responsive *rules* are in `01-overview.md`; this file covers how they are built.
 
 ---
@@ -19,6 +19,8 @@
   - `public/assets/css/custom.css` — **all** custom CSS
   - `public/assets/js/custom.js` — popup, ajax forms, confirms, toggles, dynamic forms
   - `public/assets/js/datatables.js` — lists plus the `window.dataTables` row API
+  - `public/assets/js/orders.js` — the New order screen only (see §4)
+  - `public/assets/vendor/pdfjs/` — pdf.js 4.10.38 legacy build (`pdf.min.js`, `pdf.worker.min.js` + LICENSE; renamed from `.mjs` so shared hosting serves them as JavaScript), loaded by `orders.js` with `import()` on the first upload
 - **RTL:** `custom_rtl.css` loads only for locales in `config('layoutmodule.rtl_locales')` (`['ar']`).
 
 ---
@@ -31,7 +33,7 @@
 | `admin.main` | `@extends('layoutmodule::main')` with the admin header, sidebar `admin.sidebar` and `admin.logout` |
 | `account.main` / `account.sidebar` | **Not used any more** (student pages moved to `student.main`); kept until their deletion is confirmed |
 | `auth.main` | Admin login page (template look): centred card with the logo. Sections: `title`, `subtitle`, `content`, `below` |
-| `student.main` | Student area (Student theme): sticky top navbar (logo → `account.dashboard`, "My orders", "New order", account dropdown: Profile / Referrals (when `account.referrals.index` exists) / Password / Logout; the address page is reached from the profile's address section), page title + `actions`, flash, `content`, footer. No sidebar, no card wrapper: pages put blocks in `.st-panel`. Below `lg` the menu collapses behind the toggler |
+| `student.main` | Student area (Student theme): sticky top navbar (logo 64px → `account.dashboard`, "My orders" (active on `account.orders.index` / `show`) / "New order" (`.st-nav__new`, active on `account.orders.create`), account dropdown: Profile / Referrals (when `account.referrals.index` exists) / Password / Logout; the address page is reached from the profile's address section), page title (+ optional `title_extra` inside the h1, e.g. the order status badge; not in `<title>`) + `actions`, flash, `content`, footer. No sidebar, no card wrapper: pages put blocks in `.st-panel`. Below `lg` the menu collapses behind the toggler |
 | `student.auth` | Student guest pages (login / register / forgot / reset): logo, `.st-panel` with `title`, `subtitle`, `success` flash, `content`, then `below`. `auth-size`: `sm` (default, 460px) / `lg` (720px, register) |
 | `student.partials.head` / `student.partials.scripts` | `<head>` (reuses `head-assets`) and JS of the student layouts: Popper, Bootstrap, jQuery, SweetAlert2, `custom.js` (not the template's `script.js` / `theme.js`) |
 | `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
@@ -41,7 +43,7 @@
 | `flash`, `footer` | Validation errors and `success` alert; footer line |
 | `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: messages.js}` |
 
-**Sections a page fills:** `title`, `actions` (buttons next to the title), `content`. Extra CSS / JS goes in `@push('styles')` / `@push('scripts')`.
+**Sections a page fills:** `title`, `actions` (buttons next to the title), `content` (`student.main` also `title_extra`). Extra CSS / JS goes in `@push('styles')` / `@push('scripts')`.
 
 ---
 
@@ -49,7 +51,7 @@
 
 | Partial | Params |
 |---|---|
-| `field` | `name`, `label`, `type` (text / email / password / tel / number / date / textarea / select / file), `value`, `required`, `options` (`[value => label]` or `[value => ['name', 'data' => [...]]]`), `placeholder` (empty first option of a select), `hint`, `attrs` (raw attributes, e.g. `'dir=ltr autofocus'`), `size` (`lg`), `wrapperClass` (default `col-12`), `money` (true = the `messages.ui.currency` addon), `addon` (a unit after the input, e.g. `messages.ui.units.percent` / `mb` / `mm`; or `[text => attributes]` for several addons, e.g. % / EGP each with a `data-show-if`), `wrapperAttrs` (attributes of the field box, e.g. `data-show-if="type=percent"`), `humanize` (select: true runs `Str::humanize` on the labels, only for raw keys; default off, labels are shown as written), `narrow` (select: a short list of choices, `.field-number` width). Every `number` / `money` / `addon` field is narrow: `.field-number` (max 220px), an input group when it has an addon |
+| `field` | `name`, `label`, `type` (text / email / password / tel / number / date / textarea / select / file), `value`, `required`, `options` (`[value => label]` or `[value => ['name', 'data' => [...]]]`), `placeholder` (empty first option of a select), `hint`, `attrs` (raw attributes, e.g. `'dir=ltr autofocus'`), `size` (`lg`), `wrapperClass` (default `col-12`), `money` (true = the `messages.ui.currency` addon), `addon` (a unit after the input, e.g. `messages.ui.units.percent` / `mb` / `mm`; or `[text => attributes]` for several addons, e.g. % / EGP each with a `data-show-if`), `wrapperAttrs` (attributes of the field box, e.g. `data-show-if="type=percent"`), `humanize` (select: true runs `Str::humanize` on the labels, only for raw keys; default off, labels are shown as written), `narrow` (select: a short list of choices, `.field-number` width), `rows` (textarea, default 4). Every `number` / `money` / `addon` field is narrow: `.field-number` (max 220px), an input group when it has an addon |
 | `checkbox` | `name`, `label`, `checked`, `hint`, `wrapperClass` (sends `0` when unticked) |
 | `checkbox-list` | `name`, `label`, `options`, `checked` (array), `wrapperClass`; has "select all" |
 | `form-actions` | `cancel` (URL used on a full page; inside the popup, Cancel closes it or goes back) |
@@ -60,10 +62,15 @@
 | `datatable-assets` | Include once on a list page (DataTables CSS / JS + `datatables.js`). `reorder` (true = also loads `Sortable.min.js`, for `data-reorder`) |
 | `datatable-clear` | No params. The Clear button of a filters form |
 | `filter-options` | `options` (`[id => ['name', 'active']]`), `prefix`; inactive options are greyed; names shown as written |
-| `choice-cards` | Radios shown as cards (pick one). `name`, `label`, `required`, `value`, `options` (`[value => ['title', 'subtitle', 'icon']]`), `columns` (each card, default `col-12 col-sm-6`), `wrapperClass`, `hint`, `empty`. Used for the college on register / profile |
+| `choice-cards` | Radios shown as cards (pick one). `name`, `label`, `required`, `value`, `options` (`[value => ['title', 'subtitle', 'icon', 'aside']]`; `aside` = short text at the card's end, e.g. a pickup point's delivery fee or "Free"), `columns` (each card, default `col-12 col-sm-6`), `wrapperClass`, `hint`, `empty`. Used for the college on register / profile |
 
 Module partials used by more than one page:
 - `settingmodule::admin.settings.partials.groups` — `groups` (`SettingService::groups($page)`), `values` (`[key => value]`): the sections + fields of a settings page (site and referral settings). Each field box is its definition's `'col'` (default `col-12`; pairs `col-md-6`, triples `col-md-4`). Its `options` selects are `narrow`.
+- `ordermodule::partials.status-badge` — `status` (an `OrderStatus` row, e.g. `$order->orderStatus`): the one order status badge for student pages and admin (soft background of the status color, solid border, darker text, icon + label). The color goes in `style="--status-color: …"` through `OrderStatus::cssColor()` (only a 6-digit hex, else grey).
+- `ordermodule::account.partials.{tracker (order, steps = `OrderStatusService::trackerSteps()`: done + current steps in the current status color, current = its icon + ring + bold label, future grey; a status without `student_step` shows its own colored message), destination (order: one line), order-card (order, whatsapp: no file names; Files | Date and time, destination on its own full row, header = 2-row grid (code | status badge; date | "Contact us"): a not collected order gets a small outline green WhatsApp button as tall as the badge on the date's row, which always keeps a badge's height so every header (and body) lines up; foot = total + "Track" `btn-primary` while the status isn't final / "View" `btn-outline-dark` once it is), payment-badge (order: soft like the status badge: Paid green (any method), unpaid cash "Pay on delivery" grey, unpaid InstaPay / wallet "Unpaid" amber `#fef3c7` / `#92400e`; every payment status display uses it)}`.
+- Order page (`account/show`): light summary card `.order-overview` (accent top border; Date and time (biggest) | Delivery | Total | Payment; 2 × 2 on phones), Delivery panel first row labelled "Pickup point" (the point's name) or "Address", totals with "Discount" + its source (`.order-totals__sub`: "Coupon CODE" / "Friend's code"), unpaid InstaPay / wallet box (`#payment`, `data-pay-box`, hidden once the order is not collected / cancelled; while the status isn't final the summary card shows a small "Pay now" `[data-pay-now]` next to the Unpaid badge: smooth scroll + `.order-pay-box.is-flash`, a 2s outline) with a compact WhatsApp "Send screenshot" button (text `orders.show.pay_whatsapp_text`: "Payment for order <code> — <total>"); the tracker partial takes `whatsapp` and puts a "Contact us" button in the not collected / cancelled message (`orders.whatsapp_status_text.*`).
+- File icons: `OrderFile::iconClass()` (and `fileIcon()` in `orders.js`): images `ti-photo`, everything else `ti-file-type-pdf`; used on the upload rows, spec cards and order lines.
+- Dates on student pages are always human: `Str::dateTime()` ("Thu, 10 Dec 2026 · 1:30 PM"), `Str::date()`, `Str::shortDate()` ("Thu, 10 Dec"); time options "1:30 PM" (value `HH:MM`). Counts use `trans_choice` (`pages_count`, `copies_count`, `boards_count`, `files_count`; `orders.line_boards` takes the already pluralised parts).
 - `referralmodule::partials.{referred-table, rewards-table, payouts-table}` — the tables of the student referrals page and the admin referrer page (`admin => true`: full referee name + order id, payout notes + paid by); `reward-status` / `referee-status` badges.
 
 **Form layouts** (rule: `01-overview` → Conventions → "Forms"; checked at 375 / 768 / 1024 on 2026-12-11):
@@ -85,6 +92,8 @@ Module partials used by more than one page:
 | Profile edit | Name · Email · Mobile · College cards |
 | Password | Current · New + Confirm |
 | Address | Label · Zone + Street · Building + Floor + Apartment · Landmark |
+| New order (student page) | 1 Upload (drop zone) · 2 per file: Paper type + Size + Color · Copies (narrow) · File extras; then order extras · 3 Delivery cards · pickup point cards or the address rows (as Address) · Date + Time · Recipient name + mobile · Notes · 4 Payment cards (3 columns) · summary: coupon + totals + Confirm |
+| Settings: Delivery group | Zone delivery fee · Minimum time before delivery (hours) |
 
 CSS classes for form elements and menus come from `config('layoutmodule.form.*')` / `config('layoutmodule.menu.*')`. Don't hard-code them.
 `partials/gallery` and `partials/images-input` are **not ported yet**; port them with the first upload screen.
@@ -119,6 +128,16 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 - `[data-copy="#input-id"]` — a button that copies the input's value (or element text) and shows a `copied` toast.
 - `[data-generate-code="#input-id"]` (+ `data-length`, default 8) — a button that fills the input with random characters without look-alikes (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, like the referral codes); the server still checks the code is free. Used by the coupon form with `data-length="5"`.
 - `input[data-no-spaces]` — the space key does nothing and spaces in pasted / dropped text are removed (caret kept); the server still validates. Used by the coupon code.
+
+**New order (`orders.js`, data in `<script type="application/json" id="order-config">`: urls, options (types, sizes, prices `"typeId-sizeId" => {bw, color}`, file / order extras), maxFileMb, maxFiles, earliest, locale, texts)**
+- `[data-dropzone]` (label for `#order-file-input`, multiple): drag & drop or click; each file: type / size checked, pages counted with pdf.js (images 1), sent alone by XHR with a progress bar (`[data-upload-list]`), then a card cloned from `<template id="order-file-template">` (`__KEY__` = the file's key in `files[...]`) into `[data-spec-list]`. A new card copies the last card's specs.
+- Card: `[data-spec=paper_type_id|paper_size_id|copies]`, color radios `[data-color-mode]` (B&W | Color segmented `.order-seg`; colors without a price for the type / size are hidden, a single one is chosen), `[data-spec-extra]` (bottom row, start), `[data-apply-all]` ("Copy these specs to all", shown with 2+ files), `[data-file-remove]` (DELETE the upload), `[data-file-boards]` ("6 pages × 1 copy = 6 boards · 375.00 EGP / board", the price / board from the quote while the specs match) / `[data-file-price]` (bottom row, end). Sizes without a price for the chosen type are disabled. `[data-specs-count]` = "· 2 files" in the section title.
+- `[data-destination-panel="pickup_point|address"]`: shown for the checked `destination_type` radio, its inputs disabled otherwise (custom.js `data-show-if` reads the first radio, not the checked one, so it isn't used here). Times before `earliest` are disabled on that date (a disabled choice moves to the first allowed time); the date field's hint shows the day ("Thu, 10 Dec", `Intl` in `locale`).
+- Coupon: `[data-coupon-input]` + `[data-coupon-apply]` fill the hidden `[data-coupon-value]` (`coupon_code`); the quote answer shows `[data-coupon-applied]` / `[data-coupon-error]` (a refused code is cleared).
+- Summary order: `[data-pick=destination|when|payment]` (filled from the form, "Not chosen yet" otherwise), totals (a discount = "Discount" with the source as a sub-line), coupon, Confirm. Every change → debounced `POST quote` → `[data-summary-rows]` (sidebar and phone bar: files, printing, extras, discount, one Delivery line ("Free" at 0) with `delivery_extras` sub-lines `.order-totals__sub` in its `dt`, total), `[data-summary-messages]`, `[data-total]`. `[data-bar-toggle]` opens the phone bar's details.
+- Confirm gate: `[data-submit]` stays disabled until uploads finished, every card complete, a destination (point / zone + street), date + time and recipient; `[data-missing]` (summary and phone bar) shows the first missing thing (`messages.orders.summary.missing.*`). Enter in a field does nothing while something is missing.
+- Side column `.order-side` (sticky below the navbar from `lg` when the window is ≥ 760px tall): the summary only (no recent orders panel since 2026-12-16).
+- Submit by fetch (uploads stay on errors): 422 errors go under `[data-field]` = the error key with dots or brackets (`address[zone_id]`), else its parent key (`files.3.extras.0` → `files.3.extras` → `files.3` …), else a summary in `[data-form-errors]`; success → `toastAfterRedirect()` + the order page.
 
 **Lists (`datatables.js`)**
 - `table[data-datatable]` — attributes: `data-url`, `data-filters="#form-id"`, `data-order='[[0,"asc"]]'`, `data-empty`.
@@ -156,6 +175,9 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 | Student guest page | `studentmodule::auth/{login,register}` (extends `layoutmodule::student.auth`) |
 | Student page with panels | `studentmodule::account/profile/show` (`.st-panel` + `.st-panel__header` / `__body`, `.st-details` label / value list, `.st-address` written address block) |
 | Student form page | `studentmodule::account/{profile/edit,password,address}` (normal POST form in a `.st-panel`, `form-actions` with `cancel`) |
+| Student list of cards + pagination | `ordermodule::account/index` (`order-card`, `links('pagination::bootstrap-5')`) |
+| Student detail page with actions (confirm form in `actions`, panels + side totals) | `ordermodule::account/show` |
+| Student multi-step form with ajax uploads and a live server summary | `ordermodule::account/create` + `orders.js` |
 
 Views that open in the popup extend `request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main'`.
 
@@ -182,4 +204,7 @@ All in `custom.css`, section "Student theme", scoped to `body.student-theme`:
 - Background: CSS-only grid of 20px squares with a stronger line every 100px.
 - `--bs-border-radius*: 0` plus explicit `border-radius: 0` on buttons, inputs, dropdowns, alerts, badges.
 - Inputs: soft dark border, dark border + accent offset shadow on focus. `.btn-primary` = accent, hover dark; `.btn-outline-dark` for secondary actions.
+- `.btn-outline-dark` keeps a white background but turns dark with white text on hover / active (fixed 2026-12-13).
+- `.btn-whatsapp`: deep WhatsApp green (`#168a42`, hover `#117035`, active `#0d5a2a`), white text; for WhatsApp links (the order page's "Message us on WhatsApp", 2026-12-14).
+- Section "Orders" (after the student theme): `.order-step__num`, `.order-drop` (`.is-over`), `.order-upload*` (`.is-failed`), `.order-file*` (`__foot` = `__extras` + `__calc`), `.order-seg` (B&W | Color), `.order-step__count`, `.order-extras`, `.order-side` (sticky), `.order-picks` (`dd.is-empty`), `.order-missing` (+ `.order-bar__missing`), `.order-coupon*` (`__input`: typed in capitals, placeholder as written), `.order-totals` (`__discount`, `__total`, `__sub`), `.order-bar*` (fixed bottom bar below `lg`; `body.has-order-bar` adds room under the page), `.order-status` / `.order-tracker` / `.order-state-message` (all from `--status-color`: `--status-soft` 12% background, `--status-text` darkened text), `.order-file__specs` / `__copies` (one row from `md`), `.order-card*` (`__wide`, `__total`, `__state`, `__contact`), `.order-overview*` (light summary card of the order page, `__item--main` = date and time), `.order-placed`, `.order-pay-status` (`--unpaid` / `--pay_on_delivery` / `--paid`), `.order-pay-box__note`, `.order-pay-box.is-flash`, `.order-overview__pay` / `.order-pay-now`, `.order-totals__discount` (green `#15803d`), `.st-nav__new.active`, `.choice-card__aside`, `.order-line__download` (icon-only 26px button after the file name, 40px touch area through `::after`), `.order-line*`, `.order-pay-box`.
 - Classes: `.st-nav*`, `.st-main`, `.st-page-header` / `.st-page-title` (accent bar) / `.st-page-actions`, `.st-panel` (+ `__header`, `__title`, `__body`), `.st-details`, `.st-code`, `.st-stat__*`, `.st-footer`, `.st-auth*`, `.st-soon`, `.choice-card*`.

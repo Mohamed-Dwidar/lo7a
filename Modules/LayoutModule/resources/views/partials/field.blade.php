@@ -5,7 +5,7 @@
         'type' => 'text|email|password|tel|number|date|textarea|select|file',  (default text)
         'value' => $model->name ?? null, 'required' => true,
         'options' => [value => label] or [value => ['name' => label, 'data' => ['amount' => 10]]] (select),
-        'placeholder' => '- Select -' (select: an empty first option), 'humanize' => true (select: Str::humanize the labels, only for raw keys; default off: labels come readable from lang / the DB), 'hint' => '...', 'attrs' => 'dir=ltr autofocus',
+        'placeholder' => '- Select -' (select: an empty first option), 'humanize' => true (select: Str::humanize the labels, only for raw keys; default off: labels come readable from lang / the DB), 'hint' => '...', 'attrs' => 'dir=ltr autofocus', 'rows' => 3 (textarea, default 4),
         'size' => 'lg' (login / register pages), 'wrapperClass' => 'col-md-6' (the field box, default col-12),
         'money' => true (a price / amount: the currency addon), 'addon' => '%' (any unit shown after the input: %, MB, mm ...)
             or ['%' => 'data-show-if="type=percent"', 'EGP' => 'data-show-if="type=fixed"'] (several addons, each with its attributes),
@@ -36,7 +36,7 @@
     </label>
 
     @if ($type == 'textarea')
-        <textarea name="{{ $name }}" id="{{ $id }}" rows="4" class="{{ $class }}" @required(!empty($required)) {!! $attrs ?? '' !!}>{{ $current }}</textarea>
+        <textarea name="{{ $name }}" id="{{ $id }}" rows="{{ $rows ?? 4 }}" class="{{ $class }}" @required(!empty($required)) {!! $attrs ?? '' !!}>{{ $current }}</textarea>
     @elseif ($type == 'select')
         <select name="{{ $name }}" id="{{ $id }}" class="{{ $class }}{{ !empty($narrow) ? ' field-number' : '' }}" @required(!empty($required)) {!! $attrs ?? '' !!}>
             @isset($placeholder)

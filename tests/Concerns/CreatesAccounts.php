@@ -50,6 +50,23 @@ trait CreatesAccounts
         return (Zone::where('name', $name)->first() ?? $this->makeZone(['name' => $name]))->id;
     }
 
+    /**
+     * Bare orders rows with these ids (for tests of the order hooks that pass order ids by hand: students.first_order_id,
+     * referral_rewards.order_id and coupon_usages.order_id point to orders). They belong to a placeholder student.
+     */
+    protected function makeOrderRows(array $ids): void
+    {
+        $studentId = $this->makeStudent(['name' => 'Order Placeholder'])->userable->id;
+        foreach ($ids as $id) {
+            \Illuminate\Support\Facades\DB::table('orders')->insert([
+                'id' => $id, 'code' => 'LO-' . (1000 + $id), 'student_id' => $studentId,
+                'order_status_id' => \Illuminate\Support\Facades\DB::table('order_statuses')->where('key', 'files_received')->value('id'),
+                'payment_method' => 'cash', 'destination_type' => 'pickup_point', 'recipient_name' => 'Placeholder',
+                'recipient_phone' => '01000000000', 'delivery_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
     protected function makeAdmin(string $role = 'super-admin', array $data = []): User
     {
         $admin = app(AdminService::class)->create($data + [

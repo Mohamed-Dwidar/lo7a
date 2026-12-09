@@ -39,6 +39,7 @@ When a task is finished, or when I say "update progress" or run /checkpoint:
 - Migrate: `php artisan migrate`
 - Tests: `php artisan test`
 - Clear caches: `php artisan optimize:clear`
+- Scheduler: `php artisan schedule:run` (production: cron every minute); upload cleanup alone: `php artisan orders:clean-uploads`
 
 ## Rules
 

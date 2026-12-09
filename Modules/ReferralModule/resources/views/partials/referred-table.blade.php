@@ -15,7 +15,7 @@
                 @foreach ($referred as $referee)
                     <tr>
                         <td>{{ $referee['first_name'] }}</td>
-                        <td>{{ $referee['registered_at']?->format('Y-m-d') }}</td>
+                        <td>{{ Str::date($referee['registered_at']) }}</td>
                         <td>@include('referralmodule::partials.referee-status', ['status' => $referee['status']])</td>
                     </tr>
                 @endforeach

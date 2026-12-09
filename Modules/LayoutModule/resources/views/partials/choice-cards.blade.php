@@ -2,7 +2,7 @@
     Radio buttons shown as cards (pick one): label + validation error like partials.field.
     @include('layoutmodule::partials.choice-cards', [
         'name' => 'pickup_point_id', 'label' => 'College', 'required' => true, 'value' => $student->pickup_point_id,
-        'options' => [value => ['title' => 'Alex Engineering', 'subtitle' => 'Shatby', 'icon' => 'ti-building']],
+        'options' => [value => ['title' => 'Alex Engineering', 'subtitle' => 'Shatby', 'icon' => 'ti-building', 'aside' => '25.00 EGP' (optional, shown at the card's end)]],
         'columns' => 'col-12 col-sm-6' (each card, default), 'wrapperClass' => 'col-12' (default), 'empty' => 'text when there are no options',
     ])
 --}}
@@ -29,6 +29,9 @@
                             <span class="choice-card__subtitle">{{ $option['subtitle'] }}</span>
                         @endif
                     </span>
+                    @if (isset($option['aside']) && $option['aside'] !== '')
+                        <span class="choice-card__aside">{{ $option['aside'] }}</span>
+                    @endif
                     <i class="ti ti-circle-check choice-card__check"></i>
                 </label>
             </div>

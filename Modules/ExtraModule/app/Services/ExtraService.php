@@ -49,6 +49,12 @@ class ExtraService
         return $this->extraRepository->listQuery();
     }
 
+    // the extras a student can choose on an order (both applies_to), in their sort order
+    public function activeExtras(): \Illuminate\Support\Collection
+    {
+        return $this->extraRepository->active();
+    }
+
     public function findOne($id): Extra
     {
         return $this->extraRepository->findOrFail($id);
