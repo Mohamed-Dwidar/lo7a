@@ -7,7 +7,7 @@
     "Order <code>"), Cancel right after the Payment box (only while files_received).
     Everything comes from the order's snapshots, never from live prices.
 --}}
-@section('title', __('messages.orders.show_title', ['code' => $order->code]))
+@section('title', __('orders.show_title', ['code' => $order->code]))
 
 @section('title_extra')
     @include('ordermodule::partials.status-badge', ['status' => $order->orderStatus])
@@ -15,8 +15,8 @@
 
 @section('actions')
     @if ($whatsapp)
-        <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.whatsapp_text', ['code' => $order->code])) }}" target="_blank" rel="noopener"
-            class="btn btn-whatsapp"><i class="ti ti-brand-whatsapp"></i> {{ __('messages.orders.whatsapp') }}</a>
+        <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('orders.whatsapp_text', ['code' => $order->code])) }}" target="_blank" rel="noopener"
+            class="btn btn-whatsapp"><i class="ti ti-brand-whatsapp"></i> {{ __('orders.whatsapp') }}</a>
     @endif
 @endsection
 
@@ -38,23 +38,23 @@
     {{-- summary card: date and time (most prominent), delivery, total, payment status; 4 columns, 2 x 2 on phones --}}
     <div class="st-panel order-overview mb-3">
         <div class="order-overview__item order-overview__item--main">
-            <span class="order-overview__label">{{ __('messages.orders.show.time') }}</span>
+            <span class="order-overview__label">{{ __('orders.show.time') }}</span>
             <span class="order-overview__value">{{ Str::dateTime($order->delivery_at) }}</span>
         </div>
         <div class="order-overview__item">
-            <span class="order-overview__label">{{ __('messages.orders.attributes.destination') }}</span>
+            <span class="order-overview__label">{{ __('orders.attributes.destination') }}</span>
             <span class="order-overview__value">@include('ordermodule::account.partials.destination', ['order' => $order])</span>
         </div>
         <div class="order-overview__item">
-            <span class="order-overview__label">{{ __('messages.orders.attributes.total') }}</span>
+            <span class="order-overview__label">{{ __('orders.attributes.total') }}</span>
             <span class="order-overview__value">{{ $money($order->total) }}</span>
         </div>
         <div class="order-overview__item">
-            <span class="order-overview__label">{{ __('messages.orders.show.payment') }}</span>
+            <span class="order-overview__label">{{ __('orders.show.payment') }}</span>
             <span class="order-overview__value order-overview__pay">
                 @include('ordermodule::account.partials.payment-badge', ['order' => $order])
                 @if ($showPayNow)
-                    <a href="#payment" class="btn order-pay-now" data-pay-now>{{ __('messages.orders.show.pay_now') }}</a>
+                    <a href="#payment" class="btn order-pay-now" data-pay-now>{{ __('orders.show.pay_now') }}</a>
                 @endif
             </span>
         </div>
@@ -62,10 +62,10 @@
 
     <div class="st-panel mb-3">
         <div class="st-panel__body">
-            <div class="order-placed">{{ __('messages.orders.show.placed_on', ['date' => Str::dateTime($order->created_at)]) }}</div>
+            <div class="order-placed">{{ __('orders.show.placed_on', ['date' => Str::dateTime($order->created_at)]) }}</div>
             @include('ordermodule::account.partials.tracker', ['order' => $order, 'steps' => $trackerSteps, 'whatsapp' => $whatsapp])
             @if ($order->needs_page_review && $order->status !== \Modules\OrderModule\app\Models\OrderStatus::CANCELLED)
-                <div class="alert alert-warning mt-3 mb-0"><i class="ti ti-info-circle"></i> {{ __('messages.orders.page_review') }}</div>
+                <div class="alert alert-warning mt-3 mb-0"><i class="ti ti-info-circle"></i> {{ __('orders.page_review') }}</div>
             @endif
         </div>
     </div>
@@ -74,8 +74,8 @@
         <div class="col-12 col-lg-8">
             <div class="st-panel mb-3">
                 <div class="st-panel__header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h2 class="st-panel__title"><i class="ti ti-files"></i> {{ __('messages.orders.show.files') }}</h2>
-                    <span class="text-muted small">{{ trans_choice('messages.orders.boards_count', $boards, ['count' => $boards]) }}</span>
+                    <h2 class="st-panel__title"><i class="ti ti-files"></i> {{ __('orders.show.files') }}</h2>
+                    <span class="text-muted small">{{ trans_choice('orders.boards_count', $boards, ['count' => $boards]) }}</span>
                 </div>
                 <div class="st-panel__body p-0">
                     <ul class="order-lines">
@@ -85,22 +85,22 @@
                                     <div class="order-line__name">
                                         <i class="ti {{ $file->iconClass() }}" aria-hidden="true"></i> {{ $file->original_name }}
                                         @if ($file->isPurged())
-                                            <span class="order-line__removed">{{ __('messages.orders.show.file_removed') }}</span>
+                                            <span class="order-line__removed">{{ __('orders.show.file_removed') }}</span>
                                         @else
                                             <a href="{{ route('account.orders.files.download', [$order->id, $file->id]) }}" class="btn btn-outline-dark order-line__download"
-                                                title="{{ __('messages.orders.show.download') }}" aria-label="{{ __('messages.orders.show.download') }}: {{ $file->original_name }}"><i class="ti ti-download"></i></a>
+                                                title="{{ __('orders.show.download') }}" aria-label="{{ __('orders.show.download') }}: {{ $file->original_name }}"><i class="ti ti-download"></i></a>
                                         @endif
                                     </div>
                                     <div class="order-line__specs">
-                                        {{ $file->paper_type_name }} · {{ $file->paper_size_name }} · {{ __('messages.orders.color_modes.' . $file->color_mode) }}
+                                        {{ $file->paper_type_name }} · {{ $file->paper_size_name }} · {{ __('orders.color_modes.' . $file->color_mode) }}
                                     </div>
                                     <div class="order-line__meta">
-                                        {{ __('messages.orders.line_boards', [
-                                            'pages' => trans_choice('messages.orders.pages_count', $file->pages, ['count' => $file->pages]),
-                                            'copies' => trans_choice('messages.orders.copies_count', $file->copies, ['count' => $file->copies]),
-                                            'boards' => trans_choice('messages.orders.boards_count', $file->boards(), ['count' => $file->boards()]),
+                                        {{ __('orders.line_boards', [
+                                            'pages' => trans_choice('orders.pages_count', $file->pages, ['count' => $file->pages]),
+                                            'copies' => trans_choice('orders.copies_count', $file->copies, ['count' => $file->copies]),
+                                            'boards' => trans_choice('orders.boards_count', $file->boards(), ['count' => $file->boards()]),
                                         ]) }}
-                                        · {{ __('messages.orders.specs.per_board', ['price' => $money($file->unit_price)]) }}
+                                        · {{ __('orders.specs.per_board', ['price' => $money($file->unit_price)]) }}
                                     </div>
                                     @foreach ($file->extras as $extra)
                                         <div class="order-line__extra">+ {{ $extra->name }} ({{ $extra->quantity }} × {{ $money($extra->price) }}) = {{ $money($extra->total) }}</div>
@@ -116,7 +116,7 @@
             @if ($order->orderExtras->isNotEmpty())
                 <div class="st-panel mb-3">
                     <div class="st-panel__header">
-                        <h2 class="st-panel__title"><i class="ti ti-stars"></i> {{ __('messages.orders.show.extras') }}</h2>
+                        <h2 class="st-panel__title"><i class="ti ti-stars"></i> {{ __('orders.show.extras') }}</h2>
                     </div>
                     <div class="st-panel__body p-0">
                         <ul class="order-lines">
@@ -133,11 +133,11 @@
 
             <div class="st-panel">
                 <div class="st-panel__header">
-                    <h2 class="st-panel__title"><i class="ti ti-truck-delivery"></i> {{ __('messages.orders.show.delivery') }}</h2>
+                    <h2 class="st-panel__title"><i class="ti ti-truck-delivery"></i> {{ __('orders.show.delivery') }}</h2>
                 </div>
                 <div class="st-panel__body">
                     <dl class="st-details">
-                        <dt>{{ $order->destination_type === 'pickup_point' ? __('messages.orders.show.pickup_point') : __('messages.orders.show.address') }}</dt>
+                        <dt>{{ $order->destination_type === 'pickup_point' ? __('orders.show.pickup_point') : __('orders.show.address') }}</dt>
                         <dd>
                             @if ($order->destination_type === 'pickup_point')
                                 {{ $order->pickup_point_name }}
@@ -145,12 +145,12 @@
                                 @include('layoutmodule::partials.address', ['address' => $order, 'zone' => $order->zone_name, 'label' => $order->label])
                             @endif
                         </dd>
-                        <dt>{{ __('messages.orders.show.time') }}</dt>
+                        <dt>{{ __('orders.show.time') }}</dt>
                         <dd class="fw-bold">{{ Str::dateTime($order->delivery_at) }}</dd>
-                        <dt>{{ __('messages.orders.show.recipient') }}</dt>
+                        <dt>{{ __('orders.show.recipient') }}</dt>
                         <dd>{{ $order->recipient_name }} · <span dir="ltr">{{ $order->recipient_phone }}</span></dd>
                         @if ($order->notes)
-                            <dt>{{ __('messages.orders.show.notes') }}</dt>
+                            <dt>{{ __('orders.show.notes') }}</dt>
                             <dd class="text-wrap">{{ $order->notes }}</dd>
                         @endif
                     </dl>
@@ -161,64 +161,64 @@
         <div class="col-12 col-lg-4">
             <div class="st-panel mb-3">
                 <div class="st-panel__header">
-                    <h2 class="st-panel__title"><i class="ti ti-receipt"></i> {{ __('messages.orders.show.totals') }}</h2>
+                    <h2 class="st-panel__title"><i class="ti ti-receipt"></i> {{ __('orders.show.totals') }}</h2>
                 </div>
                 <div class="st-panel__body">
                     <dl class="order-totals">
-                        <div><dt>{{ __('messages.orders.summary.printing') }}</dt><dd>{{ $money($order->print_subtotal) }}</dd></div>
+                        <div><dt>{{ __('orders.summary.printing') }}</dt><dd>{{ $money($order->print_subtotal) }}</dd></div>
                         @if ((float) $order->extras_subtotal > 0)
-                            <div><dt>{{ __('messages.orders.summary.extras') }}</dt><dd>{{ $money($order->extras_subtotal) }}</dd></div>
+                            <div><dt>{{ __('orders.summary.extras') }}</dt><dd>{{ $money($order->extras_subtotal) }}</dd></div>
                         @endif
                         @if ((float) $order->discount_amount > 0)
                             {{-- "Discount" with its source under it (Coupon CODE / Friend's code) --}}
                             <div class="order-totals__discount">
-                                <dt>{{ __('messages.orders.summary.discount') }}
-                                    <span class="order-totals__sub">{{ $order->discount_source === 'coupon' ? __('messages.orders.summary.discount_coupon', ['code' => $order->coupon_code]) : __('messages.orders.summary.discount_referral') }}</span></dt>
+                                <dt>{{ __('orders.summary.discount') }}
+                                    <span class="order-totals__sub">{{ $order->discount_source === 'coupon' ? __('orders.summary.discount_coupon', ['code' => $order->coupon_code]) : __('orders.summary.discount_referral') }}</span></dt>
                                 <dd>− {{ $money($order->discount_amount) }}</dd>
                             </div>
                         @endif
                         {{-- one Delivery line (destination + extras delivery), "includes <extra> handling X" under it --}}
                         <div>
-                            <dt>{{ __('messages.orders.summary.delivery') }}
+                            <dt>{{ __('orders.summary.delivery') }}
                                 @foreach ($deliveryExtras as $name => $fee)
-                                    <span class="order-totals__sub">{{ __('messages.orders.summary.delivery_includes', ['name' => $name, 'amount' => $money($fee)]) }}</span>
+                                    <span class="order-totals__sub">{{ __('orders.summary.delivery_includes', ['name' => $name, 'amount' => $money($fee)]) }}</span>
                                 @endforeach
                             </dt>
-                            <dd>{{ (float) $order->delivery_total > 0 ? $money($order->delivery_total) : __('messages.orders.delivery.free') }}</dd>
+                            <dd>{{ (float) $order->delivery_total > 0 ? $money($order->delivery_total) : __('orders.delivery.free') }}</dd>
                         </div>
-                        <div class="order-totals__total"><dt>{{ __('messages.orders.summary.total') }}</dt><dd>{{ $money($order->total) }}</dd></div>
+                        <div class="order-totals__total"><dt>{{ __('orders.summary.total') }}</dt><dd>{{ $money($order->total) }}</dd></div>
                     </dl>
                 </div>
             </div>
 
             <div class="st-panel">
                 <div class="st-panel__header">
-                    <h2 class="st-panel__title"><i class="ti ti-cash"></i> {{ __('messages.orders.show.payment') }}</h2>
+                    <h2 class="st-panel__title"><i class="ti ti-cash"></i> {{ __('orders.show.payment') }}</h2>
                 </div>
                 <div class="st-panel__body">
                     <dl class="st-details">
-                        <dt>{{ __('messages.orders.show.method') }}</dt>
-                        <dd>{{ __('messages.orders.payment_methods.' . $order->payment_method) }}</dd>
-                        <dt>{{ __('messages.orders.show.status') }}</dt>
+                        <dt>{{ __('orders.show.method') }}</dt>
+                        <dd>{{ __('orders.payment_methods.' . $order->payment_method) }}</dd>
+                        <dt>{{ __('orders.show.status') }}</dt>
                         <dd>@include('ordermodule::account.partials.payment-badge', ['order' => $order])</dd>
                     </dl>
                     {{-- payment instructions ($showPayBox, see the top) --}}
                     @if ($showPayBox)
                         @php($number = $payNumber)
                         <div class="order-pay-box mt-3" id="payment" data-pay-box>
-                            <div class="small">{{ __('messages.orders.show.pay_to_' . $order->payment_method, ['amount' => $money($amountDue)]) }}</div>
+                            <div class="small">{{ __('orders.show.pay_to_' . $order->payment_method, ['amount' => $money($amountDue)]) }}</div>
                             <div class="input-group my-2">
                                 <input type="text" id="pay-number" class="form-control" dir="ltr" readonly value="{{ $number }}">
-                                <button type="button" class="btn btn-dark" data-copy="#pay-number"><i class="ti ti-copy"></i> {{ __('messages.account.copy') }}</button>
+                                <button type="button" class="btn btn-dark" data-copy="#pay-number"><i class="ti ti-copy"></i> {{ __('account.copy') }}</button>
                             </div>
                             @if ($order->payment_method === 'instapay' && $payment['instapay_name'])
                                 <div class="small fw-semibold">{{ $payment['instapay_name'] }}</div>
                             @endif
                             <div class="order-pay-box__note">
-                                <span class="small text-muted">{{ __('messages.orders.show.pay_note') }}</span>
+                                <span class="small text-muted">{{ __('orders.show.pay_note') }}</span>
                                 @if ($whatsapp)
-                                    <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => $money($amountDue)])) }}"
-                                        target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm order-pay-box__send"><i class="ti ti-brand-whatsapp"></i> {{ __('messages.orders.show.pay_whatsapp') }}</a>
+                                    <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => $money($amountDue)])) }}"
+                                        target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm order-pay-box__send"><i class="ti ti-brand-whatsapp"></i> {{ __('orders.show.pay_whatsapp') }}</a>
                                 @endif
                             </div>
                         </div>
@@ -229,9 +229,9 @@
             {{-- cancel right after the Payment box (only while files_received), the column's full width --}}
             @if ($order->canBeCancelledByStudent())
                 <form method="POST" action="{{ route('account.orders.cancel', $order->id) }}" class="mt-3"
-                    data-confirm="{{ __('messages.orders.cancel_confirm') }}" data-confirm-button="{{ __('messages.orders.cancel_button') }}" data-confirm-variant="danger">
+                    data-confirm="{{ __('orders.cancel_confirm') }}" data-confirm-button="{{ __('orders.cancel_button') }}" data-confirm-variant="danger">
                     @csrf
-                    <button type="submit" class="btn btn-outline-danger w-100"><i class="ti ti-x"></i> {{ __('messages.orders.cancel') }}</button>
+                    <button type="submit" class="btn btn-outline-danger w-100"><i class="ti ti-x"></i> {{ __('orders.cancel') }}</button>
                 </form>
             @endif
         </div>

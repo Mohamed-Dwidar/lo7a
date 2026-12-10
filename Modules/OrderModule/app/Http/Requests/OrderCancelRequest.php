@@ -19,6 +19,6 @@ class OrderCancelRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['reason' => __('messages.orders.admin.attributes.reason')];
+        return ['reason' => __('orders.admin.attributes.reason')];
     }
 }

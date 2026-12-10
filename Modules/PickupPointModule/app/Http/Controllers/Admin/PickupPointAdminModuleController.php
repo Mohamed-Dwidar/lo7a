@@ -95,7 +95,7 @@ class PickupPointAdminModuleController extends Controller
         $this->pickupPointService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.pickup_points.created'),
+            'message' => __('pickup_points.created'),
             'reload' => true,
             'redirect' => route('admin.pickup_points.index'),
         ]);
@@ -112,7 +112,7 @@ class PickupPointAdminModuleController extends Controller
         $this->pickupPointService->update($id, $request->validated());
 
         return response()->json([
-            'message' => __('messages.pickup_points.updated'),
+            'message' => __('pickup_points.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.pickup_points.index'),
         ]);
@@ -124,7 +124,7 @@ class PickupPointAdminModuleController extends Controller
         $point = $this->pickupPointService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($point->is_active ? 'messages.pickup_points.activated' : 'messages.pickup_points.deactivated'),
+            'message' => __($point->is_active ? 'pickup_points.activated' : 'pickup_points.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -134,7 +134,7 @@ class PickupPointAdminModuleController extends Controller
     {
         $this->pickupPointService->reorder($request->validated('ids'));
 
-        return response()->json(['message' => __('messages.pickup_points.reordered')]);
+        return response()->json(['message' => __('pickup_points.reordered')]);
     }
 
     public function destroy($id)
@@ -144,7 +144,7 @@ class PickupPointAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.pickup_points.deleted'),
+            'message' => __('pickup_points.deleted'),
             'row' => null,
             'redirect' => route('admin.pickup_points.index'),
         ]);

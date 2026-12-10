@@ -12,14 +12,14 @@
 @if ($current === null)
     <div class="order-state-message" style="--status-color: {{ $status->cssColor() }}" role="status">
         <i class="ti ti-{{ $status->icon ?: 'info-circle' }}" aria-hidden="true"></i>
-        <span class="order-state-message__text">{{ __('messages.orders.status_messages.' . $status->key) }}</span>
+        <span class="order-state-message__text">{{ __('orders.status_messages.' . $status->key) }}</span>
         @if (!empty($whatsapp))
-            <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.whatsapp_status_text.' . $status->key, ['code' => $order->code])) }}"
-                target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm order-state-message__action"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> {{ __('messages.orders.contact_us') }}</a>
+            <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('orders.whatsapp_status_text.' . $status->key, ['code' => $order->code])) }}"
+                target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm order-state-message__action"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> {{ __('orders.contact_us') }}</a>
         @endif
     </div>
 @else
-    <ol class="order-tracker" style="--status-color: {{ $status->cssColor() }}" aria-label="{{ __('messages.orders.attributes.status') }}">
+    <ol class="order-tracker" style="--status-color: {{ $status->cssColor() }}" aria-label="{{ __('orders.attributes.status') }}">
         @foreach ($steps as $step)
             @php
                 $done = $step->student_step < $current;

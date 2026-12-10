@@ -66,7 +66,7 @@ class PaperSizeAdminModuleController extends Controller
             ])->render())
             ->addColumn('actions', fn ($paperSize) => view('papermodule::admin.paper-sizes.partials.row-actions', compact('paperSize'))->render())
             ->addColumn('dimensions', fn ($paperSize) => e($paperSize->width_mm && $paperSize->height_mm
-                ? __('messages.paper_sizes.dimensions_value', ['width' => $paperSize->width_mm, 'height' => $paperSize->height_mm]) : ''))
+                ? __('paper_sizes.dimensions_value', ['width' => $paperSize->width_mm, 'height' => $paperSize->height_mm]) : ''))
             ->editColumn('name', fn ($paperSize) => e($paperSize->name))
             ->rawColumns(['active_html', 'actions'])
             ->only(['DT_RowId', 'name', 'dimensions', 'active_html', 'actions']);
@@ -88,7 +88,7 @@ class PaperSizeAdminModuleController extends Controller
         $this->paperSizeService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.paper_sizes.created'),
+            'message' => __('paper_sizes.created'),
             'reload' => true,
             'redirect' => route('admin.paper_sizes.index'),
         ]);
@@ -105,7 +105,7 @@ class PaperSizeAdminModuleController extends Controller
         $this->paperSizeService->update($id, $request->validated());
 
         return response()->json([
-            'message' => __('messages.paper_sizes.updated'),
+            'message' => __('paper_sizes.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.paper_sizes.index'),
         ]);
@@ -117,7 +117,7 @@ class PaperSizeAdminModuleController extends Controller
         $paperSize = $this->paperSizeService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($paperSize->is_active ? 'messages.paper_sizes.activated' : 'messages.paper_sizes.deactivated'),
+            'message' => __($paperSize->is_active ? 'paper_sizes.activated' : 'paper_sizes.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -127,7 +127,7 @@ class PaperSizeAdminModuleController extends Controller
     {
         $this->paperSizeService->reorder($request->validated('ids'));
 
-        return response()->json(['message' => __('messages.ui.reordered')]);
+        return response()->json(['message' => __('ui.reordered')]);
     }
 
     public function destroy($id)
@@ -137,7 +137,7 @@ class PaperSizeAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.paper_sizes.deleted'),
+            'message' => __('paper_sizes.deleted'),
             'row' => null,
             'redirect' => route('admin.paper_sizes.index'),
         ]);

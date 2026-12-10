@@ -5,4 +5,4 @@
     'bg-light-primary' => $status === 'approved',
     'bg-light-success' => $status === 'paid',
     'bg-light-secondary' => $status === 'cancelled',
-])>{{ __('messages.referrals.reward_statuses.' . $status) }}</span>
+])>{{ __('referrals.reward_statuses.' . $status) }}</span>

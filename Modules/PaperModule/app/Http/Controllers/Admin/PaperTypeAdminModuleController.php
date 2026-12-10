@@ -86,7 +86,7 @@ class PaperTypeAdminModuleController extends Controller
         $this->paperTypeService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.paper_types.created'),
+            'message' => __('paper_types.created'),
             'reload' => true,
             'redirect' => route('admin.paper_types.index'),
         ]);
@@ -103,7 +103,7 @@ class PaperTypeAdminModuleController extends Controller
         $this->paperTypeService->update($id, $request->validated());
 
         return response()->json([
-            'message' => __('messages.paper_types.updated'),
+            'message' => __('paper_types.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.paper_types.index'),
         ]);
@@ -115,7 +115,7 @@ class PaperTypeAdminModuleController extends Controller
         $paperType = $this->paperTypeService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($paperType->is_active ? 'messages.paper_types.activated' : 'messages.paper_types.deactivated'),
+            'message' => __($paperType->is_active ? 'paper_types.activated' : 'paper_types.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -125,7 +125,7 @@ class PaperTypeAdminModuleController extends Controller
     {
         $this->paperTypeService->reorder($request->validated('ids'));
 
-        return response()->json(['message' => __('messages.ui.reordered')]);
+        return response()->json(['message' => __('ui.reordered')]);
     }
 
     public function destroy($id)
@@ -135,7 +135,7 @@ class PaperTypeAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.paper_types.deleted'),
+            'message' => __('paper_types.deleted'),
             'row' => null,
             'redirect' => route('admin.paper_types.index'),
         ]);

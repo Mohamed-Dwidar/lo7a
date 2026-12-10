@@ -48,7 +48,7 @@ class ReferrerAdminModuleController extends Controller
             ->orderColumn('paid_total', 'paid_total $1')
             ->orderColumn('balance', 'students.balance $1')
             ->editColumn('name', fn ($student) => '<a href="' . route('admin.referrals.show', $student->id) . '">' . e($student->name) . '</a>'
-                . ($student->trashed() ? ' <span class="badge bg-light-danger">' . e(__('messages.referrals.deleted')) . '</span>' : ''))
+                . ($student->trashed() ? ' <span class="badge bg-light-danger">' . e(__('referrals.deleted')) . '</span>' : ''))
             ->editColumn('phone', fn ($student) => e($student->phone ?: '—'))
             ->addColumn('approved_text', fn ($student) => e(Str::money($student->approved_total)))
             ->addColumn('paid_text', fn ($student) => e(Str::money($student->paid_total)))
@@ -83,11 +83,11 @@ class ReferrerAdminModuleController extends Controller
         $data = $request->validated();
         $payout = $this->referralService->payout($student, $data['method'], $data['reference'] ?? null, $data['notes'] ?? null, $request->user());
         if (! $payout) {
-            return response()->json(['message' => __('messages.referrals.nothing_to_pay')], 422);
+            return response()->json(['message' => __('referrals.nothing_to_pay')], 422);
         }
 
         return response()->json([
-            'message' => __('messages.referrals.paid_out', ['amount' => Str::money($payout->amount)]),
+            'message' => __('referrals.paid_out', ['amount' => Str::money($payout->amount)]),
             'reload' => true,   // from the referrers list: reload it; from the referrer page: go back to it
             'redirect' => route('admin.referrals.show', $student->id),
         ]);

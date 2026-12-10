@@ -29,8 +29,8 @@ class OrderStatusRequest extends FormRequest
     public function attributes(): array
     {
         return $this->deliveryAttributes() + [
-            'status' => __('messages.orders.attributes.status'),
-            'note' => __('messages.orders.admin.attributes.note'),
+            'status' => __('orders.attributes.status'),
+            'note' => __('orders.admin.attributes.note'),
         ];
     }
 }

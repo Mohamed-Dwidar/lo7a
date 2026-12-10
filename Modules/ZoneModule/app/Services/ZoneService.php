@@ -93,7 +93,7 @@ class ZoneService
     {
         $zone = $this->findOne($id);
         if ($this->zoneRepository->isUsedByAddresses($zone->id)) {
-            return __('messages.zones.in_use');
+            return __('zones.in_use');
         }
 
         $zone->delete();

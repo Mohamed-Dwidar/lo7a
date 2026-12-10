@@ -81,10 +81,10 @@ class AdminService
     {
         $admin = $this->findOne($id);
         if ($admin->user && $admin->user->is($actor)) {
-            return __('messages.admins.cannot_delete_self');
+            return __('admins.cannot_delete_self');
         }
         if ($this->isLastSuperAdmin($admin)) {
-            return __('messages.admins.last_super_admin');
+            return __('admins.last_super_admin');
         }
 
         $admin->delete();
@@ -95,15 +95,15 @@ class AdminService
     {
         $self = $admin->user->is($actor);
         if ($self && ($data['status'] ?? Userable::STATUS_ACTIVE) !== Userable::STATUS_ACTIVE) {
-            return __('messages.admins.cannot_deactivate_self');
+            return __('admins.cannot_deactivate_self');
         }
         $losesSuperAdmin = $admin->user->hasRole('super-admin')
             && ($data['role'] !== 'super-admin' || ($data['status'] ?? Userable::STATUS_ACTIVE) !== Userable::STATUS_ACTIVE);
         if ($losesSuperAdmin && $self) {
-            return __('messages.admins.cannot_change_own_role');
+            return __('admins.cannot_change_own_role');
         }
         if ($losesSuperAdmin && $this->isLastSuperAdmin($admin)) {
-            return __('messages.admins.last_super_admin');
+            return __('admins.last_super_admin');
         }
 
         return null;

@@ -49,7 +49,7 @@ class OrderRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['recipient_phone.regex' => __('messages.orders.errors.phone')];
+        return ['recipient_phone.regex' => __('orders.errors.phone')];
     }
 
     // validated() + delivery_at (the date and time as one Carbon, app timezone)

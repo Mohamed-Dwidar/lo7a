@@ -18,7 +18,7 @@ class ZoneRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.zones.attributes');
+        return __('zones.attributes');
     }
 
     public function authorize(): bool

@@ -91,22 +91,22 @@ class CouponsTest extends TestCase
         $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
         $student = $this->student();
 
-        $this->assertSame(__('messages.coupons.errors.not_found'), $this->error($student, 'NOPE', 100));
+        $this->assertSame(__('coupons.errors.not_found'), $this->error($student, 'NOPE', 100));
 
         $deleted = $this->coupon(['code' => 'GONE']);
         $this->service()->deleteOne($deleted->id);
-        $this->assertSame(__('messages.coupons.errors.not_found'), $this->error($student, 'GONE', 100));
+        $this->assertSame(__('coupons.errors.not_found'), $this->error($student, 'GONE', 100));
 
         $this->coupon(['code' => 'OFF', 'is_active' => false]);
-        $this->assertSame(__('messages.coupons.errors.inactive'), $this->error($student, 'OFF', 100));
+        $this->assertSame(__('coupons.errors.inactive'), $this->error($student, 'OFF', 100));
 
         $this->coupon(['code' => 'LATER', 'starts_at' => '2026-12-16']);
-        $this->assertSame(__('messages.coupons.errors.not_started', ['date' => '2026-12-16']), $this->error($student, 'LATER', 100));
+        $this->assertSame(__('coupons.errors.not_started', ['date' => '2026-12-16']), $this->error($student, 'LATER', 100));
         $this->coupon(['code' => 'TODAY', 'starts_at' => '2026-12-15']);
         $this->assertNull($this->error($student, 'TODAY', 100));
 
         $this->coupon(['code' => 'OLD', 'expires_at' => '2026-12-14']);
-        $this->assertSame(__('messages.coupons.errors.expired', ['date' => '2026-12-14']), $this->error($student, 'OLD', 100));
+        $this->assertSame(__('coupons.errors.expired', ['date' => '2026-12-14']), $this->error($student, 'OLD', 100));
         // valid until the end of its last day
         $this->coupon(['code' => 'LASTDAY', 'expires_at' => '2026-12-15']);
         $this->travelTo(now()->setTime(23, 59, 59));
@@ -114,19 +114,19 @@ class CouponsTest extends TestCase
 
         $usedUp = $this->coupon(['code' => 'ONCE', 'usage_limit' => 1, 'per_student_limit' => null]);
         $this->service()->redeem($this->student(), 'ONCE', 1, 100);
-        $this->assertSame(__('messages.coupons.errors.used_up'), $this->error($student, 'ONCE', 100));
+        $this->assertSame(__('coupons.errors.used_up'), $this->error($student, 'ONCE', 100));
         $this->assertSame('used_up', $this->service()->status($usedUp));
 
         $this->coupon(['code' => 'MINE']);
         $this->service()->redeem($student, 'MINE', 2, 100);
-        $this->assertSame(__('messages.coupons.errors.already_used'), $this->error($student, 'MINE', 100));
+        $this->assertSame(__('coupons.errors.already_used'), $this->error($student, 'MINE', 100));
 
         $this->coupon(['code' => 'FIRST', 'first_order_only' => true]);
         DB::table('students')->where('id', $student->id)->update(['first_order_id' => 50]);
-        $this->assertSame(__('messages.coupons.errors.first_order_only'), $this->error($student, 'FIRST', 100));
+        $this->assertSame(__('coupons.errors.first_order_only'), $this->error($student, 'FIRST', 100));
 
         $this->coupon(['code' => 'BIG', 'min_order_amount' => 250]);
-        $this->assertSame(__('messages.coupons.errors.min_order', ['amount' => '250.00 EGP']), $this->error($student, 'BIG', 249.99));
+        $this->assertSame(__('coupons.errors.min_order', ['amount' => '250.00 EGP']), $this->error($student, 'BIG', 249.99));
         $this->assertNull($this->error($student, 'BIG', 250));
     }
 
@@ -138,14 +138,14 @@ class CouponsTest extends TestCase
 
         $this->assertSame(10.0, $this->service()->redeem($a, 'TWICE', 1, 100));
         $this->assertSame(20.0, $this->service()->redeem($a, 'TWICE', 2, 200));
-        $this->assertSame(__('messages.coupons.errors.already_used'), $this->error($a, 'TWICE', 100));
+        $this->assertSame(__('coupons.errors.already_used'), $this->error($a, 'TWICE', 100));
         $this->assertNull($this->error($b, 'TWICE', 100));   // another student is not affected
 
         try {
             $this->service()->redeem($a, 'TWICE', 3, 100);
             $this->fail('A third use was stored.');
         } catch (ValidationException $e) {
-            $this->assertSame(__('messages.coupons.errors.already_used'), $e->errors()['coupon'][0]);
+            $this->assertSame(__('coupons.errors.already_used'), $e->errors()['coupon'][0]);
         }
 
         foreach ([10, 11, 12] as $orderId) {
@@ -173,7 +173,7 @@ class CouponsTest extends TestCase
             $this->service()->redeem($b, 'LAST', 2, 100);
             $this->fail('The coupon was used above its limit.');
         } catch (ValidationException $e) {
-            $this->assertSame(__('messages.coupons.errors.used_up'), $e->errors()['coupon'][0]);
+            $this->assertSame(__('coupons.errors.used_up'), $e->errors()['coupon'][0]);
         }
         $this->assertSame(1, CouponUsage::where('coupon_id', $coupon->id)->count());
         $this->assertSame([$a->id, 1, '100.00', '10.00'], CouponUsage::get(['student_id', 'order_id', 'base_amount', 'discount'])->map(fn ($u) => [$u->student_id, $u->order_id, $u->base_amount, $u->discount])->first());
@@ -194,7 +194,7 @@ class CouponsTest extends TestCase
         $student = $this->student();
         $coupon = $this->coupon(['code' => 'ONLY', 'usage_limit' => 1]);
         $this->service()->redeem($student, 'ONLY', 5, 100);
-        $this->assertSame(__('messages.coupons.errors.used_up'), $this->error($this->student(), 'ONLY', 100));
+        $this->assertSame(__('coupons.errors.used_up'), $this->error($this->student(), 'ONLY', 100));
 
         $this->assertTrue($this->service()->releaseForOrder(5));
         $this->assertFalse($this->service()->releaseForOrder(5));
@@ -277,7 +277,7 @@ class CouponsTest extends TestCase
 
         $this->get(route('admin.coupons.edit', $coupon->id))->assertOk()
             ->assertDontSee('name="code"', false)->assertDontSee('name="type"', false)->assertDontSee('name="value"', false)
-            ->assertSee('name="max_discount"', false)->assertSee('LOCKED')->assertSee(__('messages.coupons.locked_hint'));
+            ->assertSee('name="max_discount"', false)->assertSee('LOCKED')->assertSee(__('coupons.locked_hint'));
 
         $this->putJson(route('admin.coupons.update', $coupon->id), $this->formData([
             'code' => 'NEWCODE', 'type' => 'fixed', 'value' => 99, 'max_discount' => 40, 'usage_limit' => 500,
@@ -319,7 +319,7 @@ class CouponsTest extends TestCase
 
         $row = $this->getJson(route('admin.coupons.data', ['search' => ['value' => 'fine arts']]))->json('data.0');
         $this->assertSame(['10% (max 100.00 EGP)', '1 / 100', 'Any time'], [$row['discount_text'], $row['uses_text'], $row['dates_text']]);
-        $this->assertStringContainsString(__('messages.coupons.statuses.active'), $row['status_html']);
+        $this->assertStringContainsString(__('coupons.statuses.active'), $row['status_html']);
         $soon = $this->getJson(route('admin.coupons.data', ['type' => 'fixed']))->assertJsonCount(1, 'data')->json('data.0');
         $this->assertSame(['50.00 EGP', '0 / ∞', 'From 2026-12-20'], [$soon['discount_text'], $soon['uses_text'], $soon['dates_text']]);
 
@@ -328,9 +328,9 @@ class CouponsTest extends TestCase
             ->assertSee('30.00 EGP')->assertSee('300.00 EGP')->assertSee('#2')->assertSee($student->name)->assertSee('For Fine Arts');
 
         $this->patchJson(route('admin.coupons.active', $active->id), ['is_active' => 0])->assertOk()
-            ->assertJsonPath('message', __('messages.coupons.deactivated'));
+            ->assertJsonPath('message', __('coupons.deactivated'));
         $this->assertFalse($active->fresh()->is_active);
-        $this->assertSame(__('messages.coupons.errors.inactive'), $this->error($this->student(), 'ACTIVE', 100));
+        $this->assertSame(__('coupons.errors.inactive'), $this->error($this->student(), 'ACTIVE', 100));
     }
 
     public function test_access_needs_the_coupons_permission(): void

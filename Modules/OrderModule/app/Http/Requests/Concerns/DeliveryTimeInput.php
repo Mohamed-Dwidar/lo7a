@@ -19,8 +19,8 @@ trait DeliveryTimeInput
     protected function deliveryAttributes(): array
     {
         return [
-            'delivery_date' => __('messages.orders.attributes.delivery_date'),
-            'delivery_time' => __('messages.orders.attributes.delivery_time'),
+            'delivery_date' => __('orders.attributes.delivery_date'),
+            'delivery_time' => __('orders.attributes.delivery_time'),
         ];
     }
 }

@@ -27,8 +27,8 @@ class PaperPriceRequest extends FormRequest
         foreach ($matrix['types'] as $type) {
             foreach ($matrix['sizes'] as $size) {
                 foreach (['bw', 'color'] as $option) {
-                    $attributes["prices.{$type->id}.{$size->id}.{$option}"] = __('messages.paper_prices.cell', [
-                        'type' => $type->name, 'size' => $size->name, 'option' => __('messages.paper_prices.' . $option),
+                    $attributes["prices.{$type->id}.{$size->id}.{$option}"] = __('paper_prices.cell', [
+                        'type' => $type->name, 'size' => $size->name, 'option' => __('paper_prices.' . $option),
                     ]);
                 }
             }

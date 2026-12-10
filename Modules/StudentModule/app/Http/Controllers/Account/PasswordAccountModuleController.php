@@ -27,6 +27,6 @@ class PasswordAccountModuleController extends Controller
         $this->studentService->changePassword($request->user(), $request->validated('password'));
         $request->session()->regenerate();
 
-        return redirect()->route('account.password.edit')->with('success', __('messages.account.password_saved'));
+        return redirect()->route('account.password.edit')->with('success', __('account.password_saved'));
     }
 }

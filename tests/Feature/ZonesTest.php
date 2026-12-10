@@ -30,7 +30,7 @@ class ZonesTest extends TestCase
         app(SettingService::class)->set(['zone_delivery_fee' => '37.5']);
         $this->actingAs($this->super);
 
-        $this->get(route('admin.zones.index'))->assertOk()->assertSee(__('messages.zones.title'));
+        $this->get(route('admin.zones.index'))->assertOk()->assertSee(__('zones.title'));
         $this->get(route('admin.zones.create'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertDontSee('delivery_fee');
 
         // a delivery_fee in the request is ignored: a new zone gets the setting
@@ -41,7 +41,7 @@ class ZonesTest extends TestCase
 
         // never on the screens nor in the JSON
         foreach ([route('admin.zones.index'), route('admin.zones.edit', $zone->id), route('admin.zones.data')] as $url) {
-            $this->get($url)->assertOk()->assertDontSee('delivery_fee')->assertDontSee('37.5')->assertDontSee(__('messages.extras.attributes.delivery_fee'));
+            $this->get($url)->assertOk()->assertDontSee('delivery_fee')->assertDontSee('37.5')->assertDontSee(__('extras.attributes.delivery_fee'));
         }
 
         $this->putJson(route('admin.zones.update', $zone->id), ['name' => 'Smouha East', 'is_active' => 1, 'delivery_fee' => '1'])
@@ -50,7 +50,7 @@ class ZonesTest extends TestCase
 
         $this->postJson(route('admin.zones.store'), ['name' => 'Smouha East', 'is_active' => 1])->assertStatus(422)->assertJsonValidationErrors('name');
 
-        $this->patchJson(route('admin.zones.active', $zone->id), ['is_active' => 0])->assertOk()->assertJsonPath('message', __('messages.zones.deactivated'));
+        $this->patchJson(route('admin.zones.active', $zone->id), ['is_active' => 0])->assertOk()->assertJsonPath('message', __('zones.deactivated'));
         $this->getJson(route('admin.zones.data', ['status' => 'inactive']))->assertJsonPath('recordsFiltered', 1);
 
         $this->deleteJson(route('admin.zones.destroy', $zone->id))->assertOk()->assertJsonPath('row', null);
@@ -83,7 +83,7 @@ class ZonesTest extends TestCase
         app(StudentAddressService::class)->saveDefault($student, ['zone_id' => $zone->id, 'street' => 'Victor Emmanuel St.']);
 
         $this->actingAs($this->super)->deleteJson(route('admin.zones.destroy', $zone->id))
-            ->assertStatus(422)->assertJsonPath('message', __('messages.zones.in_use'));
+            ->assertStatus(422)->assertJsonPath('message', __('zones.in_use'));
         $this->assertNotNull(Zone::find($zone->id));
 
         // once only deleted students have it, the zone can go; their address still shows it
@@ -100,10 +100,10 @@ class ZonesTest extends TestCase
 
         $this->get(route('account.address.edit'))->assertOk()
             ->assertSee('<option value="' . $smouha->id . '"', false)->assertDontSee('Hidden zone')
-            ->assertSee(__('messages.account.zone_placeholder'));
+            ->assertSee(__('account.zone_placeholder'));
 
         $this->put(route('account.address.update'), ['zone_id' => $hidden->id, 'street' => 'X St.'])
-            ->assertSessionHasErrors(['zone_id' => __('messages.account.zone_invalid')]);
+            ->assertSessionHasErrors(['zone_id' => __('account.zone_invalid')]);
         $this->put(route('account.address.update'), ['zone_id' => 999, 'street' => 'X St.'])->assertSessionHasErrors('zone_id');
 
         $this->put(route('account.address.update'), ['zone_id' => $smouha->id, 'street' => 'Victor Emmanuel St.'])->assertRedirect(route('account.profile.show'));

@@ -63,7 +63,7 @@ class CouponAdminModuleController extends Controller
             ->setRowId(fn ($coupon) => 'row-' . $coupon->id)
             ->orderColumn('usages_count', 'usages_count $1')
             ->addColumn('code_html', fn ($coupon) => '<a href="' . route('admin.coupons.show', $coupon->id) . '" class="fw-semibold" dir="ltr">' . e($coupon->code) . '</a>'
-                . ($coupon->first_order_only ? ' <span class="badge bg-light-secondary">' . e(__('messages.coupons.first_order_badge')) . '</span>' : ''))
+                . ($coupon->first_order_only ? ' <span class="badge bg-light-secondary">' . e(__('coupons.first_order_badge')) . '</span>' : ''))
             ->addColumn('discount_text', fn ($coupon) => e($this->couponService->discountText($coupon)))
             ->addColumn('uses_text', fn ($coupon) => e($this->couponService->usesText($coupon)))
             ->addColumn('dates_text', fn ($coupon) => e($this->couponService->datesText($coupon)))
@@ -105,7 +105,7 @@ class CouponAdminModuleController extends Controller
         $this->couponService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.coupons.created'),
+            'message' => __('coupons.created'),
             'reload' => true,
             'redirect' => route('admin.coupons.index'),
         ]);
@@ -125,7 +125,7 @@ class CouponAdminModuleController extends Controller
         $this->couponService->update($id, $request->validated());
 
         return response()->json([
-            'message' => __('messages.coupons.updated'),
+            'message' => __('coupons.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.coupons.show', $id),   // from the coupon page (no list): it reloads
         ]);
@@ -137,7 +137,7 @@ class CouponAdminModuleController extends Controller
         $coupon = $this->couponService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($coupon->is_active ? 'messages.coupons.activated' : 'messages.coupons.deactivated'),
+            'message' => __($coupon->is_active ? 'coupons.activated' : 'coupons.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -147,7 +147,7 @@ class CouponAdminModuleController extends Controller
         $this->couponService->deleteOne($id);
 
         return response()->json([
-            'message' => __('messages.coupons.deleted'),
+            'message' => __('coupons.deleted'),
             'row' => null,
             'redirect' => route('admin.coupons.index'),
         ]);

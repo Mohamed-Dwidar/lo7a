@@ -91,7 +91,7 @@ class ZoneAdminModuleController extends Controller
         $this->zoneService->create($request->validated(), (float) $this->settingService->get('zone_delivery_fee'));
 
         return response()->json([
-            'message' => __('messages.zones.created'),
+            'message' => __('zones.created'),
             'reload' => true,
             'redirect' => route('admin.zones.index'),
         ]);
@@ -108,7 +108,7 @@ class ZoneAdminModuleController extends Controller
         $this->zoneService->update($id, $request->validated());
 
         return response()->json([
-            'message' => __('messages.zones.updated'),
+            'message' => __('zones.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.zones.index'),
         ]);
@@ -120,7 +120,7 @@ class ZoneAdminModuleController extends Controller
         $zone = $this->zoneService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($zone->is_active ? 'messages.zones.activated' : 'messages.zones.deactivated'),
+            'message' => __($zone->is_active ? 'zones.activated' : 'zones.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -130,7 +130,7 @@ class ZoneAdminModuleController extends Controller
     {
         $this->zoneService->reorder($request->validated('ids'));
 
-        return response()->json(['message' => __('messages.ui.reordered')]);
+        return response()->json(['message' => __('ui.reordered')]);
     }
 
     public function destroy($id)
@@ -140,7 +140,7 @@ class ZoneAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.zones.deleted'),
+            'message' => __('zones.deleted'),
             'row' => null,
             'redirect' => route('admin.zones.index'),
         ]);

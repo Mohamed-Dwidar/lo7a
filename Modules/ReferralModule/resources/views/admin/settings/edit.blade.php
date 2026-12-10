@@ -1,7 +1,7 @@
 @extends('layoutmodule::admin.main')
 
 {{-- Referral settings (SettingService page 'referrals'), same form as the site settings. --}}
-@section('title', __('messages.referrals.settings_title'))
+@section('title', __('referrals.settings_title'))
 
 @section('content')
     <form method="POST" action="{{ route('admin.referrals.settings.update') }}" data-ajax class="card-body">
@@ -12,7 +12,7 @@
         @include('settingmodule::admin.settings.partials.groups')
 
         <div class="form-actions d-flex flex-wrap gap-2 mt-2">
-            <button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i> {{ __('messages.ui.save') }}</button>
+            <button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i> {{ __('ui.save') }}</button>
         </div>
     </form>
 @endsection

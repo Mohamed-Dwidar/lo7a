@@ -39,7 +39,7 @@ class StudentAuthTest extends TestCase
         $user->userable->update(['status' => 'inactive']);
 
         $this->post(route('login.store'), ['phone' => '01111111111', 'password' => 'secret-123'])
-            ->assertSessionHasErrors(['phone' => __('messages.auth.inactive')]);
+            ->assertSessionHasErrors(['phone' => __('auth.inactive')]);
         $this->assertGuest();
     }
 

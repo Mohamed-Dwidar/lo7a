@@ -1,7 +1,7 @@
 /*
  * Server side DataTables for every list (yajra/laravel-datatables on the server).
  * Loaded by layoutmodule::partials.datatable-assets (after jQuery + DataTables 2 + its Bootstrap 5 styling).
- * Ported from the STRUCTURE reference (Pivot); texts from t() (custom.js, messages.js in lang/{locale}/messages.php), icons = the template's (feather / tabler).
+ * Ported from the STRUCTURE reference (Pivot); texts from t() (custom.js, lang/{locale}/js.php), icons = the template's (feather / tabler).
  *
  * <table class="data-table" data-datatable data-url="{{ route(...) }}" data-filters="#my-filters"
  *        data-order='[[1, "asc"]]' data-empty="No items found.">

@@ -20,7 +20,7 @@ class ReferralPayoutRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.referrals.payout_attributes');
+        return __('referrals.payout_attributes');
     }
 
     public function authorize(): bool

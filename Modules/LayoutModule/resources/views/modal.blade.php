@@ -10,7 +10,7 @@
         <div class="app-modal__actions d-flex flex-wrap align-items-center gap-2">
             @yield('actions')
         </div>
-        <button type="button" class="btn-close ms-0 app-modal__close" data-bs-dismiss="modal" aria-label="{{ __('messages.ui.close') }}"></button>
+        <button type="button" class="btn-close ms-0 app-modal__close" data-bs-dismiss="modal" aria-label="{{ __('ui.close') }}"></button>
     </div>
     <div class="modal-body">
         @yield('content')

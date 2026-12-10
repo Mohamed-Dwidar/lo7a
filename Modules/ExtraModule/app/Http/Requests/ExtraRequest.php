@@ -25,7 +25,7 @@ class ExtraRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.extras.attributes');
+        return __('extras.attributes');
     }
 
     public function authorize(): bool

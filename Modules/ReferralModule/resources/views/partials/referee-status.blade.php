@@ -4,4 +4,4 @@
     'bg-light-secondary' => $status === 'registered',
     'bg-light-primary' => $status === 'ordered',
     'bg-light-success' => $status === 'rewarded',
-])>{{ __('messages.referrals.referee_statuses.' . $status) }}</span>
+])>{{ __('referrals.referee_statuses.' . $status) }}</span>

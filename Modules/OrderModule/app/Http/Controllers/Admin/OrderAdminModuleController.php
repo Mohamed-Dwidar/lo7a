@@ -74,8 +74,8 @@ class OrderAdminModuleController extends Controller
             ->orderColumn('total', 'orders.total $1')
             ->addColumn('code_html', fn ($order) => view('ordermodule::admin.orders.partials.code', compact('order'))->render())
             ->addColumn('student_html', fn ($order) => e($order->student_name) . '<div class="small text-muted" dir="ltr">' . e($order->student_phone) . '</div>')
-            ->addColumn('boards_html', fn ($order) => e(trans_choice('messages.orders.files_count', $order->files_count, ['count' => $order->files_count]))
-                . '<div class="small text-muted">' . e(trans_choice('messages.orders.boards_count', (int) $order->boards_count, ['count' => (int) $order->boards_count])) . '</div>')
+            ->addColumn('boards_html', fn ($order) => e(trans_choice('orders.files_count', $order->files_count, ['count' => $order->files_count]))
+                . '<div class="small text-muted">' . e(trans_choice('orders.boards_count', (int) $order->boards_count, ['count' => (int) $order->boards_count])) . '</div>')
             ->addColumn('destination_html', fn ($order) => '<i class="ti ' . ($order->destination_type === Order::DESTINATION_PICKUP_POINT ? 'ti-building' : 'ti-map-pin') . '"></i> '
                 . e($order->destination_type === Order::DESTINATION_PICKUP_POINT ? $order->pickup_point_name : $order->zone_name))
             ->addColumn('delivery_html', fn ($order) => view('ordermodule::admin.orders.partials.delivery-time', compact('order'))->render())
@@ -132,7 +132,7 @@ class OrderAdminModuleController extends Controller
 
     private function fileRemoved(int $id)
     {
-        return redirect()->route('admin.orders.show', $id)->withErrors(['file' => __('messages.orders.show.file_removed')]);
+        return redirect()->route('admin.orders.show', $id)->withErrors(['file' => __('orders.show.file_removed')]);
     }
 
     // the "Printed" switch of a file: the progress and the "who / when" line change in place
@@ -142,7 +142,7 @@ class OrderAdminModuleController extends Controller
         [, $printed] = $this->orderService->printedCounts($id);
 
         return response()->json([
-            'message' => __($row->printed_at ? 'messages.orders.admin.printed_on' : 'messages.orders.admin.printed_off'),
+            'message' => __($row->printed_at ? 'orders.admin.printed_on' : 'orders.admin.printed_off'),
             'counts' => [
                 'printed' => $printed,
                 'printed-by-' . $row->id => $row->printed_at ? $request->user()->displayName() . ' · ' . Str::dateTime($row->printed_at) : '',
@@ -191,7 +191,7 @@ class OrderAdminModuleController extends Controller
     {
         $this->orderService->changeStatus($id, OrderStatus::CANCELLED, $request->user(), $request->validated('reason'));
 
-        return response()->json(['message' => __('messages.orders.cancelled'), 'redirect' => route('admin.orders.show', $id)]);
+        return response()->json(['message' => __('orders.cancelled'), 'redirect' => route('admin.orders.show', $id)]);
     }
 
     public function payment(OrderPaymentRequest $request, int $id)
@@ -244,6 +244,6 @@ class OrderAdminModuleController extends Controller
     // every action answers the same: a toast and the order page again
     private function saved(int $id, string $message)
     {
-        return response()->json(['message' => __('messages.orders.admin.' . $message), 'redirect' => route('admin.orders.show', $id)]);
+        return response()->json(['message' => __('orders.admin.' . $message), 'redirect' => route('admin.orders.show', $id)]);
     }
 }

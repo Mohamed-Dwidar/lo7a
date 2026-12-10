@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An order status (seeded rows, OrderStatusesSeeder). Code always uses the keys below, never ids; labels come from
- * messages.order_statuses.<key>. color = hex of the badge / tracker, icon = a tabler icon name (without "ti-"),
+ * order_statuses.<key>. color = hex of the badge / tracker, icon = a tabler icon name (without "ti-"),
  * student_step = its place in the student's tracker (1–4, null = shown as its own message), is_final = no change after it.
  * No soft deletes (fixed data that orders point to).
  */
@@ -37,7 +37,7 @@ class OrderStatus extends Model
 
     public function label(): string
     {
-        return __('messages.order_statuses.' . $this->key);
+        return __('order_statuses.' . $this->key);
     }
 
     // the color for a style attribute: only a 6-digit hex is used (anything else -> grey)

@@ -1,6 +1,6 @@
 @extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')
 
-@section('title', __('messages.coupons.edit', ['code' => $coupon->code]))
+@section('title', __('coupons.edit', ['code' => $coupon->code]))
 @section('modal-size', 'lg')
 
 @section('content')

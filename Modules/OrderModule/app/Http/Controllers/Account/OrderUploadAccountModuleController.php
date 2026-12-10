@@ -24,6 +24,6 @@ class OrderUploadAccountModuleController extends Controller
     {
         abort_unless($this->uploadService->destroy($request->user()->userable, $uuid), 404);
 
-        return response()->json(['message' => __('messages.orders.upload.removed')]);
+        return response()->json(['message' => __('orders.upload.removed')]);
     }
 }

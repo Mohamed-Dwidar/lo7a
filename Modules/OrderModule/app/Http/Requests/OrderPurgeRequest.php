@@ -19,6 +19,6 @@ class OrderPurgeRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['days' => __('messages.order_files.days')];
+        return ['days' => __('order_files.days')];
     }
 }

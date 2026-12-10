@@ -1,6 +1,6 @@
 @extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')
 
-@section('title', __('messages.paper_sizes.add'))
+@section('title', __('paper_sizes.add'))
 
 @section('content')
     <form method="POST" action="{{ route('admin.paper_sizes.store') }}" data-ajax @unless (request()->ajax()) class="card-body" @endunless>

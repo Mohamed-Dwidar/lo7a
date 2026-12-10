@@ -19,7 +19,7 @@ class RoleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.roles.attributes');
+        return __('roles.attributes');
     }
 
     public function authorize(): bool

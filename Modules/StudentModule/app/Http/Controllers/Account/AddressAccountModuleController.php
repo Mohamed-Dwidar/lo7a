@@ -35,6 +35,6 @@ class AddressAccountModuleController extends Controller
     {
         $this->addressService->saveDefault($request->user()->userable, $request->validated());
 
-        return redirect()->route('account.profile.show')->with('success', __('messages.account.address_saved'));
+        return redirect()->route('account.profile.show')->with('success', __('account.address_saved'));
     }
 }

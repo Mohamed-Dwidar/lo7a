@@ -11,7 +11,7 @@
                         @include('ordermodule::partials.status-badge', ['status' => $log->fromStatus])
                         <i class="ti ti-arrow-right" aria-hidden="true"></i>
                     @else
-                        <span class="fw-semibold">{{ __('messages.orders.admin.logs.placed') }}</span>
+                        <span class="fw-semibold">{{ __('orders.admin.logs.placed') }}</span>
                     @endif
                     @include('ordermodule::partials.status-badge', ['status' => $log->toStatus])
                 </div>

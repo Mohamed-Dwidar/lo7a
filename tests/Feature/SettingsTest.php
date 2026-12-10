@@ -50,10 +50,10 @@ class SettingsTest extends TestCase
     {
         $this->actingAs($this->super);
         $this->get(route('admin.settings.edit'))->assertOk()
-            ->assertSeeInOrder([__('messages.settings.groups.delivery'), __('messages.settings.groups.uploads'), __('messages.settings.groups.contact'), __('messages.settings.groups.payment')])
+            ->assertSeeInOrder([__('settings.groups.delivery'), __('settings.groups.uploads'), __('settings.groups.contact'), __('settings.groups.payment')])
             ->assertSee('name="zone_delivery_fee"', false)->assertSee('name="wallet_number"', false);
 
-        $this->putJson(route('admin.settings.update'), $this->settings())->assertOk()->assertJsonPath('message', __('messages.settings.saved'));
+        $this->putJson(route('admin.settings.update'), $this->settings())->assertOk()->assertJsonPath('message', __('settings.saved'));
 
         $service = app(SettingService::class);
         $this->assertSame(30, $service->get('zone_delivery_fee'));
@@ -91,9 +91,9 @@ class SettingsTest extends TestCase
         $this->seed(SettingModuleDatabaseSeeder::class);
         $this->actingAs($this->super);
 
-        $page = $this->get(route('admin.settings.edit'))->assertOk()->assertDontSee(__('messages.settings.groups.order_limits'));
+        $page = $this->get(route('admin.settings.edit'))->assertOk()->assertDontSee(__('settings.groups.order_limits'));
         foreach (self::HIDDEN as $key) {
-            $page->assertDontSee($key)->assertDontSee(__('messages.settings.keys.' . $key));
+            $page->assertDontSee($key)->assertDontSee(__('settings.keys.' . $key));
         }
 
         // sent anyway: ignored
@@ -112,6 +112,6 @@ class SettingsTest extends TestCase
         config(['settingmodule.features.order_limits' => true]);
         $this->assertSame(500.0, $service->minOrderAmount());
         $this->assertSame(300.0, $service->freeDeliveryThreshold());
-        $this->get(route('admin.settings.edit'))->assertSee(__('messages.settings.groups.order_limits'))->assertSee('name="min_order_amount"', false);
+        $this->get(route('admin.settings.edit'))->assertSee(__('settings.groups.order_limits'))->assertSee('name="min_order_amount"', false);
     }
 }

@@ -98,7 +98,7 @@ class StudentAccountTest extends TestCase
 
         // the mobile number is the student login: one student per number (my own is fine)
         $this->put(route('account.profile.update'), ['phone' => '0155 555 5555', 'email' => 'me@example.com'] + $data)
-            ->assertSessionHasErrors(['phone' => __('messages.account.phone_taken')]);
+            ->assertSessionHasErrors(['phone' => __('account.phone_taken')]);
         $this->put(route('account.profile.update'), $data + ['email' => 'me@example.com'])->assertSessionHasNoErrors();
 
         // an inactive college can not be chosen on the profile either
@@ -110,7 +110,7 @@ class StudentAccountTest extends TestCase
         $this->post('/account/logout');
         $this->post(route('register.store'), ['name' => 'Copy', 'email' => 'copy@example.com', 'phone' => '01555555555',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123', 'pickup_point_id' => $college->id])
-            ->assertSessionHasErrors(['phone' => __('messages.account.phone_taken')]);
+            ->assertSessionHasErrors(['phone' => __('account.phone_taken')]);
     }
 
     public function test_password_change(): void
@@ -199,15 +199,15 @@ class StudentAccountTest extends TestCase
     public function test_profile_shows_the_default_address(): void
     {
         $this->actingAs($user = $this->makeStudent());
-        $this->get(route('account.profile.show'))->assertOk()->assertSee(__('messages.account.default_address'))
-            ->assertSee(__('messages.account.no_address'))->assertSee(route('account.address.edit'));
+        $this->get(route('account.profile.show'))->assertOk()->assertSee(__('account.default_address'))
+            ->assertSee(__('account.no_address'))->assertSee(route('account.address.edit'));
 
         $student = $user->userable;
         $student->addresses()->create(['zone_id' => $this->zoneId('Old area'), 'street' => 'Old St.', 'is_default' => false]);
         $student->addresses()->create(['zone_id' => $this->zoneId('Smouha'), 'street' => 'Victor Emmanuel St.', 'floor' => '3', 'is_default' => true]);
 
         $this->get(route('account.profile.show'))->assertOk()->assertSee('Smouha')->assertSee('Victor Emmanuel St.')
-            ->assertSee(__('messages.account.edit_address'))->assertDontSee('Old area')->assertDontSee(__('messages.account.no_address'))
+            ->assertSee(__('account.edit_address'))->assertDontSee('Old area')->assertDontSee(__('account.no_address'))
             ->assertSee('Victor Emmanuel St., Floor 3')   // one written line, empty parts (building) left out
             ->assertDontSee('Building');
 

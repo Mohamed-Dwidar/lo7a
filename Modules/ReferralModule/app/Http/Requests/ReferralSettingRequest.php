@@ -23,7 +23,7 @@ class ReferralSettingRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.settings.keys');
+        return __('settings.keys');
     }
 
     public function authorize(): bool

@@ -28,7 +28,7 @@
                 @include('layoutmodule::partials.logo', ['height' => '64px'])
             </a>
             <button class="navbar-toggler st-nav__toggler" type="button" data-bs-toggle="collapse" data-bs-target="#st-nav-menu"
-                aria-controls="st-nav-menu" aria-expanded="false" aria-label="{{ __('messages.student_ui.menu') }}">
+                aria-controls="st-nav-menu" aria-expanded="false" aria-label="{{ __('student_ui.menu') }}">
                 <i class="ti ti-menu-2"></i>
             </button>
 
@@ -36,9 +36,9 @@
                 <div class="st-nav__end">
                     @if ($newOrderRoute)
                         <a href="{{ $newOrderRoute }}" @class(['btn btn-primary st-nav__new', 'active' => request()->routeIs('account.orders.create')])
-                            @if (request()->routeIs('account.orders.create')) aria-current="page" @endif><i class="ti ti-plus"></i> {{ __('messages.student_ui.new_order') }}</a>
+                            @if (request()->routeIs('account.orders.create')) aria-current="page" @endif><i class="ti ti-plus"></i> {{ __('student_ui.new_order') }}</a>
                     @else
-                        <span class="btn btn-primary disabled" aria-disabled="true" title="{{ __('messages.student_ui.soon') }}"><i class="ti ti-plus"></i> {{ __('messages.student_ui.new_order') }}</span>
+                        <span class="btn btn-primary disabled" aria-disabled="true" title="{{ __('student_ui.soon') }}"><i class="ti ti-plus"></i> {{ __('student_ui.new_order') }}</span>
                     @endif
 
                     <div class="dropdown st-account">
@@ -51,19 +51,19 @@
                                 <div class="small text-muted text-truncate" dir="ltr">{{ $authUser->email }}</div>
                             </li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.profile.*')]) href="{{ route('account.profile.show') }}"><i class="ti ti-id"></i> {{ __('messages.student_ui.profile') }}</a></li>
+                            <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.profile.*')]) href="{{ route('account.profile.show') }}"><i class="ti ti-id"></i> {{ __('student_ui.profile') }}</a></li>
                             @if ($ordersRoute)
-                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.orders.index', 'account.orders.show')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }}</a></li>
+                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.orders.index', 'account.orders.show')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('student_ui.my_orders') }}</a></li>
                             @endif
                             @if ($referralsRoute)
-                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.referrals.*')]) href="{{ $referralsRoute }}"><i class="ti ti-gift"></i> {{ __('messages.student_ui.referrals') }}</a></li>
+                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.referrals.*')]) href="{{ $referralsRoute }}"><i class="ti ti-gift"></i> {{ __('student_ui.referrals') }}</a></li>
                             @endif
-                            <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.password.*')]) href="{{ route('account.password.edit') }}"><i class="ti ti-lock"></i> {{ __('messages.student_ui.password') }}</a></li>
+                            <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.password.*')]) href="{{ route('account.password.edit') }}"><i class="ti ti-lock"></i> {{ __('student_ui.password') }}</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="POST" action="{{ route('account.logout') }}">
                                     @csrf
-                                    <button type="submit" class="dropdown-item text-danger"><i class="ti ti-logout"></i> {{ __('messages.ui.logout') }}</button>
+                                    <button type="submit" class="dropdown-item text-danger"><i class="ti ti-logout"></i> {{ __('ui.logout') }}</button>
                                 </form>
                             </li>
                         </ul>
@@ -90,7 +90,7 @@
 
     <footer class="st-footer">
         <div class="container">
-            <span class="text-primary fw-semibold">{{ config('app.name') }}</span> &copy; {{ date('Y') }}. {{ __('messages.ui.all_rights') }}
+            <span class="text-primary fw-semibold">{{ config('app.name') }}</span> &copy; {{ date('Y') }}. {{ __('ui.all_rights') }}
         </div>
     </footer>
 

@@ -1,6 +1,6 @@
 @extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')
 
-@section('title', __('messages.extras.edit', ['name' => $extra->name]))
+@section('title', __('extras.edit', ['name' => $extra->name]))
 
 @section('content')
     <form method="POST" action="{{ route('admin.extras.update', $extra->id) }}" data-ajax data-row="{{ $extra->id }}" @unless (request()->ajax()) class="card-body" @endunless>

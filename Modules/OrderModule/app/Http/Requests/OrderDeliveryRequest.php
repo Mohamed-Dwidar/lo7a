@@ -35,14 +35,14 @@ class OrderDeliveryRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['recipient_phone.regex' => __('messages.orders.errors.phone')];
+        return ['recipient_phone.regex' => __('orders.errors.phone')];
     }
 
     public function attributes(): array
     {
         return $this->deliveryAttributes() + [
-            'recipient_name' => __('messages.orders.attributes.recipient_name'),
-            'recipient_phone' => __('messages.orders.attributes.recipient_phone'),
+            'recipient_name' => __('orders.attributes.recipient_name'),
+            'recipient_phone' => __('orders.attributes.recipient_phone'),
         ];
     }
 }

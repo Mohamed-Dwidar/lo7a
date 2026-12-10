@@ -25,11 +25,11 @@ class OrderFileAdminModuleController extends Controller
     {
         $days = (int) $request->validated('days');
         $result = $this->purgeService->purge($days, $request->user());
-        $files = fn (int $count) => trans_choice('messages.orders.files_count', $count, ['count' => $count]);
+        $files = fn (int $count) => trans_choice('orders.files_count', $count, ['count' => $count]);
 
-        $message = __('messages.order_files.deleted', ['files' => $files($result['files']), 'size' => Str::fileSize($result['size'])]);
+        $message = __('order_files.deleted', ['files' => $files($result['files']), 'size' => Str::fileSize($result['size'])]);
         if ($result['failed'] > 0) {
-            $message .= ' ' . __('messages.order_files.failed', ['files' => $files($result['failed'])]);
+            $message .= ' ' . __('order_files.failed', ['files' => $files($result['failed'])]);
         }
 
         return response()->json(['message' => $message, 'redirect' => route('admin.order_files.index', ['days' => $days])]);

@@ -46,7 +46,7 @@ class AdminScreensTest extends TestCase
 
         app()->setLocale('ar');
         $this->get(route('login'))->assertSee('dir="rtl"', false)->assertSee('data-pc-direction="rtl"', false)
-            ->assertSee('custom_rtl.css')->assertSee(__('messages.auth.login_title'));
+            ->assertSee('custom_rtl.css')->assertSee(__('auth.login_title'));
     }
 
     public function test_admin_login_and_logout(): void

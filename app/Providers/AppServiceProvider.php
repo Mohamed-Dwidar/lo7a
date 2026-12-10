@@ -28,9 +28,9 @@ class AppServiceProvider extends ServiceProvider
             return ucwords(trim(preg_replace('/\s+/u', ' ', str_replace('_', ' ', (string) $text))));
         });
 
-        // prices on the screens: 1250.5 => "1,250.50 EGP" (messages.ui.money); null => ""
+        // prices on the screens: 1250.5 => "1,250.50 EGP" (ui.money); null => ""
         Str::macro('money', function ($amount): string {
-            return $amount === null || $amount === '' ? '' : __('messages.ui.money', ['amount' => number_format((float) $amount, 2)]);
+            return $amount === null || $amount === '' ? '' : __('ui.money', ['amount' => number_format((float) $amount, 2)]);
         });
 
         // sizes on the screens: 1572864 => "1.5 MB" (no intl extension needed, unlike Number::fileSize())
@@ -44,19 +44,19 @@ class AppServiceProvider extends ServiceProvider
             return number_format($size, $i === 0 || $size >= 100 ? 0 : 1) . ' ' . $units[$i];
         });
 
-        // human dates on the screens, in the app locale (formats in messages.ui.formats): Str::date($at) => "Thu, 10 Dec 2026",
+        // human dates on the screens, in the app locale (formats in ui.formats): Str::date($at) => "Thu, 10 Dec 2026",
         // Str::dateTime($at) => "Thu, 10 Dec 2026 · 1:30 PM", Str::shortDate($at) => "Thu, 10 Dec"; null => ""
         $format = function ($date, string $key): string {
             if ($date === null || $date === '') {
                 return '';
             }
 
-            return \Illuminate\Support\Carbon::parse($date)->locale(app()->getLocale())->translatedFormat(__('messages.ui.formats.' . $key));
+            return \Illuminate\Support\Carbon::parse($date)->locale(app()->getLocale())->translatedFormat(__('ui.formats.' . $key));
         };
         Str::macro('date', fn ($date): string => $format($date, 'date'));
         Str::macro('shortDate', fn ($date): string => $format($date, 'short_date'));
         Str::macro('dateTime', fn ($date): string => $date === null || $date === ''
-            ? '' : __('messages.ui.formats.date_time', ['date' => $format($date, 'date'), 'time' => $format($date, 'time')]));
+            ? '' : __('ui.formats.date_time', ['date' => $format($date, 'date'), 'time' => $format($date, 'time')]));
 
         // super-admin passes every permission check; only admins can hold it
         Gate::before(function ($user, $ability) {

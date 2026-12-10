@@ -8,10 +8,10 @@
 @php
     $addressLine = collect([
         $address->street,
-        filled($address->building) ? __('messages.account.address_line.building', ['value' => $address->building]) : null,
-        filled($address->floor) ? __('messages.account.address_line.floor', ['value' => $address->floor]) : null,
-        filled($address->apartment) ? __('messages.account.address_line.apartment', ['value' => $address->apartment]) : null,
-    ])->filter()->implode(__('messages.account.address_line.separator'));
+        filled($address->building) ? __('account.address_line.building', ['value' => $address->building]) : null,
+        filled($address->floor) ? __('account.address_line.floor', ['value' => $address->floor]) : null,
+        filled($address->apartment) ? __('account.address_line.apartment', ['value' => $address->apartment]) : null,
+    ])->filter()->implode(__('account.address_line.separator'));
 @endphp
 <address class="address-block {{ $class ?? '' }}">
     @if (filled($label ?? null))

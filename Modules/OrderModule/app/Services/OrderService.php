@@ -97,10 +97,10 @@ class OrderService
             return DB::transaction(function () use ($student, $by, $data, &$moved) {
                 $deliveryAt = $data['delivery_at'];
                 if ($deliveryAt->lt($this->earliestDelivery()->subMinute())) {
-                    throw ValidationException::withMessages(['delivery_date' => __('messages.orders.errors.lead_time', ['hours' => $this->leadHours()])]);
+                    throw ValidationException::withMessages(['delivery_date' => __('orders.errors.lead_time', ['hours' => $this->leadHours()])]);
                 }
                 if ($deliveryAt->gt($this->latestDelivery())) {
-                    throw ValidationException::withMessages(['delivery_date' => __('messages.orders.errors.too_far', ['days' => config('ordermodule.max_days_ahead', 60)])]);
+                    throw ValidationException::withMessages(['delivery_date' => __('orders.errors.too_far', ['days' => config('ordermodule.max_days_ahead', 60)])]);
                 }
 
                 $uploads = $this->uploadService->unusedFor($student, array_column($data['files'] ?? [], 'uuid'), lock: true);
@@ -181,7 +181,7 @@ class OrderService
             $order = $this->orderRepository->findForStudentLocked($student->id, $orderId);
             abort_if(! $order, 404);
             if (! $order->canBeCancelledByStudent()) {
-                return __('messages.orders.cancel_not_allowed');
+                return __('orders.cancel_not_allowed');
             }
 
             $from = $order->order_status_id;
@@ -189,7 +189,7 @@ class OrderService
             $order->cancelled_by = $by->id;
             $this->orderRepository->save($order);
             $this->orderRepository->createLog($order, ['from_status_id' => $from, 'to_status_id' => $order->order_status_id, 'user_id' => $by->id,
-                'note' => __('messages.orders.cancelled_by_student')]);
+                'note' => __('orders.cancelled_by_student')]);
 
             $this->couponService->releaseForOrder($order->id);
             $this->referralService->cancelForOrder($order->id);

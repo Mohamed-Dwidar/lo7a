@@ -134,13 +134,13 @@ class ReferralsTest extends TestCase
         $this->assertSame('100.00', $reward->amount);
 
         // the student page shows "12.5%" / "Fixed amount" / "40.00 EGP"
-        $this->actingAs($referrer->user)->get(route('account.referrals.index'))->assertOk()->assertSee(__('messages.referrals.rate_fixed'))
-            ->assertSee(__('messages.referrals.how.referrer', ['amount' => '12.5%']));
+        $this->actingAs($referrer->user)->get(route('account.referrals.index'))->assertOk()->assertSee(__('referrals.rate_fixed'))
+            ->assertSee(__('referrals.how.referrer', ['amount' => '12.5%']));
         $this->enable(['referrer_reward_type' => 'fixed', 'referrer_reward_value' => 40, 'referrer_min_order_amount' => 300,
             'referee_discount_type' => 'fixed', 'referee_discount_value' => 25]);
         $this->get(route('account.referrals.index'))
-            ->assertSee(e(__('messages.referrals.how.referrer_fixed_min', ['amount' => '40.00 EGP', 'min' => '300.00 EGP'])), false)
-            ->assertSee(e(__('messages.referrals.how.referee', ['amount' => '25.00 EGP'])), false);
+            ->assertSee(e(__('referrals.how.referrer_fixed_min', ['amount' => '40.00 EGP', 'min' => '300.00 EGP'])), false)
+            ->assertSee(e(__('referrals.how.referee', ['amount' => '25.00 EGP'])), false);
     }
 
     public function test_old_percent_settings_are_migrated(): void
@@ -296,7 +296,7 @@ class ReferralsTest extends TestCase
 
         $this->assertNull($this->service()->payout($referrer, 'cash', null, null, $this->super));
         $this->actingAs($this->super)->postJson(route('admin.referrals.payout.store', $referrer->id), ['method' => 'cash'])
-            ->assertStatus(422)->assertJsonPath('message', __('messages.referrals.nothing_to_pay'));
+            ->assertStatus(422)->assertJsonPath('message', __('referrals.nothing_to_pay'));
         $this->assertSame(0, ReferralPayout::count());
     }
 
@@ -307,7 +307,7 @@ class ReferralsTest extends TestCase
 
         $this->post(route('register.store'), ['name' => 'Copy', 'email' => 'copy@example.com', 'phone' => '0122 222 2222',
             'password' => 'secret-123', 'password_confirmation' => 'secret-123', 'pickup_point_id' => $college->id])
-            ->assertSessionHasErrors(['phone' => __('messages.account.phone_taken')]);
+            ->assertSessionHasErrors(['phone' => __('account.phone_taken')]);
         $this->assertSame(1, Student::where('phone', '01222222222')->count());
 
         // the DB refuses it too (unique index students.phone)
@@ -387,8 +387,8 @@ class ReferralsTest extends TestCase
             ->assertSee('https://wa.me/?text=', false)
             ->assertSee('Sara')->assertDontSee('Sara Adel')             // first name only
             ->assertSee('Mona')
-            ->assertSee(__('messages.referrals.referee_statuses.rewarded'))
-            ->assertSee(__('messages.referrals.referee_statuses.registered'))
+            ->assertSee(__('referrals.referee_statuses.rewarded'))
+            ->assertSee(__('referrals.referee_statuses.registered'))
             ->assertSee('50.00 EGP')                                     // his balance + the cap in the texts
             ->assertDontSee('Yasmin')->assertDontSee('90.00 EGP')->assertDontSee($otherReferrer->referral_code);
 

@@ -189,11 +189,11 @@ class OrdersAdminTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.orders.show', $order->id))->assertOk()
             ->assertSee($order->code)->assertSee('scan.pdf')->assertSee('2 pages × 2 copies = 4 boards')->assertSee('Foam board')->assertSee('Folder')
-            ->assertSee(__('messages.orders.admin.unverified'))->assertSee(__('messages.orders.admin.review_banner'))
+            ->assertSee(__('orders.admin.unverified'))->assertSee(__('orders.admin.review_banner'))
             ->assertSee('tel:' . $student->phone, false)->assertSee('https://wa.me/2' . $student->phone, false)->assertSee($this->user->email)
             ->assertSee(e(route('admin.orders.index', ['search' => $student->phone])), false)
             ->assertSee('Ring twice')->assertSee(Str::dateTime($order->delivery_at))->assertSee(Str::money($order->total))
-            ->assertSee('<span data-counter="printed">0</span> / 1', false)->assertSee(__('messages.orders.admin.logs.placed'));
+            ->assertSee('<span data-counter="printed">0</span> / 1', false)->assertSee(__('orders.admin.logs.placed'));
 
         foreach (['status.edit', 'cancel.edit', 'delivery.edit', 'notes.edit'] as $name) {
             $this->actingAs($this->admin)->get(route('admin.orders.' . $name, $order->id), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('data-ajax', false)->assertDontSee('<html', false);
@@ -232,7 +232,7 @@ class OrdersAdminTest extends TestCase
         $old = $order->delivery_at;
         $this->setStatus($order, OrderStatus::NOT_COLLECTED)->assertOk();
         $this->actingAs($this->admin)->get(route('admin.orders.status.edit', $order->id))->assertOk()->assertSee('name="delivery_date"', false)
-            ->assertSeeInOrder(['<option value="not_collected"', 'selected', '>' . __('messages.order_statuses.not_collected')], false);
+            ->assertSeeInOrder(['<option value="not_collected"', 'selected', '>' . __('order_statuses.not_collected')], false);
 
         $this->setStatus($order, OrderStatus::OUT_FOR_DELIVERY)->assertStatus(422)->assertJsonValidationErrors('delivery_date');
         $this->setStatus($order, OrderStatus::OUT_FOR_DELIVERY, ['delivery_date' => $old->format('Y-m-d')])->assertStatus(422)->assertJsonValidationErrors('delivery_time');
@@ -375,7 +375,7 @@ class OrdersAdminTest extends TestCase
 
         $notes = $order->statusLogs()->get()->filter->isNote()->values();
         $this->assertCount(2, $notes);
-        $this->assertSame([__('messages.orders.admin.logs.paid', ['amount' => Str::money($order->total)]), $this->admin->id], [$notes[0]->note, $notes[0]->user_id]);
+        $this->assertSame([__('orders.admin.logs.paid', ['amount' => Str::money($order->total)]), $this->admin->id], [$notes[0]->note, $notes[0]->user_id]);
         $this->assertSame('unpaid', $order->fresh()->paymentState());
         $this->assertSame(OrderStatus::FILES_RECEIVED, $order->fresh()->status);
     }
@@ -430,7 +430,7 @@ class OrdersAdminTest extends TestCase
         $this->assertStringContainsString(Str::money(197), $note);
 
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
-            ->assertSee(Str::money(197))->assertSee('6 pages')->assertDontSee(__('messages.orders.page_review'));
+            ->assertSee(Str::money(197))->assertSee('6 pages')->assertDontSee(__('orders.page_review'));
 
         // back under the cap
         $this->fixPages($order, 1)->assertOk();
@@ -608,12 +608,12 @@ class OrdersAdminTest extends TestCase
         $service = app(\Modules\OrderModule\app\Services\OrderFilePurgeService::class);
         $this->assertSame(['total' => $size($recent, ...$orders), 'files' => 3, 'size' => $size(...$closed), 'orders' => 3], $service->summary(30));
         $this->assertSame(0, $service->summary(90)['files']);
-        $this->actingAs($super)->get(route('admin.order_files.index', ['days' => 30]))->assertOk()->assertSee('3 files in 3 orders')->assertSee(__('messages.order_files.delete'));
+        $this->actingAs($super)->get(route('admin.order_files.index', ['days' => 30]))->assertOk()->assertSee('3 files in 3 orders')->assertSee(__('order_files.delete'));
         $this->actingAs($super)->get(route('admin.order_files.index', ['days' => 'x']))->assertOk();
 
         $this->actingAs($super)->deleteJson(route('admin.order_files.destroy'), ['days' => 0])->assertStatus(422);
         $this->actingAs($super)->deleteJson(route('admin.order_files.destroy'), ['days' => 30])->assertOk()
-            ->assertJson(['message' => __('messages.order_files.deleted', ['files' => '3 files', 'size' => Str::fileSize($size(...$closed))])]);
+            ->assertJson(['message' => __('order_files.deleted', ['files' => '3 files', 'size' => Str::fileSize($size(...$closed))])]);
 
         foreach ($closed as $order) {
             $order->refresh();
@@ -632,7 +632,7 @@ class OrdersAdminTest extends TestCase
         $this->assertSame(['total' => $size($recent, $orders[OrderStatus::PRINTING]), 'files' => 0, 'size' => 0, 'orders' => 0], $service->summary(30));
 
         // "File removed" everywhere instead of the file
-        $removed = __('messages.orders.show.file_removed');
+        $removed = __('orders.show.file_removed');
         $order = $closed[0];
         $file = $order->files->first();
         $page = route('admin.orders.show', $order->id);
@@ -647,7 +647,8 @@ class OrdersAdminTest extends TestCase
 
     public function test_english_and_arabic_have_the_same_order_keys(): void
     {
-        $keys = fn (string $locale) => array_keys(\Illuminate\Support\Arr::dot(\Illuminate\Support\Arr::only(require base_path("lang/{$locale}/messages.php"), ['orders', 'order_files', 'ui'])));
+        $keys = fn (string $locale) => collect(['orders', 'order_files', 'ui'])
+            ->flatMap(fn (string $file) => array_keys(\Illuminate\Support\Arr::dot([$file => require base_path("lang/{$locale}/{$file}.php")])))->all();
         $this->assertEqualsCanonicalizing($keys('en'), $keys('ar'));
     }
 
@@ -658,12 +659,12 @@ class OrdersAdminTest extends TestCase
 
         // no notes: no bar, an "Add note" button
         $page = $this->actingAs($this->admin)->get(route('admin.orders.show', $order->id))->assertOk();
-        $page->assertSeeInOrder($address, false)->assertSee(__('messages.orders.admin.add_note'))->assertDontSee('order-note-bar', false)
+        $page->assertSeeInOrder($address, false)->assertSee(__('orders.admin.add_note'))->assertDontSee('order-note-bar', false)
             ->assertSee(route('admin.orders.cancel.edit', $order->id), false);
 
         $this->putJson(route('admin.orders.notes.update', $order->id), ['admin_notes' => 'Call before delivery'])->assertOk();
         $this->get(route('admin.orders.show', $order->id))->assertSeeInOrder(['order-note-bar', 'Call before delivery', 'order-columns'], false)
-            ->assertDontSee(__('messages.orders.admin.add_note'));
+            ->assertDontSee(__('orders.admin.add_note'));
 
         // cancelled: no cancel button; the student page shows the same address and no notes
         $this->patchJson(route('admin.orders.cancel.update', $order->id), ['reason' => 'Asked by phone'])->assertOk();
@@ -687,22 +688,22 @@ class OrdersAdminTest extends TestCase
         $this->fixPages($order, 3)->assertOk();
         $due = $order->fresh();
         $this->assertSame([Order::PAYMENT_DUE, '30.00', '50.00', 20.0, false], [$due->paymentState(), $due->paid_amount, $due->total, $due->amountDue(), $due->isPaid()]);
-        $label = __('messages.orders.payment_amounts.due', ['paid' => "30.00\u{00A0}EGP", 'amount' => "20.00\u{00A0}EGP"]);
+        $label = __('orders.payment_amounts.due', ['paid' => "30.00\u{00A0}EGP", 'amount' => "20.00\u{00A0}EGP"]);
         $this->assertSame($label, $due->paymentLabel());
         $this->assertStringContainsString($label, $due->statusLogs->last()->note);
 
         // admin: the badge and "Mark as paid" again; student: the badge and how to pay the rest
         $this->actingAs($this->admin)->get(route('admin.orders.show', $order->id))->assertSee('order-pay-status--due', false)->assertSeeText($label)
-            ->assertSee(__('messages.orders.admin.mark_paid'))->assertDontSee(__('messages.orders.admin.mark_unpaid'));
+            ->assertSee(__('orders.admin.mark_paid'))->assertDontSee(__('orders.admin.mark_unpaid'));
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertSee('order-pay-status--due', false)->assertSeeText($label)
-            ->assertSee('data-pay-now', false)->assertSee(__('messages.orders.show.pay_to_instapay', ['amount' => Str::money(20)]));
+            ->assertSee('data-pay-now', false)->assertSee(__('orders.show.pay_to_instapay', ['amount' => Str::money(20)]));
         $this->assertSame([[$order->id], [], [], []], array_map(fn ($state) => $this->ids(['payment_status' => $state]), ['due', 'paid', 'unpaid', 'refund']));
 
         // paid again: the whole total, logged
         $this->pay($order);
         $settled = $order->fresh();
         $this->assertSame([Order::PAYMENT_PAID, '50.00', 0.0], [$settled->paymentState(), $settled->paid_amount, $settled->amountDue()]);
-        $this->assertStringContainsString(__('messages.orders.admin.logs.paid_amount', ['from' => Str::money(30), 'to' => Str::money(50)]), $settled->statusLogs->last()->note);
+        $this->assertStringContainsString(__('orders.admin.logs.paid_amount', ['from' => Str::money(30), 'to' => Str::money(50)]), $settled->statusLogs->last()->note);
         $logs = OrderStatusLog::count();
         $this->pay($order);   // nothing new to pay: no log
         $this->assertSame($logs, OrderStatusLog::count());
@@ -719,7 +720,7 @@ class OrdersAdminTest extends TestCase
 
         $refund = $order->fresh();
         $this->assertSame([Order::PAYMENT_REFUND, '50.00', '30.00', 0.0, true], [$refund->paymentState(), $refund->paid_amount, $refund->total, $refund->amountDue(), $refund->isPaid()]);
-        $label = __('messages.orders.payment_amounts.refund', ['paid' => "50.00\u{00A0}EGP", 'amount' => "20.00\u{00A0}EGP"]);
+        $label = __('orders.payment_amounts.refund', ['paid' => "50.00\u{00A0}EGP", 'amount' => "20.00\u{00A0}EGP"]);
         $this->assertStringContainsString($label, $refund->statusLogs->last()->note);
         foreach ([[$this->admin, 'admin.orders.show'], [$this->user, 'account.orders.show']] as [$user, $route]) {
             $this->actingAs($user)->get(route($route, $order->id))->assertSee('order-pay-status--refund', false)->assertSeeText($label);
@@ -729,7 +730,7 @@ class OrdersAdminTest extends TestCase
         // an unpaid order, or the same total: nothing about the payment in the log
         $other = $this->unverifiedOrder(2);
         $this->fixPages($other, 4)->assertOk();
-        $this->assertStringNotContainsString(__('messages.orders.admin.logs.payment', ['state' => '']), $other->fresh()->statusLogs->last()->note);
+        $this->assertStringNotContainsString(__('orders.admin.logs.payment', ['state' => '']), $other->fresh()->statusLogs->last()->note);
     }
 
     public function test_the_reward_is_approved_only_when_fully_paid(): void
@@ -769,8 +770,8 @@ class OrdersAdminTest extends TestCase
         $refund(0)->assertStatus(422);
 
         $this->fixPages($order, 1)->assertOk();   // 30
-        $this->get(route('admin.orders.show', $order->id))->assertSee($edit, false)->assertSee(__('messages.orders.admin.mark_refunded'));
-        $this->get($edit)->assertOk()->assertSee(__('messages.orders.admin.refund_confirm', ['amount' => Str::money(20)]));
+        $this->get(route('admin.orders.show', $order->id))->assertSee($edit, false)->assertSee(__('orders.admin.mark_refunded'));
+        $this->get($edit)->assertOk()->assertSee(__('orders.admin.refund_confirm', ['amount' => Str::money(20)]));
         $refund(5)->assertStatus(422)->assertJsonValidationErrors('note');   // the amount changed since the popup was opened
         $this->assertSame(Order::PAYMENT_REFUND, $order->fresh()->paymentState());
 
@@ -804,9 +805,9 @@ class OrdersAdminTest extends TestCase
         $cancelled = $order->fresh();
         $this->assertSame([Order::PAYMENT_REFUND, '50.00', 50.0, 0.0], [$cancelled->paymentState(), $cancelled->paid_amount, $cancelled->refundAmount(), $cancelled->amountDue()]);
         $this->assertSame(['unpaid' => [], 'paid' => [], 'due' => [], 'refund' => [$order->id]], $states());
-        $label = __('messages.orders.payment_amounts.refund', ['paid' => "50.00\u{00A0}EGP", 'amount' => "50.00\u{00A0}EGP"]);
+        $label = __('orders.payment_amounts.refund', ['paid' => "50.00\u{00A0}EGP", 'amount' => "50.00\u{00A0}EGP"]);
         $this->get(route('admin.orders.show', $order->id))->assertSeeText($label)->assertSee(route('admin.orders.refund.edit', $order->id), false);
-        $this->get(route('admin.orders.refund.edit', $order->id))->assertOk()->assertSee(__('messages.orders.admin.refund_confirm', ['amount' => Str::money(50)]));
+        $this->get(route('admin.orders.refund.edit', $order->id))->assertOk()->assertSee(__('orders.admin.refund_confirm', ['amount' => Str::money(50)]));
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertSeeText($label);
 
         // reopened before the refund: still paid; cancelled again: the refund is back

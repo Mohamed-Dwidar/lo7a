@@ -70,7 +70,7 @@ class PaperTypeService
     {
         $paperType = $this->findOne($id);
         if ($this->paperTypeRepository->isUsedInPrices($paperType->id)) {
-            return __('messages.paper_types.in_use');
+            return __('paper_types.in_use');
         }
 
         $paperType->delete();

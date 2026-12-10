@@ -11,13 +11,13 @@ class SetPasswordNotification extends ResetPassword
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('messages.students.set_password_mail.subject'))
-            ->greeting(__('messages.students.set_password_mail.greeting', ['name' => $notifiable->displayName()]))
-            ->line(__('messages.students.set_password_mail.intro', ['phone' => $notifiable->userable?->phone]))
-            ->action(__('messages.students.set_password_mail.action'), $this->resetUrl($notifiable))
-            ->line(__('messages.students.set_password_mail.expires', [
+            ->subject(__('students.set_password_mail.subject'))
+            ->greeting(__('students.set_password_mail.greeting', ['name' => $notifiable->displayName()]))
+            ->line(__('students.set_password_mail.intro', ['phone' => $notifiable->userable?->phone]))
+            ->action(__('students.set_password_mail.action'), $this->resetUrl($notifiable))
+            ->line(__('students.set_password_mail.expires', [
                 'minutes' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
-                'forgot' => __('messages.auth.forgot'),
+                'forgot' => __('auth.forgot'),
             ]));
     }
 }

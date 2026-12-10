@@ -66,7 +66,7 @@ class PaperPricingTest extends TestCase
     {
         $this->actingAs($this->super);
 
-        $this->get(route('admin.paper_types.index'))->assertOk()->assertSee(__('messages.paper_types.title'));
+        $this->get(route('admin.paper_types.index'))->assertOk()->assertSee(__('paper_types.title'));
         $this->postJson(route('admin.paper_types.store'), ['name' => 'Glossy', 'is_active' => 1])->assertOk()->assertJsonPath('reload', true);
         $type = PaperType::where('name', 'Glossy')->firstOrFail();
         $this->assertSame(10, $type->sort_order);
@@ -115,7 +115,7 @@ class PaperPricingTest extends TestCase
                 $a0->id => ['bw' => '30', 'color' => '45'],
             ],
             999 => [$a1->id => ['bw' => '1']],                  // unknown type: ignored
-        ]])->assertOk()->assertJsonPath('message', __('messages.paper_prices.saved'));
+        ]])->assertOk()->assertJsonPath('message', __('paper_prices.saved'));
 
         $this->assertSame(2, PaperPrice::count());
         $cell = PaperPrice::where('paper_type_id', $plain->id)->where('paper_size_id', $a1->id)->first();
@@ -134,7 +134,7 @@ class PaperPricingTest extends TestCase
         // validation: names the cell
         $this->putJson(route('admin.paper_prices.update'), ['prices' => [$plain->id => [$a1->id => ['bw' => '-1', 'color' => 'abc']]]])
             ->assertStatus(422)->assertJsonValidationErrors(["prices.{$plain->id}.{$a1->id}.bw", "prices.{$plain->id}.{$a1->id}.color"])
-            ->assertJsonFragment(['message' => __('validation.min.numeric', ['attribute' => 'Plain A1 (' . __('messages.paper_prices.bw') . ')', 'min' => 0]) . ' (and 1 more error)']);
+            ->assertJsonFragment(['message' => __('validation.min.numeric', ['attribute' => 'Plain A1 (' . __('paper_prices.bw') . ')', 'min' => 0]) . ' (and 1 more error)']);
     }
 
     public function test_a_type_or_size_used_in_prices_can_not_be_deleted(): void
@@ -144,8 +144,8 @@ class PaperPricingTest extends TestCase
         PaperPrice::create(['paper_type_id' => $type->id, 'paper_size_id' => $size->id, 'price_bw' => 10]);
 
         $this->actingAs($this->super);
-        $this->deleteJson(route('admin.paper_types.destroy', $type->id))->assertStatus(422)->assertJsonPath('message', __('messages.paper_types.in_use'));
-        $this->deleteJson(route('admin.paper_sizes.destroy', $size->id))->assertStatus(422)->assertJsonPath('message', __('messages.paper_sizes.in_use'));
+        $this->deleteJson(route('admin.paper_types.destroy', $type->id))->assertStatus(422)->assertJsonPath('message', __('paper_types.in_use'));
+        $this->deleteJson(route('admin.paper_sizes.destroy', $size->id))->assertStatus(422)->assertJsonPath('message', __('paper_sizes.in_use'));
         $this->assertNotNull(PaperType::find($type->id));
         $this->assertNotNull(PaperSize::find($size->id));
     }
@@ -164,7 +164,7 @@ class PaperPricingTest extends TestCase
 
         $with = $this->makeAdmin('Pricing');
         $this->actingAs($with)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee(__('messages.ui.menu.pricing_settings'))
+            ->assertSee(__('ui.menu.pricing_settings'))
             ->assertSee(route('admin.paper_types.index'))->assertSee(route('admin.paper_sizes.index'))
             ->assertSee(route('admin.paper_prices.edit'))->assertSee(route('admin.extras.index'))
             ->assertDontSee(route('admin.zones.index'))->assertDontSee(route('admin.settings.edit'))->assertDontSee(route('admin.pickup_points.index'));

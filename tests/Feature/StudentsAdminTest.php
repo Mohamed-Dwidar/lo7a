@@ -106,7 +106,7 @@ class StudentsAdminTest extends TestCase
         $friend = $this->student();
 
         $this->actingAs($this->admin)->postJson(route('admin.students.store'), $this->formData(['referral_code' => strtolower($friend->referral_code),
-            'balance' => 500, 'status' => 'inactive', 'password' => 'chosen-by-admin']))->assertOk()->assertJsonPath('message', __('messages.students.created'));
+            'balance' => 500, 'status' => 'inactive', 'password' => 'chosen-by-admin']))->assertOk()->assertJsonPath('message', __('students.created'));
 
         $student = Student::where('phone', '01098765432')->firstOrFail();
         $this->assertSame([$friend->id, 'active', '0.00', $this->college->id], [$student->referred_by, $student->status, $student->balance, $student->pickup_point_id]);
@@ -131,7 +131,7 @@ class StudentsAdminTest extends TestCase
     {
         config(['mail.default' => 'broken', 'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1]]);
 
-        $this->actingAs($this->admin)->postJson(route('admin.students.store'), $this->formData())->assertOk()->assertJsonPath('message', __('messages.students.created_no_email'));
+        $this->actingAs($this->admin)->postJson(route('admin.students.store'), $this->formData())->assertOk()->assertJsonPath('message', __('students.created_no_email'));
         $this->assertDatabaseHas('students', ['phone' => '01098765432']);
     }
 
@@ -171,15 +171,15 @@ class StudentsAdminTest extends TestCase
     {
         $delete = fn (User $user) => $this->actingAs($this->admin)->deleteJson(route('admin.students.destroy', $user->userable_id));
         $kept = function (User $user) use ($delete) {
-            $delete($user)->assertStatus(422)->assertJsonPath('message', __('messages.students.in_use'));
+            $delete($user)->assertStatus(422)->assertJsonPath('message', __('students.in_use'));
             $this->assertNotSoftDeleted('students', ['id' => $user->userable_id]);
             $this->get(route('admin.students.show', $user->userable_id))->assertOk()
-                ->assertSee(__('messages.students.in_use'))->assertDontSee(__('messages.students.confirm_delete_title'));
+                ->assertSee(__('students.in_use'))->assertDontSee(__('students.confirm_delete_title'));
         };
 
         $clean = $this->makeStudent();
         $this->actingAs($this->admin)->get(route('admin.students.show', $clean->userable_id))->assertOk()
-            ->assertSee(__('messages.students.confirm_delete_title'))->assertDontSee(__('messages.students.in_use'));
+            ->assertSee(__('students.confirm_delete_title'))->assertDontSee(__('students.in_use'));
         $delete($clean)->assertOk();
         $this->assertSoftDeleted('students', ['id' => $clean->userable_id]);
 

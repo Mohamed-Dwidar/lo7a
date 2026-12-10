@@ -1,14 +1,14 @@
 {{-- The students a referrer brought (ReferralService::referredStudents(): first name only). @include(..., ['referred' => $referred]) --}}
 @if ($referred->isEmpty())
-    <p class="text-muted mb-0">{{ __('messages.referrals.referred_empty') }}</p>
+    <p class="text-muted mb-0">{{ __('referrals.referred_empty') }}</p>
 @else
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>{{ __('messages.referrals.attributes.first_name') }}</th>
-                    <th>{{ __('messages.referrals.attributes.registered_at') }}</th>
-                    <th>{{ __('messages.referrals.attributes.status') }}</th>
+                    <th>{{ __('referrals.attributes.first_name') }}</th>
+                    <th>{{ __('referrals.attributes.registered_at') }}</th>
+                    <th>{{ __('referrals.attributes.status') }}</th>
                 </tr>
             </thead>
             <tbody>

@@ -74,8 +74,8 @@ class ExtraAdminModuleController extends Controller
             ])->render())
             ->addColumn('actions', fn ($extra) => view('extramodule::admin.extras.partials.row-actions', ['extra' => $extra, 'canEditAll' => $canEditAll])->render())
             ->editColumn('name', fn ($extra) => e($extra->name))
-            ->editColumn('applies_to', fn ($extra) => e(__('messages.extras.applies_to.' . $extra->applies_to)))
-            ->editColumn('price', fn ($extra) => e(__('messages.extras.price_per.' . $extra->applies_to, ['price' => Str::money($extra->price)])))   // "40.00 EGP per file"
+            ->editColumn('applies_to', fn ($extra) => e(__('extras.applies_to.' . $extra->applies_to)))
+            ->editColumn('price', fn ($extra) => e(__('extras.price_per.' . $extra->applies_to, ['price' => Str::money($extra->price)])))   // "40.00 EGP per file"
             ->editColumn('delivery_fee', fn ($extra) => e(Str::money($extra->delivery_fee)))
             ->rawColumns(['active_html', 'actions'])
             ->only(['DT_RowId', 'name', 'applies_to', 'price', 'delivery_fee', 'active_html', 'actions']);
@@ -97,7 +97,7 @@ class ExtraAdminModuleController extends Controller
         $this->extraService->create($request->validated(), $request->user());
 
         return response()->json([
-            'message' => __('messages.extras.created'),
+            'message' => __('extras.created'),
             'reload' => true,
             'redirect' => route('admin.extras.index'),
         ]);
@@ -116,7 +116,7 @@ class ExtraAdminModuleController extends Controller
         $this->extraService->update($id, $request->validated(), $request->user());
 
         return response()->json([
-            'message' => __('messages.extras.updated'),
+            'message' => __('extras.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.extras.index'),
         ]);
@@ -128,7 +128,7 @@ class ExtraAdminModuleController extends Controller
         $extra = $this->extraService->setActive($id, (bool) $request->validated('is_active'));
 
         return response()->json([
-            'message' => __($extra->is_active ? 'messages.extras.activated' : 'messages.extras.deactivated'),
+            'message' => __($extra->is_active ? 'extras.activated' : 'extras.deactivated'),
             'row' => $this->row($request, $id),
         ]);
     }
@@ -138,7 +138,7 @@ class ExtraAdminModuleController extends Controller
     {
         $this->extraService->reorder($request->validated('ids'));
 
-        return response()->json(['message' => __('messages.ui.reordered')]);
+        return response()->json(['message' => __('ui.reordered')]);
     }
 
     public function destroy(Request $request, $id)
@@ -146,7 +146,7 @@ class ExtraAdminModuleController extends Controller
         $this->extraService->deleteOne($id, $request->user());
 
         return response()->json([
-            'message' => __('messages.extras.deleted'),
+            'message' => __('extras.deleted'),
             'row' => null,
             'redirect' => route('admin.extras.index'),
         ]);

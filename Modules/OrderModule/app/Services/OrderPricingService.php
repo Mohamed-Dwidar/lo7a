@@ -120,13 +120,13 @@ class OrderPricingService
 
         $files = array_filter((array) ($input['files'] ?? []), 'is_array');
         if ($strict && ! $files) {
-            $errors['files'] = __('messages.orders.errors.no_files');
+            $errors['files'] = __('orders.errors.no_files');
         }
 
         foreach ($files as $key => $file) {
             $upload = $uploads[(string) ($file['uuid'] ?? '')] ?? null;
             if (! $upload) {
-                $errors["files.$key.uuid"] = __('messages.orders.errors.upload_missing');
+                $errors["files.$key.uuid"] = __('orders.errors.upload_missing');
                 continue;
             }
             $pages = (int) $upload->pages;
@@ -139,8 +139,8 @@ class OrderPricingService
 
             if (! $complete && $strict) {
                 $errors["files.$key.paper_size_id"] = $typeId && $sizeId && $mode
-                    ? __('messages.orders.errors.option_unavailable', ['name' => $upload->original_name])
-                    : __('messages.orders.errors.specs_missing', ['name' => $upload->original_name]);
+                    ? __('orders.errors.option_unavailable', ['name' => $upload->original_name])
+                    : __('orders.errors.specs_missing', ['name' => $upload->original_name]);
             }
 
             $lineBoards = $pages * $copies;
@@ -150,7 +150,7 @@ class OrderPricingService
                 $extra = $options['file_extras'][$extraId] ?? null;
                 if (! $extra) {
                     if ($strict) {
-                        $errors["files.$key.extras"] = __('messages.orders.errors.extra_unavailable');
+                        $errors["files.$key.extras"] = __('orders.errors.extra_unavailable');
                     }
                     continue;
                 }
@@ -188,7 +188,7 @@ class OrderPricingService
             $extra = $options['order_extras'][$extraId] ?? null;
             if (! $extra) {
                 if ($strict) {
-                    $errors['order_extras'] = __('messages.orders.errors.extra_unavailable');
+                    $errors['order_extras'] = __('orders.errors.extra_unavailable');
                 }
                 continue;
             }
@@ -203,7 +203,7 @@ class OrderPricingService
 
         $minimum = $this->settingService->minOrderAmount();
         if ($strict && $minimum !== null && $base < $minimum) {
-            $errors['files'] = __('messages.orders.errors.min_order', ['amount' => \Illuminate\Support\Str::money($minimum)]);
+            $errors['files'] = __('orders.errors.min_order', ['amount' => \Illuminate\Support\Str::money($minimum)]);
         }
 
         // destination
@@ -214,17 +214,17 @@ class OrderPricingService
             if ($point) {
                 $destination = ['type' => $type, 'name' => $point->name, 'fee' => (float) $point->delivery_fee, 'point' => $point, 'zone' => null];
             } elseif ($strict) {
-                $errors['pickup_point_id'] = __('messages.orders.errors.pickup_point_invalid');
+                $errors['pickup_point_id'] = __('orders.errors.pickup_point_invalid');
             }
         } elseif ($type === Order::DESTINATION_ADDRESS) {
             $zone = $this->zoneService->activeZones()->firstWhere('id', (int) ($input['address']['zone_id'] ?? 0));
             if ($zone) {
                 $destination = ['type' => $type, 'name' => $zone->name, 'fee' => (float) $zone->delivery_fee, 'point' => null, 'zone' => $zone];
             } elseif ($strict) {
-                $errors['address.zone_id'] = __('messages.orders.errors.zone_invalid');
+                $errors['address.zone_id'] = __('orders.errors.zone_invalid');
             }
         } elseif ($strict) {
-            $errors['destination_type'] = __('messages.orders.errors.destination_missing');
+            $errors['destination_type'] = __('orders.errors.destination_missing');
         }
 
         $destinationFee = round($destination['fee'], 2);
@@ -233,7 +233,7 @@ class OrderPricingService
         if ($freeFrom !== null && $base > 0 && $base >= $freeFrom) {
             $destinationFee = 0.0;
             $extrasDeliveryFee = 0.0;
-            $messages[] = __('messages.orders.free_delivery');
+            $messages[] = __('orders.free_delivery');
         }
         $deliveryTotal = round($destinationFee + $extrasDeliveryFee, 2);
         // the extras whose fee is in extras_delivery_fee (the "includes … handling" line under Delivery)
@@ -255,7 +255,7 @@ class OrderPricingService
                 $rule = $this->couponService->discountRule($check['coupon']);
                 $coupon = ['code' => $check['coupon']->code, 'applied' => true, 'error' => null, 'model' => $check['coupon']];
                 if ($referral > 0) {
-                    $messages[] = __('messages.coupons.referral_removed');
+                    $messages[] = __('coupons.referral_removed');
                 }
             } else {
                 $coupon['error'] = $check['error'];

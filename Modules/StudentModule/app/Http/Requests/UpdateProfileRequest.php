@@ -26,7 +26,7 @@ class UpdateProfileRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.auth.attributes');
+        return __('auth.attributes');
     }
 
     public function messages(): array

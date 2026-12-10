@@ -70,7 +70,7 @@ class PaperSizeService
     {
         $paperSize = $this->findOne($id);
         if ($this->paperSizeRepository->isUsedInPrices($paperSize->id)) {
-            return __('messages.paper_sizes.in_use');
+            return __('paper_sizes.in_use');
         }
 
         $paperSize->delete();

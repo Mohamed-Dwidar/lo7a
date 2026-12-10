@@ -27,7 +27,7 @@ class EnsureStudent
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => __('messages.auth.inactive')]);
+            return redirect()->route('login')->withErrors(['email' => __('auth.inactive')]);
         }
 
         abort_unless($user->hasUserableType(Student::class), 403);

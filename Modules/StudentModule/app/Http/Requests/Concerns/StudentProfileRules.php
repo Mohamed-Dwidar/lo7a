@@ -28,9 +28,9 @@ trait StudentProfileRules
     protected function profileMessages(): array
     {
         return [
-            'phone.regex' => __('messages.account.phone_invalid'),
-            'phone.unique' => __('messages.account.phone_taken'),
-            'pickup_point_id.in' => __('messages.account.college_invalid'),
+            'phone.regex' => __('account.phone_invalid'),
+            'phone.unique' => __('account.phone_taken'),
+            'pickup_point_id.in' => __('account.college_invalid'),
         ];
     }
 }

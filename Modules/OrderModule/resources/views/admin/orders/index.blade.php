@@ -6,7 +6,7 @@
     of applied ones while closed). A click anywhere on a row opens the order.
     ?search=… opens the list with that search in every status (the "All orders of this student" link of an admin who can't open the student page).
 --}}
-@section('title', __('messages.orders.admin.title'))
+@section('title', __('orders.admin.title'))
 
 @section('content')
     @php($select = config('layoutmodule.form.select'))
@@ -17,7 +17,7 @@
             <input type="hidden" name="status" value="{{ $tab }}">
             <div class="status-tabs mb-3">
                 @foreach (['active' => 'active', 'today' => 'today', 'all' => ''] as $name => $value)
-                    <button type="button" @class(['status-tabs__tab', 'active' => $tab === $value]) data-filter-tab data-name="status" data-value="{{ $value }}" @if ($name === 'active') data-default-tab @endif>{{ __('messages.orders.admin.' . $name) }}
+                    <button type="button" @class(['status-tabs__tab', 'active' => $tab === $value]) data-filter-tab data-name="status" data-value="{{ $value }}" @if ($name === 'active') data-default-tab @endif>{{ __('orders.admin.' . $name) }}
                         <span class="status-tabs__count" data-counter="orders-{{ $name }}">{{ $counts[$name] }}</span></button>
                 @endforeach
                 @foreach ($statuses as $key => $status)
@@ -27,10 +27,10 @@
             </div>
 
             <div class="filter-bar">
-                <input type="search" name="search" class="{{ $input }}" placeholder="{{ __('messages.orders.admin.search') }}" autocomplete="off"
+                <input type="search" name="search" class="{{ $input }}" placeholder="{{ __('orders.admin.search') }}" autocomplete="off"
                     @if (is_string(request('search'))) data-initial="{{ request('search') }}" @endif>
                 <button type="button" class="btn btn-light-secondary" data-filters-panel data-bs-toggle="collapse" data-bs-target="#orders-more-filters" aria-expanded="false" aria-controls="orders-more-filters">
-                    <i class="ti ti-filter"></i> {{ __('messages.orders.admin.filters') }}
+                    <i class="ti ti-filter"></i> {{ __('orders.admin.filters') }}
                     <span class="badge bg-primary rounded-pill" data-panel-count hidden></span></button>
                 @include('layoutmodule::partials.datatable-clear')
             </div>
@@ -39,47 +39,47 @@
                 <div class="row g-2 pt-3">
                     @foreach (['placed_from', 'placed_to', 'delivery_from', 'delivery_to'] as $name)
                         <div class="col-12 col-md-6 col-lg-3">
-                            <label class="{{ config('layoutmodule.form.label') }}" for="filter-{{ $name }}">{{ __('messages.orders.admin.attributes.' . $name) }}</label>
+                            <label class="{{ config('layoutmodule.form.label') }}" for="filter-{{ $name }}">{{ __('orders.admin.attributes.' . $name) }}</label>
                             <input type="date" name="{{ $name }}" id="filter-{{ $name }}" class="{{ $input }}">
                         </div>
                     @endforeach
                     @foreach ([
-                        'pickup_point_id' => [__('messages.orders.attributes.pickup_point'), $points],
-                        'zone_id' => [__('messages.orders.admin.attributes.zone'), $zones],
-                        'paper_type_id' => [__('messages.orders.attributes.paper_type'), $types],
-                        'paper_size_id' => [__('messages.orders.attributes.paper_size'), $sizes],
+                        'pickup_point_id' => [__('orders.attributes.pickup_point'), $points],
+                        'zone_id' => [__('orders.admin.attributes.zone'), $zones],
+                        'paper_type_id' => [__('orders.attributes.paper_type'), $types],
+                        'paper_size_id' => [__('orders.attributes.paper_size'), $sizes],
                     ] as $name => [$label, $options])
                         <div class="col-12 col-md-6 col-lg-3">
                             <label class="{{ config('layoutmodule.form.label') }}" for="filter-{{ $name }}">{{ $label }}</label>
                             <select name="{{ $name }}" id="filter-{{ $name }}" class="{{ $select }}">
-                                <option value="">{{ __('messages.ui.all') }}</option>
+                                <option value="">{{ __('ui.all') }}</option>
                                 @include('layoutmodule::partials.filter-options', ['options' => $options])
                             </select>
                         </div>
                     @endforeach
                     <div class="col-12 col-md-6 col-lg-3">
-                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-payment_method">{{ __('messages.orders.attributes.payment_method') }}</label>
+                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-payment_method">{{ __('orders.attributes.payment_method') }}</label>
                         <select name="payment_method" id="filter-payment_method" class="{{ $select }}">
-                            <option value="">{{ __('messages.ui.all') }}</option>
+                            <option value="">{{ __('ui.all') }}</option>
                             @foreach (\Modules\OrderModule\app\Models\Order::PAYMENT_METHODS as $method)
-                                <option value="{{ $method }}">{{ __('messages.orders.payment_methods.' . $method) }}</option>
+                                <option value="{{ $method }}">{{ __('orders.payment_methods.' . $method) }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-12 col-md-6 col-lg-3">
-                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-payment_status">{{ __('messages.orders.admin.attributes.payment_status') }}</label>
+                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-payment_status">{{ __('orders.admin.attributes.payment_status') }}</label>
                         <select name="payment_status" id="filter-payment_status" class="{{ $select }}">
-                            <option value="">{{ __('messages.ui.all') }}</option>
+                            <option value="">{{ __('ui.all') }}</option>
                             @foreach (\Modules\OrderModule\app\Models\Order::PAYMENT_STATES as $status)
-                                <option value="{{ $status }}">{{ __('messages.orders.payment_statuses.' . $status) }}</option>
+                                <option value="{{ $status }}">{{ __('orders.payment_statuses.' . $status) }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-12 col-md-6 col-lg-3">
-                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-review">{{ __('messages.orders.admin.attributes.review') }}</label>
+                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-review">{{ __('orders.admin.attributes.review') }}</label>
                         <select name="review" id="filter-review" class="{{ $select }}">
-                            <option value="">{{ __('messages.ui.all') }}</option>
-                            <option value="1">{{ __('messages.orders.admin.needs_review') }}</option>
+                            <option value="">{{ __('ui.all') }}</option>
+                            <option value="1">{{ __('orders.admin.needs_review') }}</option>
                         </select>
                     </div>
                 </div>

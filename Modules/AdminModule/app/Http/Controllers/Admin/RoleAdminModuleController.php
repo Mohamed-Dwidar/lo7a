@@ -72,7 +72,7 @@ class RoleAdminModuleController extends Controller
         $this->roleService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.roles.created'),
+            'message' => __('roles.created'),
             'reload' => true,
             'redirect' => route('admin.roles.index'),
         ]);
@@ -94,7 +94,7 @@ class RoleAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.roles.updated'),
+            'message' => __('roles.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.roles.index'),
         ]);
@@ -107,7 +107,7 @@ class RoleAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.roles.deleted'),
+            'message' => __('roles.deleted'),
             'row' => null,
             'redirect' => route('admin.roles.index'),
         ]);

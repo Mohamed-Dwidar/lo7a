@@ -53,7 +53,7 @@ class OrderUploadService
         if ($isPdf) {
             $result = $this->pageCounter->count($file->getRealPath());
             if ($result->error !== null) {
-                throw ValidationException::withMessages(['file' => __('messages.orders.upload.' . ($result->error === PdfPageCount::ENCRYPTED ? 'encrypted' : 'broken'))]);
+                throw ValidationException::withMessages(['file' => __('orders.upload.' . ($result->error === PdfPageCount::ENCRYPTED ? 'encrypted' : 'broken'))]);
             }
             if ($result->pages !== null) {
                 $pages = $result->pages;
@@ -61,10 +61,10 @@ class OrderUploadService
                 $pages = $browserPages;
                 $verified = false;
             } else {
-                throw ValidationException::withMessages(['file' => __('messages.orders.upload.pages_unknown')]);
+                throw ValidationException::withMessages(['file' => __('orders.upload.pages_unknown')]);
             }
             if ($pages > (int) config('ordermodule.pdf.max_pages', 2000)) {
-                throw ValidationException::withMessages(['file' => __('messages.orders.upload.too_many_pages', ['max' => config('ordermodule.pdf.max_pages', 2000)])]);
+                throw ValidationException::withMessages(['file' => __('orders.upload.too_many_pages', ['max' => config('ordermodule.pdf.max_pages', 2000)])]);
             }
         }
 
@@ -72,7 +72,7 @@ class OrderUploadService
         $extension = $isPdf ? 'pdf' : ($mime === 'image/png' ? 'png' : 'jpg');
         $path = $file->storeAs('order_uploads/' . $student->id, $uuid . '.' . $extension, ['disk' => config('ordermodule.disk', 'local')]);
         if ($path === false) {
-            throw ValidationException::withMessages(['file' => __('messages.orders.upload.failed')]);
+            throw ValidationException::withMessages(['file' => __('orders.upload.failed')]);
         }
 
         return $this->uploadRepository->createUpload([

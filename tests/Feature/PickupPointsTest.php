@@ -32,7 +32,7 @@ class PickupPointsTest extends TestCase
     public function test_crud(): void
     {
         $this->actingAs($this->super);
-        $this->get(route('admin.pickup_points.index'))->assertOk()->assertSee(__('messages.pickup_points.title'));
+        $this->get(route('admin.pickup_points.index'))->assertOk()->assertSee(__('pickup_points.title'));
         $this->get(route('admin.pickup_points.create'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('data-modal-size', false);
 
         $this->postJson(route('admin.pickup_points.store'), $this->pointData())->assertOk()->assertJsonPath('reload', true);
@@ -49,7 +49,7 @@ class PickupPointsTest extends TestCase
         $this->assertSame(10, $point->fresh()->sort_order);   // kept on edit
         $this->assertSame('31.2001000', $point->fresh()->lat);
 
-        $this->patchJson(route('admin.pickup_points.active', $point->id), ['is_active' => 0])->assertOk()->assertJsonPath('message', __('messages.pickup_points.deactivated'));
+        $this->patchJson(route('admin.pickup_points.active', $point->id), ['is_active' => 0])->assertOk()->assertJsonPath('message', __('pickup_points.deactivated'));
         $this->assertFalse($point->fresh()->is_active);
 
         $this->getJson(route('admin.pickup_points.data', ['status' => 'inactive', 'search' => ['value' => 'Alexandria']]))->assertOk()->assertJsonPath('recordsFiltered', 1);
@@ -90,7 +90,7 @@ class PickupPointsTest extends TestCase
         $this->makeStudent(['pickup_point_id' => $point->id]);
 
         $this->actingAs($this->super)->deleteJson(route('admin.pickup_points.destroy', $point->id))
-            ->assertStatus(422)->assertJsonPath('message', __('messages.pickup_points.in_use'));
+            ->assertStatus(422)->assertJsonPath('message', __('pickup_points.in_use'));
         $this->assertNotNull(PickupPoint::find($point->id));
     }
 
@@ -147,7 +147,7 @@ class PickupPointsTest extends TestCase
 
         // the whole list: Pharos dragged to the top
         $this->patchJson(route('admin.pickup_points.reorder'), ['ids' => [$id('Pharos University'), $id('Alex Engineering'), $id('Arab Academy'), $id('Fine Arts')]])
-            ->assertOk()->assertJsonPath('message', __('messages.pickup_points.reordered'));
+            ->assertOk()->assertJsonPath('message', __('pickup_points.reordered'));
         $this->assertSame(['Pharos University', 'Alex Engineering', 'Arab Academy', 'Fine Arts'], $names());
 
         // part of the list (a page / a filter): the two rows swap their places, the others stay

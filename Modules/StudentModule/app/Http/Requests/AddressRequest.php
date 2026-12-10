@@ -27,12 +27,12 @@ class AddressRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['zone_id.in' => __('messages.account.zone_invalid')];
+        return ['zone_id.in' => __('account.zone_invalid')];
     }
 
     public function attributes(): array
     {
-        return __('messages.account.address_attributes');
+        return __('account.address_attributes');
     }
 
     public function authorize(): bool

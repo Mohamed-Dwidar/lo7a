@@ -16,32 +16,32 @@
         <div class="order-card__state">@include('ordermodule::partials.status-badge', ['status' => $status])</div>
         <div class="order-card__date">{{ Str::dateTime($order->created_at) }}</div>
         @if ($status?->hasKey(\Modules\OrderModule\app\Models\OrderStatus::NOT_COLLECTED) && !empty($whatsapp))
-            <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.whatsapp_text', ['code' => $order->code])) }}" target="_blank" rel="noopener"
-                class="btn order-card__contact"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> {{ __('messages.orders.contact_us') }}</a>
+            <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('orders.whatsapp_text', ['code' => $order->code])) }}" target="_blank" rel="noopener"
+                class="btn order-card__contact"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> {{ __('orders.contact_us') }}</a>
         @endif
     </div>
     <div class="order-card__body">
         <dl class="order-card__facts">
             <div>
-                <dt>{{ __('messages.orders.summary.files') }}</dt>
-                <dd>{{ trans_choice('messages.orders.files_count', $order->files->count(), ['count' => $order->files->count()]) }} · {{ trans_choice('messages.orders.boards_count', $boards, ['count' => $boards]) }}</dd>
+                <dt>{{ __('orders.summary.files') }}</dt>
+                <dd>{{ trans_choice('orders.files_count', $order->files->count(), ['count' => $order->files->count()]) }} · {{ trans_choice('orders.boards_count', $boards, ['count' => $boards]) }}</dd>
             </div>
             <div>
-                <dt>{{ __('messages.orders.show.time') }}</dt>
+                <dt>{{ __('orders.show.time') }}</dt>
                 <dd>{{ Str::dateTime($order->delivery_at) }}</dd>
             </div>
             {{-- the destination can be long: its own full row, wrapping --}}
             <div class="order-card__wide">
-                <dt>{{ __('messages.orders.attributes.destination') }}</dt>
+                <dt>{{ __('orders.attributes.destination') }}</dt>
                 <dd>@include('ordermodule::account.partials.destination', ['order' => $order])</dd>
             </div>
         </dl>
     </div>
     <div class="order-card__foot">
         <div class="order-card__total">
-            <span>{{ __('messages.orders.attributes.total') }}</span>
+            <span>{{ __('orders.attributes.total') }}</span>
             <strong>{{ Str::money($order->total) }}</strong>
         </div>
-        <a href="{{ route('account.orders.show', $order->id) }}" @class(['btn', 'btn-primary' => !$status?->is_final, 'btn-outline-dark' => (bool) $status?->is_final])>{{ $status?->is_final ? __('messages.orders.view') : __('messages.orders.track') }}</a>
+        <a href="{{ route('account.orders.show', $order->id) }}" @class(['btn', 'btn-primary' => !$status?->is_final, 'btn-outline-dark' => (bool) $status?->is_final])>{{ $status?->is_final ? __('orders.view') : __('orders.track') }}</a>
     </div>
 </article>

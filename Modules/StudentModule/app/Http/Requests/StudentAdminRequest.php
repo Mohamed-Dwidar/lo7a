@@ -34,13 +34,13 @@ class StudentAdminRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.auth.attributes');
+        return __('auth.attributes');
     }
 
     public function messages(): array
     {
         return [
-            'referral_code.exists' => __('messages.auth.referral_invalid'),
+            'referral_code.exists' => __('auth.referral_invalid'),
         ] + $this->profileMessages();
     }
 

@@ -1,0 +1,37 @@
+<?php
+
+// admins + admin dashboard (AdminModule)
+return [
+    'login_title' => 'Admin login',
+    'dashboard' => 'Dashboard',
+    'dashboard_welcome' => 'Welcome to the Lo7a dashboard',
+    'title' => 'Admins',
+    'add' => 'Add admin',
+    'edit' => 'Edit admin: :name',
+    'empty' => 'No admins yet.',
+    'search' => 'Search by name, email or phone',
+    'password_hint' => 'Leave empty to keep the current password.',
+    'created' => 'Admin added.',
+    'updated' => 'Admin saved.',
+    'deleted' => 'Admin deleted.',
+    'confirm_create' => 'The admin will be able to sign in to the dashboard according to their role.',
+    'confirm_create_title' => 'Add this admin?',
+    'confirm_save' => 'Changes to ":name" will be saved.',
+    'confirm_save_title' => 'Save changes?',
+    'confirm_delete' => '":name" will be deleted and will not be able to sign in again.',
+    'confirm_delete_title' => 'Delete this admin?',
+    'inactive' => 'Your account is suspended. Please contact the super admin.',
+    'cannot_delete_self' => 'You cannot delete your own account.',
+    'cannot_deactivate_self' => 'You cannot deactivate your own account.',
+    'cannot_change_own_role' => 'You cannot change your own super admin role.',
+    'last_super_admin' => 'At least one active super admin must remain.',
+    'attributes' => [
+        'name' => 'Name',
+        'email' => 'Email',
+        'phone' => 'Phone',
+        'password' => 'Password',
+        'password_confirmation' => 'Confirm password',
+        'status' => 'Status',
+        'role' => 'Role',
+    ],
+];

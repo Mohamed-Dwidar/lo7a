@@ -25,6 +25,6 @@ class PaperPriceAdminModuleController extends Controller
     {
         $this->paperPriceService->saveMatrix((array) $request->validated('prices', []));
 
-        return response()->json(['message' => __('messages.paper_prices.saved')]);
+        return response()->json(['message' => __('paper_prices.saved')]);
     }
 }

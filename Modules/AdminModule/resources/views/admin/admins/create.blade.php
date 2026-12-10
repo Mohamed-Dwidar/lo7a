@@ -1,13 +1,13 @@
 @extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')
 
-@section('title', __('messages.admins.add'))
+@section('title', __('admins.add'))
 @section('modal-size', 'lg')
 
 @section('content')
     <form method="POST" action="{{ route('admin.admins.store') }}" data-ajax @unless (request()->ajax()) class="card-body" @endunless
-        data-confirm="{{ __('messages.admins.confirm_create') }}"
-        data-confirm-title="{{ __('messages.admins.confirm_create_title') }}"
-        data-confirm-button="{{ __('messages.ui.add') }}"
+        data-confirm="{{ __('admins.confirm_create') }}"
+        data-confirm-title="{{ __('admins.confirm_create_title') }}"
+        data-confirm-button="{{ __('ui.add') }}"
         data-confirm-variant="success">
         @csrf
 

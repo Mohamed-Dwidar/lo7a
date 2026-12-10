@@ -1,0 +1,37 @@
+<?php
+
+// admins + admin dashboard (AdminModule)
+return [
+    'login_title' => 'دخول لوحة التحكم',
+    'dashboard' => 'لوحة التحكم',
+    'dashboard_welcome' => 'أهلاً بك في لوحة تحكم لوحة',
+    'title' => 'المديرون',
+    'add' => 'إضافة مدير',
+    'edit' => 'تعديل المدير: :name',
+    'empty' => 'لا يوجد مديرون.',
+    'search' => 'ابحث بالاسم أو البريد أو الموبايل',
+    'password_hint' => 'اتركها فارغة للإبقاء على كلمة المرور الحالية.',
+    'created' => 'تمت إضافة المدير بنجاح.',
+    'updated' => 'تم حفظ بيانات المدير.',
+    'deleted' => 'تم حذف المدير.',
+    'confirm_create' => 'سيتمكن المدير من دخول لوحة التحكم حسب دوره.',
+    'confirm_create_title' => 'إضافة هذا المدير؟',
+    'confirm_save' => 'سيتم حفظ التعديلات على ":name".',
+    'confirm_save_title' => 'حفظ التعديلات؟',
+    'confirm_delete' => 'سيتم حذف ":name" ولن يتمكن من الدخول مرة أخرى.',
+    'confirm_delete_title' => 'حذف هذا المدير؟',
+    'inactive' => 'حسابك موقوف، من فضلك تواصل مع المدير العام.',
+    'cannot_delete_self' => 'لا يمكنك حذف حسابك.',
+    'cannot_deactivate_self' => 'لا يمكنك إيقاف حسابك.',
+    'cannot_change_own_role' => 'لا يمكنك تغيير دورك كمدير عام.',
+    'last_super_admin' => 'يجب أن يبقى مدير عام واحد نشط على الأقل.',
+    'attributes' => [
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'phone' => 'رقم الموبايل',
+        'password' => 'كلمة المرور',
+        'password_confirmation' => 'تأكيد كلمة المرور',
+        'status' => 'الحالة',
+        'role' => 'الدور',
+    ],
+];

@@ -26,15 +26,15 @@ class OrderUploadRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.mimes' => __('messages.orders.upload.type'),
-            'file.mimetypes' => __('messages.orders.upload.type'),
-            'file.max' => __('messages.orders.upload.size', ['max' => app(SettingService::class)->get('max_file_size_mb')]),
-            'file.uploaded' => __('messages.orders.upload.size', ['max' => app(SettingService::class)->get('max_file_size_mb')]),
+            'file.mimes' => __('orders.upload.type'),
+            'file.mimetypes' => __('orders.upload.type'),
+            'file.max' => __('orders.upload.size', ['max' => app(SettingService::class)->get('max_file_size_mb')]),
+            'file.uploaded' => __('orders.upload.size', ['max' => app(SettingService::class)->get('max_file_size_mb')]),
         ];
     }
 
     public function attributes(): array
     {
-        return ['file' => __('messages.orders.attributes.file'), 'pages' => __('messages.orders.attributes.pages')];
+        return ['file' => __('orders.attributes.file'), 'pages' => __('orders.attributes.pages')];
     }
 }

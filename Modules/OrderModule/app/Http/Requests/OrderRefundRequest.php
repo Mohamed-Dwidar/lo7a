@@ -22,6 +22,6 @@ class OrderRefundRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['note' => __('messages.orders.admin.attributes.note')];
+        return ['note' => __('orders.admin.attributes.note')];
     }
 }

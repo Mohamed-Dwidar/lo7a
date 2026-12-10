@@ -22,8 +22,8 @@ class SettingService
     /**
      * key => type, group (the screen section), default, rules (screen validation), feature (hidden while disabled),
      * page (the screen that edits it: 'site' (default) = admin.settings.edit, 'referrals' = admin.referrals.settings.edit),
-     * nullable (an empty value is stored as null and get() returns null), money (a price / amount: currency addon on the screen), unit (another addon: messages.ui.units.*),
-     * options (a select: [value], labels messages.settings.options.*), unit_from (the addon follows that percent | fixed select: % or EGP),
+     * nullable (an empty value is stored as null and get() returns null), money (a price / amount: currency addon on the screen), unit (another addon: ui.units.*),
+     * options (a select: [value], labels settings.options.*), unit_from (the addon follows that percent | fixed select: % or EGP),
      * show_if (the field shows only while that condition holds: data-show-if, e.g. 'referee_discount_type=percent'),
      * col (the field box: col-md-6 for a pair, col-md-4 for a triple; default col-12, see 01-overview "Forms").
      */

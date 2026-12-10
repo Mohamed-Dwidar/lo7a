@@ -20,7 +20,7 @@ class PaperSizeRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.paper_sizes.attributes');
+        return __('paper_sizes.attributes');
     }
 
     public function authorize(): bool

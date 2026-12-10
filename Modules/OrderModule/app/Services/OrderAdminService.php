@@ -107,12 +107,12 @@ class OrderAdminService
             $from = $order->orderStatus;
             $to = $this->statusService->find($key);
             if ($from->id === $to->id) {
-                throw ValidationException::withMessages(['status' => __('messages.orders.admin.errors.same_status')]);
+                throw ValidationException::withMessages(['status' => __('orders.admin.errors.same_status')]);
             }
 
             if ($this->needsNewDelivery($from->key, $to->key)) {
                 if (! $deliveryAt || $deliveryAt->equalTo($order->delivery_at)) {
-                    throw ValidationException::withMessages(['delivery_date' => __('messages.orders.admin.errors.new_delivery')]);
+                    throw ValidationException::withMessages(['delivery_date' => __('orders.admin.errors.new_delivery')]);
                 }
                 $note = trim($note . "\n" . $this->changeText('delivery', Str::dateTime($order->delivery_at), Str::dateTime($deliveryAt)));
                 $order->delivery_at = $deliveryAt;
@@ -173,7 +173,7 @@ class OrderAdminService
             $before = $order->paid_amount;
             $order->fill($paid ? ['paid_amount' => $order->total, 'paid_at' => now(), 'paid_by' => $by->id] : ['paid_amount' => null, 'paid_at' => null, 'paid_by' => null]);
             $this->orderRepository->save($order);
-            $note = __($paid ? 'messages.orders.admin.logs.paid' : 'messages.orders.admin.logs.unpaid', ['amount' => Str::money($paid ? $order->total : $before)]);
+            $note = __($paid ? 'orders.admin.logs.paid' : 'orders.admin.logs.unpaid', ['amount' => Str::money($paid ? $order->total : $before)]);
             if ($paid && $before !== null) {
                 $note .= "\n" . $this->changeText('paid_amount', Str::money($before), Str::money($order->paid_amount));
             }
@@ -194,14 +194,14 @@ class OrderAdminService
             $order = $this->orderRepository->findLocked($id);
             $refund = $order->refundAmount();
             if ($refund <= 0 || round($amount - $refund, 2) !== 0.0) {
-                throw ValidationException::withMessages(['note' => __('messages.orders.admin.errors.refund_changed')]);
+                throw ValidationException::withMessages(['note' => __('orders.admin.errors.refund_changed')]);
             }
 
             $order->fill($order->status === OrderStatus::CANCELLED
                 ? ['paid_amount' => null, 'paid_at' => null, 'paid_by' => null]
                 : ['paid_amount' => $order->total]);
             $this->orderRepository->save($order);
-            $this->note($order, $by, trim(__('messages.orders.admin.logs.refunded', ['amount' => Str::money($refund)]) . "\n" . $note));
+            $this->note($order, $by, trim(__('orders.admin.logs.refunded', ['amount' => Str::money($refund)]) . "\n" . $note));
 
             return $order;
         });
@@ -293,10 +293,10 @@ class OrderAdminService
             $order->needs_page_review = $order->files->contains(fn (OrderFile $line) => ! $line->pages_verified);
             $this->orderRepository->save($order);
 
-            $note = __('messages.orders.admin.logs.pages', ['file' => $file->original_name, 'from' => $oldPages, 'to' => $pages]) . "\n"
+            $note = __('orders.admin.logs.pages', ['file' => $file->original_name, 'from' => $oldPages, 'to' => $pages]) . "\n"
                 . $this->changeText('total', Str::money($oldTotal), Str::money($order->total));
             if ($order->paid_amount !== null && (float) $order->total !== (float) $oldTotal) {
-                $note .= "\n" . __('messages.orders.admin.logs.payment', ['state' => $order->paymentLabel()]);
+                $note .= "\n" . __('orders.admin.logs.payment', ['state' => $order->paymentLabel()]);
             }
             $this->note($order, $by, $note);
             // a lower total can make a delivered order fully paid
@@ -317,6 +317,6 @@ class OrderAdminService
     // "Total: 70.00 EGP → 90.00 EGP"
     private function changeText(string $what, string $from, string $to): string
     {
-        return __('messages.orders.admin.logs.' . $what, ['from' => $from, 'to' => $to]);
+        return __('orders.admin.logs.' . $what, ['from' => $from, 'to' => $to]);
     }
 }

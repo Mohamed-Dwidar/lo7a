@@ -60,7 +60,7 @@ class OrderZipService
     // $available: the indexes of the files that are in the ZIP
     private function specs(Order $order, array $available): string
     {
-        $text = fn (string $key, array $replace = []) => __('messages.orders.' . $key, $replace);
+        $text = fn (string $key, array $replace = []) => __('orders.' . $key, $replace);
         $lines = [
             $text('attributes.code') . ': ' . $order->code,
             $text('show.time') . ': ' . Str::dateTime($order->delivery_at),
@@ -94,7 +94,7 @@ class OrderZipService
         if ($order->destination_type === Order::DESTINATION_PICKUP_POINT) {
             return (string) $order->pickup_point_name;
         }
-        $part = fn (string $key, $value) => $value ? __('messages.account.address_line.' . $key, ['value' => $value]) : null;
+        $part = fn (string $key, $value) => $value ? __('account.address_line.' . $key, ['value' => $value]) : null;
 
         return collect([$order->street, $part('building', $order->building), $part('floor', $order->floor),
             $part('apartment', $order->apartment), $order->zone_name, $order->landmark])->filter()->implode(', ');

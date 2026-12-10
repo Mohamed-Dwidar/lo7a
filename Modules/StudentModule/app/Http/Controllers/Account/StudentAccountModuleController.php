@@ -51,6 +51,6 @@ class StudentAccountModuleController extends Controller
     {
         $this->studentService->updateProfile($request->user()->userable, $request->validated());
 
-        return redirect()->route('account.profile.show')->with('success', __('messages.account.profile_saved'));
+        return redirect()->route('account.profile.show')->with('success', __('account.profile_saved'));
     }
 }

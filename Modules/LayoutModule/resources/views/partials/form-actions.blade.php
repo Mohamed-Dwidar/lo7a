@@ -3,10 +3,10 @@
     @include('layoutmodule::partials.form-actions', ['cancel' => route('...index')])
 --}}
 <div class="form-actions d-flex flex-wrap gap-2 mt-2">
-    <button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i> {{ __('messages.ui.save') }}</button>
+    <button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i> {{ __('ui.save') }}</button>
     @if (request()->ajax())
-        <button type="button" data-bs-dismiss="modal" class="btn btn-light-secondary">{{ __('messages.ui.cancel') }}</button>
+        <button type="button" data-bs-dismiss="modal" class="btn btn-light-secondary">{{ __('ui.cancel') }}</button>
     @else
-        <a href="{{ $cancel }}" class="btn btn-light-secondary">{{ __('messages.ui.cancel') }}</a>
+        <a href="{{ $cancel }}" class="btn btn-light-secondary">{{ __('ui.cancel') }}</a>
     @endif
 </div>

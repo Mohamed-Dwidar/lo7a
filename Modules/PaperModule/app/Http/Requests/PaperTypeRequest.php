@@ -18,7 +18,7 @@ class PaperTypeRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.paper_types.attributes');
+        return __('paper_types.attributes');
     }
 
     public function authorize(): bool

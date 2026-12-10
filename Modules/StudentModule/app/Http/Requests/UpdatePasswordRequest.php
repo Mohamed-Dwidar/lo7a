@@ -18,13 +18,13 @@ class UpdatePasswordRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.account.password_attributes');
+        return __('account.password_attributes');
     }
 
     public function messages(): array
     {
         return [
-            'current_password.current_password' => __('messages.account.current_password_wrong'),
+            'current_password.current_password' => __('account.current_password_wrong'),
         ];
     }
 

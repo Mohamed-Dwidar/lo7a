@@ -46,12 +46,12 @@ class CouponRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['code.regex' => __('messages.coupons.code_format')];
+        return ['code.regex' => __('coupons.code_format')];
     }
 
     public function attributes(): array
     {
-        return __('messages.coupons.attributes');
+        return __('coupons.attributes');
     }
 
     public function authorize(): bool

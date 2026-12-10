@@ -9,7 +9,7 @@
     $label = $order->paymentLabel();
     if ($state === 'unpaid' && $order->payment_method === 'cash') {
         $state = 'pay_on_delivery';
-        $label = __('messages.orders.payment_statuses.pay_on_delivery');
+        $label = __('orders.payment_statuses.pay_on_delivery');
     }
     // "Paid X ·" and "Due Y": two blocks, a narrow badge wraps between them
     $parts = explode("\u{00A0}· ", $label, 2);

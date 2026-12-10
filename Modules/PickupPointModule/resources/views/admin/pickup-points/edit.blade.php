@@ -1,6 +1,6 @@
 @extends(request()->ajax() ? 'layoutmodule::modal' : 'layoutmodule::admin.main')
 
-@section('title', __('messages.pickup_points.edit', ['name' => $point->name]))
+@section('title', __('pickup_points.edit', ['name' => $point->name]))
 @section('modal-size', 'lg')
 
 @section('content')

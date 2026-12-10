@@ -22,7 +22,7 @@ class PickupPointRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.pickup_points.attributes');
+        return __('pickup_points.attributes');
     }
 
     public function authorize(): bool

@@ -72,10 +72,10 @@ class OrderAccountModuleController extends Controller
         $redirect = route('account.orders.show', $order->id);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => __('messages.orders.placed', ['code' => $order->code]), 'redirect' => $redirect]);
+            return response()->json(['message' => __('orders.placed', ['code' => $order->code]), 'redirect' => $redirect]);
         }
 
-        return redirect($redirect)->with('success', __('messages.orders.placed', ['code' => $order->code]));
+        return redirect($redirect)->with('success', __('orders.placed', ['code' => $order->code]));
     }
 
     public function show(Request $request, int $id)
@@ -99,7 +99,7 @@ class OrderAccountModuleController extends Controller
     public function download(Request $request, int $id, int $file)
     {
         return $this->orderService->downloadFile($request->user()->userable, $id, $file)
-            ?? redirect()->route('account.orders.show', $id)->withErrors(['file' => __('messages.orders.show.file_removed')]);
+            ?? redirect()->route('account.orders.show', $id)->withErrors(['file' => __('orders.show.file_removed')]);
     }
 
     // the contact WhatsApp number as wa.me wants it (digits only; "" = not set)
@@ -115,6 +115,6 @@ class OrderAccountModuleController extends Controller
             return redirect()->route('account.orders.show', $id)->withErrors(['order' => $error]);
         }
 
-        return redirect()->route('account.orders.show', $id)->with('success', __('messages.orders.cancelled'));
+        return redirect()->route('account.orders.show', $id)->with('success', __('orders.cancelled'));
     }
 }

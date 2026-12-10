@@ -16,7 +16,7 @@
 --}}
 @php
     $type = $type ?? 'text';
-    $addon = $addon ?? (!empty($money) ? __('messages.ui.currency') : null);
+    $addon = $addon ?? (!empty($money) ? __('ui.currency') : null);
     $numberBox = $type == 'number' || !empty($money) || $addon !== null;
     $id = 'field-' . $name;
     $current = $type == 'password' || $type == 'file' ? null : old($name, $value ?? null);

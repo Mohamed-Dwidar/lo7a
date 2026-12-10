@@ -6,4 +6,4 @@
     'bg-light-warning' => $status === 'used_up',
     'bg-light-danger' => $status === 'expired',
     'bg-light-secondary' => $status === 'off',
-])>{{ __('messages.coupons.statuses.' . $status) }}</span>
+])>{{ __('coupons.statuses.' . $status) }}</span>

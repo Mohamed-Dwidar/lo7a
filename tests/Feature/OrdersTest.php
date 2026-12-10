@@ -49,7 +49,7 @@ class OrdersTest extends TestCase
         app(SettingService::class)->set(['max_file_size_mb' => 1]);
         $big = UploadedFile::fake()->createWithContent('big.pdf', $this->pdfContent(1))->size(2048);
         $this->actingAs($this->user)->postJson(route('account.orders.uploads.store'), ['file' => $big])
-            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('messages.orders.upload.size', ['max' => 1])]);
+            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('orders.upload.size', ['max' => 1])]);
         $this->assertSame(0, OrderUpload::count());
     }
 
@@ -70,7 +70,7 @@ class OrdersTest extends TestCase
     {
         $locked = UploadedFile::fake()->createWithContent('locked.pdf', $this->pdfContent(3, encrypted: 'user'));
         $this->actingAs($this->user)->postJson(route('account.orders.uploads.store'), ['file' => $locked, 'pages' => 3])
-            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('messages.orders.upload.encrypted')]);
+            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('orders.upload.encrypted')]);
 
         // an owner (permissions) password only: opens without a password, counted on the server
         $ownerOnly = UploadedFile::fake()->createWithContent('protected.pdf', $this->pdfContent(4, encrypted: 'owner'));
@@ -160,7 +160,7 @@ class OrdersTest extends TestCase
         $file = fn () => UploadedFile::fake()->createWithContent('scan.pdf', $content);
 
         $this->actingAs($this->user)->postJson(route('account.orders.uploads.store'), ['file' => $file()])
-            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('messages.orders.upload.pages_unknown')]);
+            ->assertStatus(422)->assertJsonValidationErrors(['file' => __('orders.upload.pages_unknown')]);
 
         $upload = $this->actingAs($this->user)->postJson(route('account.orders.uploads.store'), ['file' => $file(), 'pages' => 3])->assertOk()->json();
         $this->assertSame(3, $upload['pages']);
@@ -303,7 +303,7 @@ class OrdersTest extends TestCase
         $this->assertSame('coupon', $withCoupon['discount_source']);
         $this->assertEquals(20, $withCoupon['discount_amount']);
         $this->assertTrue($withCoupon['coupon']['applied']);
-        $this->assertContains(__('messages.coupons.referral_removed'), $withCoupon['messages']);
+        $this->assertContains(__('coupons.referral_removed'), $withCoupon['messages']);
 
         $order = $this->placeOk($data, $user);
         $this->assertSame(['coupon', 'SAVE20', $coupon->id], [$order->discount_source, $order->coupon_code, $order->coupon_id]);
@@ -315,7 +315,7 @@ class OrdersTest extends TestCase
         $next = $this->uploadPdf(1, $user);
         $bad = $this->orderData([$next['uuid']], ['coupon_code' => 'NOPE']);
         $quote = $this->actingAs($user)->postJson(route('account.orders.quote'), $bad)->json();
-        $this->assertSame(__('messages.coupons.errors.not_found'), $quote['coupon']['error']);
+        $this->assertSame(__('coupons.errors.not_found'), $quote['coupon']['error']);
         $this->place($bad, $user)->assertStatus(422)->assertJsonValidationErrors('coupon_code');
     }
 
@@ -375,7 +375,7 @@ class OrdersTest extends TestCase
 
         $this->actingAs($this->user)->post(route('account.orders.cancel', $order->id))->assertSessionHasErrors('order');
         $this->assertSame(OrderStatus::PRINTING, $order->fresh()->status);
-        $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()->assertDontSee(__('messages.orders.cancel_confirm'));
+        $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()->assertDontSee(__('orders.cancel_confirm'));
     }
 
     public function test_another_student_cannot_see_or_cancel_an_order(): void
@@ -420,12 +420,12 @@ class OrdersTest extends TestCase
         $setStatus(OrderStatus::OUT_FOR_DELIVERY);
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
             ->assertSee('--status-color: #7c3aed', false)->assertSee('order-tracker', false)
-            ->assertSee(__('messages.order_statuses.out_for_delivery'))->assertSee('aria-current="step"', false);
+            ->assertSee(__('order_statuses.out_for_delivery'))->assertSee('aria-current="step"', false);
         $this->actingAs($this->user)->get(route('account.orders.index'))->assertOk()->assertSee('--status-color: #7c3aed', false);
 
         $setStatus(OrderStatus::NOT_COLLECTED);
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
-            ->assertSee('--status-color: #d97706', false)->assertSee(__('messages.orders.status_messages.not_collected'))
+            ->assertSee('--status-color: #d97706', false)->assertSee(__('orders.status_messages.not_collected'))
             ->assertDontSee('class="order-tracker"', false);
 
         // a broken color in the table never reaches the style attribute
@@ -485,15 +485,15 @@ class OrdersTest extends TestCase
     {
         $this->get(route('account.orders.create'))->assertRedirect(route('login'));
 
-        $this->actingAs($this->user)->get(route('account.orders.index'))->assertOk()->assertSee(__('messages.orders.empty'));
+        $this->actingAs($this->user)->get(route('account.orders.index'))->assertOk()->assertSee(__('orders.empty'));
         $this->actingAs($this->user)->get(route('account.orders.create'))->assertOk()
             ->assertSee('order-config', false)->assertSee('Alex Engineering')->assertSee(str_replace('/', '\\/', route('account.orders.quote')), false);
 
         $order = $this->placeOk($this->orderData([$this->uploadPdf(2)['uuid']], ['payment_method' => 'instapay', 'notes' => 'Ring twice']));
         $this->actingAs($this->user)->get(route('account.orders.index'))->assertOk()->assertSee($order->code)->assertDontSee('plan.pdf');   // no file names on the cards
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
-            ->assertSee($order->code)->assertSee(__('messages.order_statuses.files_received'))->assertSee('Ring twice')
-            ->assertSee(__('messages.orders.cancel'));
+            ->assertSee($order->code)->assertSee(__('order_statuses.files_received'))->assertSee('Ring twice')
+            ->assertSee(__('orders.cancel'));
         $this->actingAs($this->user)->get(route('account.orders.create'))->assertOk()->assertDontSee($order->code);   // no recent orders panel
     }
 
@@ -532,24 +532,24 @@ class OrdersTest extends TestCase
 
         $this->makeCollege(['name' => 'Fine Arts', 'delivery_fee' => 0]);
         $this->actingAs($this->user)->get(route('account.orders.create'))->assertOk()
-            ->assertSee(\Illuminate\Support\Str::money(20))->assertSee(__('messages.orders.delivery.free'));
+            ->assertSee(\Illuminate\Support\Str::money(20))->assertSee(__('orders.delivery.free'));
     }
 
     public function test_order_page_has_plurals_human_dates_one_delivery_line_and_payment_badge(): void
     {
         $order = $this->placeOk($this->orderData([$this->uploadPdf(1)['uuid']], [], ['extras' => [$this->mounting->id]]));
-        $file = __('messages.orders.line_boards', ['pages' => '1 page', 'copies' => '1 copy', 'boards' => '1 board']);
+        $file = __('orders.line_boards', ['pages' => '1 page', 'copies' => '1 copy', 'boards' => '1 board']);
         app(SettingService::class)->set(['whatsapp_number' => '01001234567']);
 
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
-            ->assertSee($file)->assertSee(__('messages.orders.specs.per_board', ['price' => \Illuminate\Support\Str::money(10)]))
+            ->assertSee($file)->assertSee(__('orders.specs.per_board', ['price' => \Illuminate\Support\Str::money(10)]))
             ->assertSee(\Illuminate\Support\Str::dateTime($order->delivery_at))
-            ->assertSee(__('messages.orders.summary.delivery_includes', ['name' => 'Foam board', 'amount' => \Illuminate\Support\Str::money(7)]))
+            ->assertSee(__('orders.summary.delivery_includes', ['name' => 'Foam board', 'amount' => \Illuminate\Support\Str::money(7)]))
             ->assertSee(\Illuminate\Support\Str::money(27))   // 20 + 7 on one line
-            ->assertSee('order-pay-status--pay_on_delivery', false)->assertSee(__('messages.orders.payment_statuses.pay_on_delivery'))
+            ->assertSee('order-pay-status--pay_on_delivery', false)->assertSee(__('orders.payment_statuses.pay_on_delivery'))
             ->assertDontSee('order-pay-status--unpaid', false)   // cash: "Pay on delivery", never "Unpaid"
-            ->assertSee(__('messages.orders.show.pickup_point'))
-            ->assertSee(rawurlencode(__('messages.orders.whatsapp_text', ['code' => $order->code])), false);
+            ->assertSee(__('orders.show.pickup_point'))
+            ->assertSee(rawurlencode(__('orders.whatsapp_text', ['code' => $order->code])), false);
         $this->assertSame("Thu, 10 Dec 2026\u{00A0}· 1:30 PM", \Illuminate\Support\Str::dateTime('2026-12-10 13:30'));
     }
 
@@ -561,10 +561,10 @@ class OrdersTest extends TestCase
         app(SettingService::class)->set(['whatsapp_number' => '01001234567']);
 
         $html = $this->actingAs($this->user)->get(route('account.orders.index'))->assertOk()
-            ->assertSee(__('messages.orders.contact_us'))->assertSee('order-card__state', false)->assertDontSee(__('messages.orders.start_first'))->getContent();
-        $this->assertSame(1, substr_count($html, 'class="btn btn-primary">' . __('messages.orders.track')));
-        $this->assertSame(1, substr_count($html, 'class="btn btn-outline-dark">' . __('messages.orders.view')));
-        $this->assertMatchesRegularExpression('/dropdown-item active"[^>]*>.*' . preg_quote(__('messages.student_ui.my_orders'), '/') . '/', $html);
+            ->assertSee(__('orders.contact_us'))->assertSee('order-card__state', false)->assertDontSee(__('orders.start_first'))->getContent();
+        $this->assertSame(1, substr_count($html, 'class="btn btn-primary">' . __('orders.track')));
+        $this->assertSame(1, substr_count($html, 'class="btn btn-outline-dark">' . __('orders.view')));
+        $this->assertMatchesRegularExpression('/dropdown-item active"[^>]*>.*' . preg_quote(__('student_ui.my_orders'), '/') . '/', $html);
 
         $create = $this->actingAs($this->user)->get(route('account.orders.create'))->getContent();
         $this->assertStringContainsString('st-nav__new active', $create);
@@ -583,9 +583,9 @@ class OrdersTest extends TestCase
         $order = $this->placeOk($data);
 
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
-            ->assertSeeInOrder([__('messages.orders.summary.discount'), __('messages.orders.summary.discount_coupon', ['code' => 'SAVE20']), '− ' . \Illuminate\Support\Str::money(20)])
+            ->assertSeeInOrder([__('orders.summary.discount'), __('orders.summary.discount_coupon', ['code' => 'SAVE20']), '− ' . \Illuminate\Support\Str::money(20)])
             ->assertSee('order-pay-status--unpaid', false)   // InstaPay: "Unpaid" amber
-            ->assertSee(rawurlencode(__('messages.orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => \Illuminate\Support\Str::money($order->total)])), false);
+            ->assertSee(rawurlencode(__('orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => \Illuminate\Support\Str::money($order->total)])), false);
         $order->update(['paid_amount' => $order->total]);
         $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()
             ->assertSee('order-pay-status--paid', false)->assertDontSee('order-pay-status--unpaid', false);   // Paid green, any method
@@ -596,7 +596,7 @@ class OrdersTest extends TestCase
         $referral = $this->placeOk($this->orderData([$this->uploadPdf(10, $user)['uuid']]), $user);
         $this->assertSame('referral', $referral->discount_source);
         $this->actingAs($user)->get(route('account.orders.show', $referral->id))->assertOk()
-            ->assertSeeInOrder([__('messages.orders.summary.discount'), e(__('messages.orders.summary.discount_referral'))], false);
+            ->assertSeeInOrder([__('orders.summary.discount'), e(__('orders.summary.discount_referral'))], false);
     }
 
     public function test_payment_instructions_and_pay_now_only_while_the_order_can_be_paid(): void
@@ -608,8 +608,8 @@ class OrdersTest extends TestCase
         foreach (['instapay' => '01111111111', 'wallet' => '01222222222'] as $method => $number) {
             $order = $this->placeOk($this->orderData([$this->uploadPdf(1)['uuid']], ['payment_method' => $method]));
             // active and unpaid: amount, number, Copy, Send screenshot + "Pay now" in the summary card (to #payment)
-            $page($order)->assertSee('data-pay-box', false)->assertSee('id="payment"', false)->assertSee($number)->assertSee(__('messages.orders.show.pay_whatsapp'))
-                ->assertSee('data-pay-now', false)->assertSee(__('messages.orders.show.pay_now'));
+            $page($order)->assertSee('data-pay-box', false)->assertSee('id="payment"', false)->assertSee($number)->assertSee(__('orders.show.pay_whatsapp'))
+                ->assertSee('data-pay-now', false)->assertSee(__('orders.show.pay_now'));
             foreach ([\Modules\OrderModule\app\Models\OrderStatus::PRINTING, \Modules\OrderModule\app\Models\OrderStatus::OUT_FOR_DELIVERY] as $key) {
                 $order->update(['order_status_id' => $statuses->idFor($key)]);
                 $page($order->fresh())->assertSee('data-pay-box', false)->assertSee('data-pay-now', false);
@@ -623,10 +623,10 @@ class OrdersTest extends TestCase
             foreach ([\Modules\OrderModule\app\Models\OrderStatus::NOT_COLLECTED, \Modules\OrderModule\app\Models\OrderStatus::CANCELLED] as $key) {
                 $order->update(['order_status_id' => $statuses->idFor($key)]);
                 // closed: method + payment status only, the status message with its WhatsApp button
-                $page($order->fresh())->assertDontSee('data-pay-box', false)->assertDontSee('data-pay-now', false)->assertDontSee($number)->assertDontSee(__('messages.orders.show.pay_whatsapp'))
-                    ->assertSee(__('messages.orders.payment_methods.' . $method))->assertSee('order-pay-status--unpaid', false)
-                    ->assertSee(__('messages.orders.status_messages.' . $key))
-                    ->assertSee(rawurlencode(__('messages.orders.whatsapp_status_text.' . $key, ['code' => $order->code])), false);
+                $page($order->fresh())->assertDontSee('data-pay-box', false)->assertDontSee('data-pay-now', false)->assertDontSee($number)->assertDontSee(__('orders.show.pay_whatsapp'))
+                    ->assertSee(__('orders.payment_methods.' . $method))->assertSee('order-pay-status--unpaid', false)
+                    ->assertSee(__('orders.status_messages.' . $key))
+                    ->assertSee(rawurlencode(__('orders.whatsapp_status_text.' . $key, ['code' => $order->code])), false);
             }
         }
 

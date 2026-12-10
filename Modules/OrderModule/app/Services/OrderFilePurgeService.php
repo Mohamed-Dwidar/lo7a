@@ -80,8 +80,8 @@ class OrderFilePurgeService
             $this->orderRepository->save($order);
         }
         if ($count > 0) {
-            $this->orderAdminService->note($order, $by, __('messages.orders.admin.logs.purged', [
-                'files' => trans_choice('messages.orders.files_count', $count, ['count' => $count]), 'size' => Str::fileSize($size)]));
+            $this->orderAdminService->note($order, $by, __('orders.admin.logs.purged', [
+                'files' => trans_choice('orders.files_count', $count, ['count' => $count]), 'size' => Str::fileSize($size)]));
         }
         $result['files'] += $count;
         $result['size'] += $size;

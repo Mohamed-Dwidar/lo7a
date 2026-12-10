@@ -52,7 +52,7 @@ class ExtrasTest extends TestCase
         $this->get(route('admin.extras.edit', $extra->id))->assertOk()
             ->assertSee('name="name"', false)->assertSee('name="applies_to"', false)->assertSee('name="delivery_fee"', false);
         $this->putJson(route('admin.extras.update', $extra->id), $this->extraData(['name' => 'Rush service', 'applies_to' => 'order', 'price' => '100', 'delivery_fee' => '0']))
-            ->assertOk()->assertJsonPath('row.applies_to', __('messages.extras.applies_to.order'))->assertJsonPath('row.price', '100.00 EGP per order');
+            ->assertOk()->assertJsonPath('row.applies_to', __('extras.applies_to.order'))->assertJsonPath('row.price', '100.00 EGP per order');
         $extra->refresh();
         $this->assertSame(['Rush service', 'order', '100.00', '0.00'], [$extra->name, $extra->applies_to, $extra->price, $extra->delivery_fee]);
 

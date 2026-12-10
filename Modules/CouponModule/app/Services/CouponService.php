@@ -25,7 +25,7 @@ use Modules\StudentModule\app\Models\Student;
  *  - restoreForOrder(): an admin reopens the cancelled order: its use is stored again, without any check
  *  - updateForOrder(): an admin fixed the order's pages: its use gets the new base / discount
  * A coupon and the referral discount never go together: with a coupon, ReferralService::refereeDiscount(..., true) is 0
- * (show messages.coupons.referral_removed when the student had that discount).
+ * (show coupons.referral_removed when the student had that discount).
  * Once a coupon has uses, its code, type and value are locked (lockedFields()).
  */
 class CouponService
@@ -171,32 +171,32 @@ class CouponService
     private function refusal(?Coupon $coupon, Student $student, float $base, ?int $orderId): ?string
     {
         if (! $coupon) {
-            return __('messages.coupons.errors.not_found');
+            return __('coupons.errors.not_found');
         }
         if (! $coupon->is_active) {
-            return __('messages.coupons.errors.inactive');
+            return __('coupons.errors.inactive');
         }
         if ($coupon->starts_at && now()->lt($coupon->starts_at->copy()->startOfDay())) {
-            return __('messages.coupons.errors.not_started', ['date' => $coupon->starts_at->format('Y-m-d')]);
+            return __('coupons.errors.not_started', ['date' => $coupon->starts_at->format('Y-m-d')]);
         }
         if ($coupon->expires_at && now()->gt($coupon->expires_at->copy()->endOfDay())) {
-            return __('messages.coupons.errors.expired', ['date' => $coupon->expires_at->format('Y-m-d')]);
+            return __('coupons.errors.expired', ['date' => $coupon->expires_at->format('Y-m-d')]);
         }
         if ($coupon->usage_limit !== null && $this->usageRepository->countForCoupon($coupon->id) >= $coupon->usage_limit) {
-            return __('messages.coupons.errors.used_up');
+            return __('coupons.errors.used_up');
         }
         if ($coupon->per_student_limit !== null && $this->usageRepository->countForStudent($coupon->id, $student->id) >= $coupon->per_student_limit) {
-            return __('messages.coupons.errors.already_used');
+            return __('coupons.errors.already_used');
         }
         if ($coupon->first_order_only) {
             // the order being redeemed may already be marked as the first one (ReferralService::registerFirstOrder())
             $firstOrderId = $this->couponRepository->firstOrderIdOf($student->id);
             if ($firstOrderId !== null && $firstOrderId !== $orderId) {
-                return __('messages.coupons.errors.first_order_only');
+                return __('coupons.errors.first_order_only');
             }
         }
         if ($coupon->min_order_amount !== null && round($base, 2) < (float) $coupon->min_order_amount) {
-            return __('messages.coupons.errors.min_order', ['amount' => Str::money($coupon->min_order_amount)]);
+            return __('coupons.errors.min_order', ['amount' => Str::money($coupon->min_order_amount)]);
         }
 
         return null;
@@ -241,7 +241,7 @@ class CouponService
         $percent = rtrim(rtrim(number_format((float) $coupon->value, 2), '0'), '.') . '%';
 
         return $coupon->max_discount === null ? $percent
-            : __('messages.coupons.percent_max', ['percent' => $percent, 'max' => Str::money($coupon->max_discount)]);
+            : __('coupons.percent_max', ['percent' => $percent, 'max' => Str::money($coupon->max_discount)]);
     }
 
     // "12 / 100" or "12 / ∞"
@@ -259,10 +259,10 @@ class CouponService
         $to = $coupon->expires_at?->format('Y-m-d');
 
         return match (true) {
-            $from && $to => __('messages.coupons.dates.between', ['from' => $from, 'to' => $to]),
-            (bool) $from => __('messages.coupons.dates.from', ['from' => $from]),
-            (bool) $to => __('messages.coupons.dates.until', ['to' => $to]),
-            default => __('messages.coupons.dates.any'),
+            $from && $to => __('coupons.dates.between', ['from' => $from, 'to' => $to]),
+            (bool) $from => __('coupons.dates.from', ['from' => $from]),
+            (bool) $to => __('coupons.dates.until', ['to' => $to]),
+            default => __('coupons.dates.any'),
         };
     }
 

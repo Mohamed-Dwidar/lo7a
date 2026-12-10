@@ -150,11 +150,11 @@ class Order extends Model
     {
         $state = $this->paymentState();
         if (! in_array($state, [self::PAYMENT_DUE, self::PAYMENT_REFUND], true)) {
-            return __('messages.orders.payment_statuses.' . $state);
+            return __('orders.payment_statuses.' . $state);
         }
         $money = fn ($amount) => str_replace(' ', "\u{00A0}", Str::money($amount));
 
-        return __('messages.orders.payment_amounts.' . $state, ['paid' => $money($this->paid_amount), 'amount' => $money(abs($this->paymentDifference()))]);
+        return __('orders.payment_amounts.' . $state, ['paid' => $money($this->paid_amount), 'amount' => $money(abs($this->paymentDifference()))]);
     }
 
     // paid - what the order costs (0 without a payment). A cancelled order costs nothing: all that was paid goes back.

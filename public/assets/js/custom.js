@@ -8,7 +8,7 @@
  *   - [data-copy="#input"]: copy the value of an input (e.g. the referral link)
  *   - [data-generate-code="#input"]: fill the input with a random code (e.g. a coupon code)
  *   - input[data-no-spaces]: spaces can't be typed or pasted (e.g. a coupon code)
- * UI texts come from window.lo7a.lang (messages.js in lang/{locale}/messages.php, set in partials/body-scripts); t('key', {name: value}).
+ * UI texts come from window.lo7a.lang (lang/{locale}/js.php, set in partials/body-scripts); t('key', {name: value}).
  */
 
 // ------------------------------------------------------------------

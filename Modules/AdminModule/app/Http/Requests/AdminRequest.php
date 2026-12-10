@@ -27,7 +27,7 @@ class AdminRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.admins.attributes');
+        return __('admins.attributes');
     }
 
     public function authorize(): bool

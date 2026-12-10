@@ -104,7 +104,7 @@ class StudentAdminService
         } catch (\Throwable $e) {
             report($e);
 
-            return __('messages.students.link_failed');
+            return __('students.link_failed');
         }
 
         return $status === Password::RESET_LINK_SENT ? null : __($status);
@@ -116,7 +116,7 @@ class StudentAdminService
         return DB::transaction(function () use ($id) {
             $student = $this->studentRepository->findLocked($id);
             if (! $this->canDelete($student)) {
-                return __('messages.students.in_use');
+                return __('students.in_use');
             }
             $student->delete();
 

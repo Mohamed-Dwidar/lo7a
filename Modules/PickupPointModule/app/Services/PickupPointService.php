@@ -85,7 +85,7 @@ class PickupPointService
     {
         $point = $this->findOne($id);
         if ($this->pickupPointRepository->isUsedByStudents($point->id)) {
-            return __('messages.pickup_points.in_use');
+            return __('pickup_points.in_use');
         }
 
         $point->delete();

@@ -1,6 +1,6 @@
 # 01 — Overview
 
-> What Lo7a is and the rules the code follows. Tables and flows: `02-database-and-flows.md`. Layouts, partials and JS: `03-layouts-and-views.md`. Current state and the session log: `../progress.md`.
+> What Lo7a is and the rules the code follows. Tables and flows: `02-database-and-flows.md`. Layouts, partials and JS: `03-layouts-and-views.md`. Module decisions and dependencies: `04-decisions.md`. Current state and the session log: `../progress.md`.
 
 ---
 
@@ -50,7 +50,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
   - `SafeMorphHelper`: a morphTo that returns null for an unknown or empty type
   - `LocalizedHelper`: maps `name_ar` / `name_en` to `->name`
   - `UploaderHelper`: needs `intervention/image`, which is not installed yet
-- `app/Providers/AppServiceProvider.php`: the `Str::humanize()`, `Str::money()` (`1,250.50 EGP`, `messages.ui.money`), `Str::fileSize()` (`3.1 MB`; not `Number::fileSize`, which needs the intl extension) and date macros `Str::date()` / `Str::dateTime()` / `Str::shortDate()` (`messages.ui.formats`, Carbon `translatedFormat` in the app locale) and `Gate::before` for super-admin
+- `app/Providers/AppServiceProvider.php`: the `Str::humanize()`, `Str::money()` (`1,250.50 EGP`, `ui.money`), `Str::fileSize()` (`3.1 MB`; not `Number::fileSize`, which needs the intl extension) and date macros `Str::date()` / `Str::dateTime()` / `Str::shortDate()` (`ui.formats`, Carbon `translatedFormat` in the app locale) and `Gate::before` for super-admin
 - `app/Repositories/Concerns/SortOrderQueries` + `app/Services/Concerns/ReordersRows`: drag and drop order of an admin list (a repository uses the first, its service the second and gives `sortRepository()`; `nextSortOrder()` puts a new row last)
 - `app/Http/Requests/RowActiveRequest` (row toggle) and `ReorderRequest` (abstract, a subclass sets `$table`)
 - `database/fixes/`: data-fix SQL files named `YYYY-MM-DD-<what>.sql`. Claude writes and tests them on the local DB; the user runs them on the server.
@@ -69,12 +69,13 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 ## Language
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
-- **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
+- **All UI texts** go in one file per section, `lang/en/<section>.php`, used as `__('<section>.<key>')`. There are no `lang` folders inside modules.
   - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `students` (admin screens), `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `admins`, `roles`, `permissions`.
-  - A new feature adds its own section.
-- **JS texts** go in `messages.js` and are read with `t('key', {name})`.
-- **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
-- **Other lang files** are Laravel's own groups only (`auth`, `passwords`, `validation`, `pagination`), present in both languages.
+  - `auth.php` also holds Laravel's own `failed` / `password` / `throttle`.
+  - A new feature adds its own file. Never name a section like one of Laravel's groups below.
+- **JS texts** go in `lang/{locale}/js.php` (printed as `window.lo7a.lang`) and are read with `t('key', {name})`.
+- **`lang/ar/`** has the same files and keys. Add or change a key in both files.
+- **Other lang files** are Laravel's own groups only (`passwords`, `validation`, `pagination`), present in both languages.
 - **Direction** comes from the locale (`config('layoutmodule.rtl_locales')` = `['ar']`); never hard-code `dir`.
 - Code, DB and comments are in English.
 
@@ -104,7 +105,7 @@ What is already built for this is listed in `03` §6.
 - **Validation:** Form Requests; use `validated()` only.
 - **Admin screens:**
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
-  - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `messages.permissions`.
+  - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
 - **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, coupons …), not for pivot / log / child rows or money records (orders are cancelled, never deleted). Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Not soft deleted on purpose: `order_statuses` (fixed rows), the order tables (`orders`, `order_files`, `order_extras`, `order_status_logs`: money records, an order is cancelled, never deleted; `order_uploads`: temporary, deleted by the cleanup), `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited) / `coupon_usages` (the use of a cancelled order is deleted).
 - **Forms (user, 2026-12-11):** every form (admin popups and pages, student and auth pages) follows this layout:
@@ -117,7 +118,7 @@ What is already built for this is listed in `03` §6.
   - Compact: no extra headings, dividers, empty columns or spacing between fields, unless the form has clearly separate sections (e.g. settings groups). A hint only when the label isn't enough, one short line.
   - Example (Add paper size): Name; Width + Height; Active.
 - **Select labels:** shown exactly as written in the lang files or the DB (sentence case, e.g. "Fixed amount"); never auto-capitalised. A select never shows raw keys.
-- **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`. No number input (price, amount, discount, percent, size …) is full width (user): the `field` partial makes every `type => number` narrow (`.field-number`, max 220px); give it its unit with `'money' => true` (currency) or `'addon'` (`messages.ui.units.*`). Settings: `'money' => true` / `'unit' => 'percent'` in `DEFINITIONS`. Hand-made inputs: `.field-number` (+ `.input-group` and the addon). A change to `students.balance` happens in the same DB transaction as the reward / payout rows, with the student row locked (`lockForUpdate`).
+- **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`. No number input (price, amount, discount, percent, size …) is full width (user): the `field` partial makes every `type => number` narrow (`.field-number`, max 220px); give it its unit with `'money' => true` (currency) or `'addon'` (`ui.units.*`). Settings: `'money' => true` / `'unit' => 'percent'` in `DEFINITIONS`. Hand-made inputs: `.field-number` (+ `.input-group` and the addon). A change to `students.balance` happens in the same DB transaction as the reward / payout rows, with the student row locked (`lockForUpdate`).
 - **Dates and counts on screens:** never raw `Y-m-d`: human dates through the `Str::date*` macros ("Thu, 10 Dec 2026 · 1:30 PM", a no-break space before the dot); counts through `trans_choice` (1 page / 2 pages; Arabic lines have the 1 / 2 / 3–10 / 11+ forms).
 - **Order prices (decided 2026-12-10):** an order line stores a snapshot of its unit price, extras and delivery fee at order time; never read live prices for old orders. The discount rule is a snapshot too (`discount_type` / `discount_rate` / `discount_max`), so an admin page fix recalculates from the order's own numbers. Prices are computed on the server only (`OrderPricingService`); the browser shows what `account.orders.quote` returns.
 - **Files from students:** private disk only (`storage/app/private`, never a public URL); uploads are temporary until an order takes them. A super-admin may purge the files of old closed orders: the rows stay (`purged_at`), every screen shows "File removed".

@@ -33,6 +33,6 @@ class SettingAdminModuleController extends Controller
     {
         $this->settingService->set($request->validated());
 
-        return response()->json(['message' => __('messages.settings.saved')]);
+        return response()->json(['message' => __('settings.saved')]);
     }
 }

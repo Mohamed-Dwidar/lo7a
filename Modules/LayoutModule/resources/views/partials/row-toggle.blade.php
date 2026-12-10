@@ -12,9 +12,9 @@
     @csrf
     @method($method ?? 'PATCH')
     <input type="hidden" name="{{ $name }}" value="{{ $off ?? 0 }}">
-    <div class="form-check form-switch mb-0" title="{{ $title ?? ($checked ? __('messages.ui.toggle.deactivate') : __('messages.ui.toggle.activate')) }}">
+    <div class="form-check form-switch mb-0" title="{{ $title ?? ($checked ? __('ui.toggle.deactivate') : __('ui.toggle.activate')) }}">
         <input type="checkbox" name="{{ $name }}" value="{{ $on ?? 1 }}" class="{{ config('layoutmodule.form.switch') }}" id="toggle-{{ $name }}-{{ $row }}" @checked($checked)>
-        <label class="form-check-label" for="toggle-{{ $name }}-{{ $row }}">{{ $checked ? $onLabel ?? __('messages.ui.toggle.on') : $offLabel ?? __('messages.ui.toggle.off') }}</label>
+        <label class="form-check-label" for="toggle-{{ $name }}-{{ $row }}">{{ $checked ? $onLabel ?? __('ui.toggle.on') : $offLabel ?? __('ui.toggle.off') }}</label>
         <span class="spinner-border spinner-border-sm row-toggle__spinner" aria-hidden="true"></span>
     </div>
 </form>

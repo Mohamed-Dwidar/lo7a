@@ -1,0 +1,35 @@
+<?php
+
+// custom.js + datatables.js, given to them as window.lo7a.lang (layoutmodule::partials.body-scripts)
+return [
+    'confirm_title' => 'هل أنت متأكد؟',
+    'yes' => 'نعم',
+    'cancel' => 'إلغاء',
+    'page_not_found' => 'غير موجودة، ربما تم حذفها',
+    'page_forbidden' => 'ليس لديك صلاحية لفتحها',
+    'server_error' => 'خطأ في الخادم :status',
+    'page_error' => 'خطأ في الصفحة: :message',
+    'page_failed' => 'تعذر فتح الصفحة (:reason).',
+    'check_data' => 'من فضلك راجع البيانات.',
+    'record_not_found' => 'هذا السجل غير موجود، ربما تم حذفه.',
+    'forbidden' => 'ليس لديك صلاحية لهذا الإجراء.',
+    'error' => 'حدث خطأ، حاول مرة أخرى.',
+    'connection' => 'تعذر الاتصال بالخادم، حاول مرة أخرى.',
+    'copied' => 'تم النسخ.',
+    'copy_failed' => 'تعذر النسخ، انسخه يدوياً.',
+    'table' => [
+        'empty' => 'لا توجد بيانات.',
+        'zero' => 'لا توجد نتائج مطابقة للبحث.',
+        'loading' => 'جاري التحميل...',
+        'length' => '_MENU_ في الصفحة',
+        'info' => 'عرض _START_ إلى _END_ من _TOTAL_ سجل',
+        'info_empty' => 'لا توجد سجلات',
+        'info_filtered' => '(من أصل _MAX_)',
+        'first' => '«',
+        'last' => '»',
+        'next' => '‹',
+        'previous' => '›',
+        'drag' => 'اسحب لتغيير الترتيب',
+        'failed' => 'تعذر تحميل البيانات، حاول مرة أخرى.',
+    ],
+];

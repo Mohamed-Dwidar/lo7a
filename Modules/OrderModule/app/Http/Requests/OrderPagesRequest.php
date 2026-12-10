@@ -19,6 +19,6 @@ class OrderPagesRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['pages' => __('messages.orders.attributes.pages')];
+        return ['pages' => __('orders.attributes.pages')];
     }
 }

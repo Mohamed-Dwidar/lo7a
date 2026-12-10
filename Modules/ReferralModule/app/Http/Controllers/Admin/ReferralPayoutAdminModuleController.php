@@ -52,7 +52,7 @@ class ReferralPayoutAdminModuleController extends Controller
             ->addColumn('student', fn ($payout) => '<a href="' . route('admin.referrals.show', $payout->student_id) . '">' . e($payout->student_name) . '</a>'
                 . '<div class="small text-muted" dir="ltr">' . e($payout->student_phone) . '</div>')
             ->addColumn('amount_text', fn ($payout) => e(Str::money($payout->amount)))
-            ->addColumn('method_text', fn ($payout) => e(__('messages.referrals.methods.' . $payout->method)))
+            ->addColumn('method_text', fn ($payout) => e(__('referrals.methods.' . $payout->method)))
             ->editColumn('reference', fn ($payout) => e($payout->reference ?: '—'))
             ->addColumn('paid_by_name', fn ($payout) => e($payout->paidBy?->displayName() ?? '—'))
             ->rawColumns(['student'])

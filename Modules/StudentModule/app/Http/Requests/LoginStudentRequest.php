@@ -25,7 +25,7 @@ class LoginStudentRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('messages.auth.attributes');
+        return __('auth.attributes');
     }
 
     public function authorize(): bool

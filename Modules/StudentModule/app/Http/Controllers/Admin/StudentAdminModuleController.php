@@ -68,7 +68,7 @@ class StudentAdminModuleController extends Controller
             ->addColumn('orders_text', fn ($student) => (int) $student->orders_count)
             ->addColumn('paid_text', fn ($student) => $this->moneyHtml($student->paid_total))
             ->addColumn('last_order_text', fn ($student) => $student->last_order_at ? e(Str::date($student->last_order_at))
-                : '<span class="text-muted">' . e(__('messages.students.no_orders')) . '</span>')
+                : '<span class="text-muted">' . e(__('students.no_orders')) . '</span>')
             ->addColumn('balance_text', fn ($student) => $this->moneyHtml($student->balance, 'fw-bold text-primary'))
             ->addColumn('registered_text', fn ($student) => e(Str::date($student->created_at)))
             ->addColumn('active_html', fn ($student) => view('studentmodule::admin.students.partials.active-toggle', compact('student'))->render())
@@ -131,7 +131,7 @@ class StudentAdminModuleController extends Controller
         $sent = $this->studentService->create($request->validated());
 
         return response()->json([
-            'message' => __($sent ? 'messages.students.created' : 'messages.students.created_no_email'),
+            'message' => __($sent ? 'students.created' : 'students.created_no_email'),
             'reload' => true,
             'redirect' => route('admin.students.index'),
         ]);
@@ -161,7 +161,7 @@ class StudentAdminModuleController extends Controller
     private function changed(Request $request, $id, string $message)
     {
         return response()->json([
-            'message' => __('messages.students.' . $message),
+            'message' => __('students.' . $message),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.students.show', $id),
         ]);
@@ -173,7 +173,7 @@ class StudentAdminModuleController extends Controller
             return response()->json(['message' => $error], 422);
         }
 
-        return response()->json(['message' => __('messages.students.link_sent')]);
+        return response()->json(['message' => __('students.link_sent')]);
     }
 
     public function destroy($id)
@@ -183,7 +183,7 @@ class StudentAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.students.deleted'),
+            'message' => __('students.deleted'),
             'redirect' => route('admin.students.index'),
         ]);
     }

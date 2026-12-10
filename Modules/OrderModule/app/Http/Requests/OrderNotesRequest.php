@@ -19,6 +19,6 @@ class OrderNotesRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['admin_notes' => __('messages.orders.admin.attributes.admin_notes')];
+        return ['admin_notes' => __('orders.admin.attributes.admin_notes')];
     }
 }

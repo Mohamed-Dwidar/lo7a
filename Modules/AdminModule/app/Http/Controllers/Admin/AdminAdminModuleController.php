@@ -63,7 +63,7 @@ class AdminAdminModuleController extends Controller
             ->orderColumn('name', 'admins.name $1')
             ->orderColumn('email', 'users.email $1')
             ->orderColumn('created_at', 'admins.created_at $1')
-            ->addColumn('role', fn ($admin) => e(collect($admin->user?->roles)->map(fn ($role) => $this->roleService->label($role->name))->implode(__('messages.ui.list_separator'))))
+            ->addColumn('role', fn ($admin) => e(collect($admin->user?->roles)->map(fn ($role) => $this->roleService->label($role->name))->implode(__('ui.list_separator'))))
             ->addColumn('status_html', fn ($admin) => view('layoutmodule::partials.status-badge', ['status' => $admin->status])->render())
             ->addColumn('created', fn ($admin) => $admin->created_at?->format('Y-m-d'))
             ->addColumn('actions', fn ($admin) => view('adminmodule::admin.admins.partials.row-actions', compact('admin'))->render())
@@ -90,7 +90,7 @@ class AdminAdminModuleController extends Controller
         $this->adminService->create($request->validated());
 
         return response()->json([
-            'message' => __('messages.admins.created'),
+            'message' => __('admins.created'),
             'reload' => true,
             'redirect' => route('admin.admins.index'),
         ]);
@@ -110,7 +110,7 @@ class AdminAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.admins.updated'),
+            'message' => __('admins.updated'),
             'row' => $this->row($request, $id),
             'redirect' => route('admin.admins.index'),
         ]);
@@ -123,7 +123,7 @@ class AdminAdminModuleController extends Controller
         }
 
         return response()->json([
-            'message' => __('messages.admins.deleted'),
+            'message' => __('admins.deleted'),
             'row' => null,
             'redirect' => route('admin.admins.index'),
         ]);
@@ -136,6 +136,6 @@ class AdminAdminModuleController extends Controller
 
     private function statusOptions(): array
     {
-        return array_combine(Userable::STATUSES, array_map(fn ($status) => __('messages.ui.status.' . $status), Userable::STATUSES));
+        return array_combine(Userable::STATUSES, array_map(fn ($status) => __('ui.status.' . $status), Userable::STATUSES));
     }
 }
