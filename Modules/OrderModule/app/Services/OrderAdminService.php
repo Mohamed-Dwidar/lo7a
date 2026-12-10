@@ -36,28 +36,44 @@ class OrderAdminService
 
     /* ---------------- list ---------------- */
 
+    // the list's tabs that are not one status: every order still in work, and those of them delivered today
+    const TAB_ACTIVE = 'active';
+    const TAB_TODAY = 'today';
+
     public function listQuery()
     {
         return $this->orderRepository->adminListQuery();
     }
 
-    // $filters: OrderRepository::applyAdminFilters() + status (a key)
+    // $filters: OrderRepository::applyAdminFilters() + status (a tab: TAB_ACTIVE, TAB_TODAY or a status key; anything else = all)
     public function applyFilters($query, array $filters)
     {
         $this->orderRepository->applyAdminFilters($query, $filters);
-        if (in_array($filters['status'] ?? null, OrderStatus::KEYS, true)) {
-            $query->where('orders.order_status_id', $this->statusService->idFor($filters['status']));
+        $tab = $filters['status'] ?? null;
+        if (in_array($tab, [self::TAB_ACTIVE, self::TAB_TODAY], true)) {
+            $query->whereIn('orders.order_status_id', $this->statusService->activeIds());
+            if ($tab === self::TAB_TODAY) {
+                $this->orderRepository->whereDeliveryOn($query, Carbon::today());
+            }
+        } elseif (in_array($tab, OrderStatus::KEYS, true)) {
+            $query->where('orders.order_status_id', $this->statusService->idFor($tab));
         }
 
         return $query;
     }
 
-    // the numbers on the status tabs with the other filters applied: ['all' => n, status key => n]
+    // the numbers on the tabs with the other filters applied: ['active' => n, 'today' => n, 'all' => n, status key => n]
     public function statusCounts(array $filters): array
     {
         $counts = $this->orderRepository->countByStatus($filters);
+        $today = $this->orderRepository->countByStatus($filters, Carbon::today());
+        $active = array_flip($this->statusService->activeIds());
 
-        return ['all' => array_sum($counts)]
+        return [
+            self::TAB_ACTIVE => array_sum(array_intersect_key($counts, $active)),
+            self::TAB_TODAY => array_sum(array_intersect_key($today, $active)),
+            'all' => array_sum($counts),
+        ]
             + $this->statusService->all()->map(fn (OrderStatus $status) => $counts[$status->id] ?? 0)->all();
     }
 

@@ -134,10 +134,20 @@ class OrderRepository extends BaseRepository
         return $query;
     }
 
-    // [order_status_id => number of orders] with these filters
-    public function countByStatus(array $filters): array
+    // orders whose delivery time is on this day
+    public function whereDeliveryOn($query, Carbon $day)
+    {
+        return $query->whereBetween('orders.delivery_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()]);
+    }
+
+    // [order_status_id => number of orders] with these filters ($day: only the orders delivered on it)
+    public function countByStatus(array $filters, ?Carbon $day = null): array
     {
         $query = DB::table('orders')->join('students', 'students.id', '=', 'orders.student_id');
+
+        if ($day) {
+            $this->whereDeliveryOn($query, $day);
+        }
 
         return $this->applyAdminFilters($query, $filters)
             ->selectRaw('orders.order_status_id, count(*) as orders_count')->groupBy('orders.order_status_id')

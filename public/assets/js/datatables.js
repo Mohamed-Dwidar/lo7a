@@ -19,6 +19,10 @@
  *   - [data-filter-tab][data-name][data-value] buttons -> set the hidden input with that name (status tabs)
  *   - [data-clear-button] (type=reset)  -> clears everything, disabled when nothing is applied, [data-count] badge
  *   - [data-initial="value"] on a filter -> its value when the list opens (e.g. from the URL), Clear still empties it
+ *   - [data-filter-tab][data-default-tab] -> the tab the list normally opens on (the page renders its value and .active): Clear goes
+ *     back to it, and it is not counted as a filter (without one, the default is the tab with an empty value)
+ *   - button[data-filters-panel][data-bs-target="#panel"] with a [data-panel-count] badge -> the number of filters applied inside that
+ *     collapsed panel (the CSS hides the badge while the panel is open)
  *   - [data-filter-tab][data-initial-tab] -> that tab chosen when the list opens (Clear goes back to the default tab)
  *   - <th data-visible-if="field"> -> the column is shown only while that filter has a value (e.g. the reservations Renewal column)
  *   - input[type=hidden][data-filter-keep] (+ its [data-filter-tab] buttons) -> a view choice, not a filter: sent, but not counted
@@ -29,6 +33,9 @@
  *   - drag a row by its handle (mouse or touch) -> PATCH {ids: [the page's row ids in their new order]}, answer {message}
  *   - only while no column order is chosen (the handles hide; click the header until its arrow is gone to get them back)
  *   - a failed save loads the page again (rows back in place)
+ *
+ * Clickable rows: <table ... data-row-link> -> a click anywhere on a row follows the a[data-row-link] inside it (Ctrl / Cmd / middle
+ *   click = a new tab); links, buttons and inputs of the row keep working, selecting text doesn't open it.
  *
  * Each row has id="row-{id}" (DT_RowId from the server). window.dataTables is used by the ajax forms (custom.js)
  * to update / remove one row without reloading the page.
@@ -201,6 +208,23 @@
         sync();
     }
 
+    // a click anywhere on a row opens its a[data-row-link] (data-row-link on the table)
+    function initRowLinks(tableEl) {
+        function open(e) {
+            if (e.defaultPrevented || e.button > 1 || e.target.closest('a, button, input, select, textarea, label, [data-bs-toggle]')) return;
+            var row = e.target.closest('tbody tr');
+            var link = row && row.querySelector('a[data-row-link]');
+            if (!link || String(window.getSelection())) return;
+            if (e.button === 1 || e.ctrlKey || e.metaKey || e.shiftKey) {
+                window.open(link.href, '_blank', 'noopener');
+            } else {
+                window.location.href = link.href;
+            }
+        }
+        tableEl.addEventListener('click', open);
+        tableEl.addEventListener('auxclick', open);
+    }
+
     function initDataTable(tableEl) {
         var form = tableEl.dataset.filters ? document.querySelector(tableEl.dataset.filters) : null;
         var searchInput = form ? form.querySelector('[name=search]') : null;
@@ -300,6 +324,10 @@
             initReorder(tableEl, table);
         }
 
+        if (tableEl.hasAttribute('data-row-link')) {
+            initRowLinks(tableEl);
+        }
+
         lists.push({
             table: table,
             filterValues: function () {
@@ -328,7 +356,25 @@
             return;
         }
 
+        // the value a tab filter goes back to: its [data-default-tab], else ''
+        function defaultTab(name) {
+            var tab = form.querySelector('[data-filter-tab][data-default-tab][data-name="' + name + '"]');
+            return tab ? tab.dataset.value : '';
+        }
+
+        // the number of filters applied inside a collapsed panel, on its button
+        function updatePanelCount() {
+            form.querySelectorAll('[data-filters-panel]').forEach(function (button) {
+                var badge = button.querySelector('[data-panel-count]');
+                var fields = form.querySelectorAll(button.dataset.bsTarget + ' [name]');
+                var count = Array.prototype.filter.call(fields, function (el) { return el.type === 'checkbox' ? el.checked : el.value !== ''; }).length;
+                badge.textContent = count;
+                badge.hidden = count === 0;
+            });
+        }
+
         function updateClearButton() {
+            updatePanelCount();
             if (!clearButton) {
                 return;
             }
@@ -346,7 +392,7 @@
                 if (name === 'date_to' || (name === 'date_from' && !dateSet) || (name === 'tab' && dateSet)) {
                     return;
                 }
-                count += values[name] !== '' ? 1 : 0;
+                count += values[name] !== defaultTab(name) ? 1 : 0;
             });
             clearButton.disabled = count === 0;
             var badge = clearButton.querySelector('[data-count]');
@@ -396,10 +442,10 @@
         form.addEventListener('reset', function () {
             setTimeout(function () {
                 // hidden inputs are not reset by the browser
-                form.querySelectorAll('input[type=hidden]:not([data-filter-keep])').forEach(function (input) { input.value = ''; });
+                form.querySelectorAll('input[type=hidden]:not([data-filter-keep])').forEach(function (input) { input.value = defaultTab(input.name); });
                 form.querySelectorAll('[data-filter-tab]').forEach(function (tab) {
                     if (form.querySelector('input[name="' + tab.dataset.name + '"][data-filter-keep]')) return;
-                    tab.classList.toggle('active', tab.dataset.value === '');
+                    tab.classList.toggle('active', tab.dataset.value === defaultTab(tab.dataset.name));
                 });
                 clearTimeout(timer);
                 columnsVisibility();

@@ -127,7 +127,7 @@ class OrdersAdminTest extends TestCase
         $this->assertSame([$late->id, $middle->id, $soon->id], $this->ids(['columns' => [['data' => 'delivery_html', 'name' => 'delivery_at', 'orderable' => 'true']], 'order' => [['column' => 0, 'dir' => 'desc']]]));
 
         $json = $this->listData();
-        $this->assertSame(['orders-all' => 3, 'orders-files_received' => 2, 'orders-printing' => 1, 'orders-out_for_delivery' => 0, 'orders-delivered' => 0,
+        $this->assertSame(['orders-active' => 3, 'orders-today' => 0, 'orders-all' => 3, 'orders-files_received' => 2, 'orders-printing' => 1, 'orders-out_for_delivery' => 0, 'orders-delivered' => 0,
             'orders-not_collected' => 0, 'orders-cancelled' => 0], $json['counts']);
         $row = $json['data'][1];
         $this->assertStringContainsString($middle->code, $row['code_html']);

@@ -107,6 +107,12 @@ class Order extends Model
         return $this->hasMany(OrderStatusLog::class)->orderBy('id');
     }
 
+    // the delivery time has passed and there is still work to do (status not final)
+    public function isLate(): bool
+    {
+        return ! $this->orderStatus->is_final && $this->delivery_at->isPast();
+    }
+
     public function canBeCancelledByStudent(): bool
     {
         return $this->status === OrderStatus::FILES_RECEIVED;

@@ -33,6 +33,12 @@ class OrderStatusService
         return $this->find($key)->id;
     }
 
+    // the ids of the statuses with work left to do (not final: files received, printing, out for delivery)
+    public function activeIds(): array
+    {
+        return $this->all()->where('is_final', false)->pluck('id')->values()->all();
+    }
+
     // the student's tracker steps (student_step 1..4), in step order
     public function trackerSteps(): Collection
     {

@@ -102,7 +102,7 @@ Module partials used by more than one page:
 | Order refund (popup) | the amount as text · Note |
 | Order delivery (popup) | Date + Time · Recipient name + mobile |
 | Order pages / notes (popup) | Pages (narrow) / Notes |
-| Orders list filters | Search + Filters + Clear · collapsed: Placed from / to + Delivery from / to · Pickup point + Zone + Paper type + Size · Payment method + status + Page count (4 a row from `lg`, 2 on phones) |
+| Orders list filters | Search + Filters + Clear · collapsed: Placed from / to + Delivery from / to · Pickup point + Zone + Paper type + Size · Payment method + status + Page review (all the same width: 4 a row from `lg`, 2 from `md`, 1 on phones) |
 | Settings: Delivery group | Zone delivery fee · Minimum time before delivery (hours) |
 
 CSS classes for form elements and menus come from `config('layoutmodule.form.*')` / `config('layoutmodule.menu.*')`. Don't hard-code them.
@@ -157,10 +157,12 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
   - The handle (40px, works with touch) drags a row; on drop it sends `PATCH {ids: [the page's row ids in the new order]}` (JSON, CSRF header) and toasts the answer's `message`. A failed save redraws the page.
   - Only while no column order is chosen: the handle column hides otherwise. DataTables 2 leaves `[[col, ""]]` after the 3rd header click; that counts as no order (in JS and on the server).
   - No `data-order` on such a table: the server orders by `sort_order` when no column order is sent (yajra `->order()` callback, because yajra reads an empty direction as `desc`).
+- Clickable rows: `data-row-link` on the table + `a[data-row-link]` in the row: a click anywhere on the row follows that link (Ctrl / Cmd / middle click = new tab); links, buttons and inputs inside keep working.
 - Filters form:
   - `input[name=search]` searches while typing.
   - Other inputs and selects apply on change.
-  - `[data-filter-tab]` buttons fill a hidden filter input.
+  - `[data-filter-tab]` buttons fill a hidden filter input. `[data-default-tab]` on one = the tab Clear goes back to, not counted as a filter (default: the tab with an empty value); the page renders the hidden value and `.active` itself.
+  - `button[data-filters-panel][data-bs-target]` + a `[data-panel-count]` badge: the number of filters applied inside the collapsed panel, shown while it is closed.
   - `[data-initial]` gives a filter its starting value.
   - `[data-filter-keep]` marks a view choice: it is sent but not cleared.
   - `[data-clear-button]` clears all the filters.
@@ -212,7 +214,7 @@ The rules are in `01-overview.md`. Already built — in `custom.css` (section "R
 
 Admin-only classes (section "Forms" of `custom.css`): `.price-matrix` (+ `__corner`, `__size`: sticky first column; `__option`: the B&W / Color sub-header; `__cell`: one small 84px input; the table scrolls sideways) and `.settings-group` (+ `__title`).
 
-Section "Orders, admin side": `.status-tabs` (`__tab`, `__count` in the `--status-color`; scrolls sideways on phones), `.orders-table` (tighter cells, long names wrap through `data-class="align-middle text-wrap"` so the status column fits at 1440px), `.order-review-flag`, `.order-head` (+ `__actions`), `.order-page` (the layout's single card around it becomes a plain box through `.card:has(> .order-page)`, so the page has its own cards without changing the layout), `.order-overview--admin` (one row from `xl`, the date on its own row below), `.order-note-bar`, `.order-columns` (+ `__side`, `__log`: two columns from `xl`; below it one column with the log last, side cards 2 a row from `md`), `.order-section` (a card: `__head`, `__title` 16px), `.order-facts` (110px label column), `.admin-file` (+ `__actions`, `__printed`, `__unverified`), `.order-log` (+ `__item`, `__change`, `__note`).
+Section "Orders, admin side": `.status-tabs` (`__tab`, `__count` in the `--status-color`; scrolls sideways on phones), `.orders-table` (tighter cells, long names wrap through `data-class="align-middle text-wrap"` so the status column fits at 1440px; `tr.order-late` = soft red row), `.order-due` (+ `--late`, `__relative`: the delivery time cell), `.order-review-flag`, `.order-head` (+ `__actions`), `.order-page` (the layout's single card around it becomes a plain box through `.card:has(> .order-page)`, so the page has its own cards without changing the layout), `.order-overview--admin` (one row from `xl`, the date on its own row below), `.order-note-bar`, `.order-columns` (+ `__side`, `__log`: two columns from `xl`; below it one column with the log last, side cards 2 a row from `md`), `.order-section` (a card: `__head`, `__title` 16px), `.order-facts` (110px label column), `.admin-file` (+ `__actions`, `__printed`, `__unverified`), `.order-log` (+ `__item`, `__change`, `__note`).
 
 All in `custom.css`, section "Student theme", scoped to `body.student-theme`:
 - Background: CSS-only grid of 20px squares with a stronger line every 100px.

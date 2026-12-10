@@ -2116,7 +2116,41 @@ body.student-theme {
     text-align: center;
 }
 
-/* 9 columns: tighter cells, so the list fits a laptop without scrolling */
+/* the number of applied filters on the "Filters" button: only while its panel is closed */
+[data-filters-panel][aria-expanded="true"] > [data-panel-count] {
+    display: none;
+}
+
+/* rows that open their a[data-row-link] (datatables.js) */
+table[data-row-link] > tbody > tr:has(a[data-row-link]) {
+    cursor: pointer;
+}
+
+/* late orders: delivery time passed, status not final */
+.orders-table > tbody > tr.order-late {
+    --bs-table-bg: #fdf0ef;
+    --bs-table-hover-bg: #fbe3e1;
+}
+
+.order-due strong {
+    font-weight: 700;
+}
+
+.order-due__relative {
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+}
+
+.order-due--late,
+.order-due--late .order-due__relative {
+    color: #b42318;
+}
+
+.order-due--late .order-due__relative {
+    font-weight: 600;
+}
+
+/* 8 columns: tighter cells, so the list fits a laptop without scrolling */
 .orders-table > :not(caption) > * > * {
     padding-inline: .5rem;
 }

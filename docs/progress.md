@@ -17,7 +17,7 @@
   - orders phase A (2026-12-13): OrderModule (`orders`, `order_files`, `order_extras`, `order_status_logs`, `order_uploads` + FKs `students.first_order_id` / `referral_rewards.order_id` / `coupon_usages.order_id` → `orders`), private-disk uploads with a server page count (`PdfPageCounter`: pdfinfo → light parser → smalot/pdfparser), pdf.js in the browser, `OrderPricingService` (quote = place), `OrderService::place()` / `cancel()` wired to the coupon + referral hooks, student New order / My orders / order page, hourly `orders:clean-uploads`, setting `min_lead_hours`
   - orders follow-ups (2026-12-14): `order_statuses` table (key, color, icon, student_step, is_final; `orders.order_status_id`, log status ids), one shared colored status badge + colored tracker, owner-password-only PDFs accepted (`PdfStandardSecurity`), student file downloads, compact upload box, one-row file specs from 768px, My orders cards without file names
   - student order pages polish (2026-12-15 / 16, current state): human dates (`Str::date*`) + plurals everywhere; navbar active states; New order: 24/7 delivery slots (48 half hours, nearest allowed one preselected), summary = selections, totals (one Delivery line + "includes … handling", "Discount" + source), coupon, Confirm disabled until complete; B&W | Color buttons, per-file calc row, pickup fees / Free, no recent orders panel. Order page: status badge in the title, light summary card (date / delivery / total / payment + green "Pay now" → `#payment` with a 2s flash), soft payment badges (Paid green, cash "Pay on delivery" grey, InstaPay / wallet "Unpaid" amber), payment instructions only while payable (hidden for not collected / cancelled), WhatsApp "Contact us" in the not collected / cancelled message and "Send screenshot" in the payment box. My orders: Track (in progress) / View (final), 2-row card headers of equal height with a badge-sized "Contact us" on not collected cards, 12 per page
-  - orders phase B, admin side (2026-12-17): orders list (tabs with counts, filters), order page (status, cancel, payment, delivery, notes, printed switches, page fixes with recalculation, ZIP, timeline), referral approval, super-admin Order files purge
+  - orders phase B, admin side (2026-12-17): orders list (tabs Active (default) / Today / All / statuses with counts, late orders in red, clickable rows, filters), order page (status, cancel, payment, delivery, notes, printed switches, page fixes with recalculation, ZIP, timeline), referral approval, super-admin Order files purge
   - new logo files (2026-12-17): default on student pages, horizontal on the admin side
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
@@ -233,6 +233,7 @@
 ### OrderModule
 - **Last updated:** 2026-12-17
 - **Status:** Done:
+  - 2026-12-17 (orders list polish, user): tabs Active (default) / Today / All / statuses; columns Order (+ placed), Delivery time (+ "in 3h" / "Tomorrow" / "Late 11h"), Student, Files, Delivery, Total, Payment, Status; late rows red (`Order::isLate()`); equal filter widths, applied count on the Filters button; the whole row opens the order
   - 2026-12-17 (phase B, admin side; flows in `02`): `OrderAdminService`, `OrderZipService`, `OrderFilePurgeService`, `OrderPricingService::recalculate()`; `admin.orders.*` (`can:orders`), `admin.order_files.*` (super-admin); discount rule snapshot on orders; `OrdersAdminTest` (30)
   - 2026-12-17 (refund, user): "Mark as refunded" on the admin order page while a refund is owed (popup with the amount + optional note, `OrderAdminService::markRefunded()`, logged); a cancelled paid order is a refund of everything, refunded → no payment
   - 2026-12-17 (paid amount, user): `orders.paid_amount` / `paid_at` / `paid_by` replace `payment_status`; derived states unpaid / paid / due / refund (badge, list filter, log, student payment box asks for the rest)
@@ -285,6 +286,12 @@
 ---
 
 ## Session log
+
+### 2026-12-17 — Admin orders list polish
+- **Changed:** `OrderAdminService` tabs `active` / `today` + counts, `OrderStatusService::activeIds()`, `OrderRepository::whereDeliveryOn()`, `Order::isLate()`; list view, `partials/delivery-time` (new), `when` (one line), `code` (+ placed date); `datatables.js` `data-default-tab`, `data-filters-panel`, `data-row-link`; CSS; lang `orders.admin.active / today / relative` (en + ar). No new tests (UI); the tab counts in `OrdersAdminTest` updated, its 30 tests pass. Checked in headless Chrome at 375 / 768 / 1024 / 1440 on a temporary database
+- **Why:** User spec: late and active orders first, faster to open
+- **Affects:** OrderModule, LayoutModule (`datatables.js`, `custom.css`), lang, docs/context 02 / 03
+- **Commit:** pending
 
 ### 2026-12-17 — New logo files
 - **Changed:** the user's new `logo.png` + `logo-h.png`; new `layoutmodule::partials.logo` (`height`, `horizontal`, `class`, versioned URL) used by the sidebar, admin login, dashboard and the student layouts; `.brand-logo` / `.brand-logo--h` crop numbers; `AdminScreensTest` expects `logo-h.png` (148 pass). Checked at 375 / 768 / 1024 / 1440
@@ -350,10 +357,4 @@
 - **Changed:** price matrix flipped (sizes × types), B&W | Color inputs side by side, small, centred, EGP addon (`messages.ui.currency`); `th[data-fit]` on every Active / status / actions column; tighter row menu items (`.row-menu`); empty lists show "no data" / "no matching results" (`emptyMessage()`, DataTables 2.0.0 bug); `PaperPricesSeeder` (100–500 by size + type place, fills empty cells); `ZonesSeeder` (51 Alexandria areas, Janaklis between Louran and Gleem); extras list price "per file / per order" + header "Delivery fee (per order)". Tests: 61 pass. Local: prices re-seeded, zones seeded and ordered
 - **Why:** User requests after reviewing the pricing screens
 - **Affects:** LayoutModule (`datatables.js`, `row-menu`, `custom.css`), PaperModule (matrix view, seeder), ZoneModule (seeder), ExtraModule (list), lang (en + ar), DatabaseSeeder
-- **Commit:** cedbf82
-
-### 2026-12-10 — Pricing & settings back office
-- **Changed:** new modules PaperModule (paper types / sizes CRUD + price matrix, `can:pricing`), ExtraModule (extras; `pricing` edits price / active, super-admin the rest + create / delete), ZoneModule (zones, `can:zones`, fee hidden and synced from the setting), SettingModule (super-admin grouped settings page, cached `SettingService`, hidden order-limit features behind `config('settingmodule.features.order_limits')`). PickupPointModule: `delivery_fee` (migration, form, list). StudentModule: `student_addresses.area` → `zone_id` (migration, address form zone select, profile, tests). Permission `zones`; sidebar group "Pricing & settings"; shared `SortOrderQueries` / `ReordersRows` / `RowActiveRequest` / `ReorderRequest` (PickupPoint repository / service moved to the two traits; its own requests kept), `Str::money()`; lang sections `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings` (en + ar). Tests: `PaperPricingTest`, `ExtrasTest`, `ZonesTest`, `SettingsTest` + updated pickup / address tests (59 pass). Migrated + seeded locally (rollback checked)
-- **Why:** User spec: pricing data, delivery fees and settings before the orders module; order lines will store a snapshot of prices
-- **Affects:** new Paper / Extra / Zone / Setting modules, PickupPointModule, StudentModule (address), AdminModule (permission), LayoutModule (sidebar, CSS), DatabaseSeeder
 - **Commit:** cedbf82

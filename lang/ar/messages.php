@@ -828,7 +828,18 @@ return [
             'title' => 'الطلبات',
             'search' => 'ابحث بالطلب أو الطالب أو الموبايل',
             'empty' => 'لا توجد طلبات بعد.',
+            'active' => 'الجارية',
+            'today' => 'اليوم',
             'all' => 'الكل',
+            // how far the delivery time is (the list)
+            'relative' => [
+                'late' => 'متأخر :time',
+                'in' => 'بعد :time',
+                'tomorrow' => 'غدًا',
+                'minutes' => ':count د',
+                'hours' => ':count س',
+                'days' => ':count ي',
+            ],
             'filters' => 'الفلاتر',
             'needs_review' => 'عدد الصفحات يحتاج مراجعة',
             'unverified' => 'غير مؤكد',

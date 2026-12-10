@@ -828,7 +828,18 @@ return [
             'title' => 'Orders',
             'search' => 'Search by order, student or mobile',
             'empty' => 'No orders yet.',
+            'active' => 'Active',
+            'today' => 'Today',
             'all' => 'All',
+            // how far the delivery time is (the list)
+            'relative' => [
+                'late' => 'Late :time',
+                'in' => 'in :time',
+                'tomorrow' => 'Tomorrow',
+                'minutes' => ':countm',
+                'hours' => ':counth',
+                'days' => ':countd',
+            ],
             'filters' => 'Filters',
             'needs_review' => 'Page count needs review',
             'unverified' => 'unverified',
