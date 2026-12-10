@@ -5,13 +5,18 @@
 </li>
 @include('layoutmodule::partials.menu-item', ['route' => 'admin.dashboard', 'icon' => 'ph-gauge', 'label' => __('messages.ui.dashboard')])
 
-@can('orders')
+@canany(['orders', 'students'])
     <li class="pc-item pc-caption">
         <label>{{ __('messages.ui.menu.orders') }}</label>
         <i class="ph-duotone ph-package"></i>
     </li>
-    @include('layoutmodule::partials.menu-item', ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'icon' => 'ph-package', 'label' => __('messages.orders.admin.title')])
-@endcan
+    @can('orders')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'icon' => 'ph-package', 'label' => __('messages.orders.admin.title')])
+    @endcan
+    @can('students')
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'ph-student', 'label' => __('messages.students.title')])
+    @endcan
+@endcanany
 
 {{-- super-admin passes every @can (Gate::before), so @canany also shows the group to them --}}
 @canany(['pricing', 'zones', 'pickup_points'])

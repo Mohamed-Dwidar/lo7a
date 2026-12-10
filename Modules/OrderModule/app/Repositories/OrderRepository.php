@@ -72,18 +72,20 @@ class OrderRepository extends BaseRepository
     /* ---------------- admin ---------------- */
 
     // the admin list: with the student's name / phone (deleted students too), the number of files and boards
-    public function adminListQuery()
+    // ($studentId: only this student's orders)
+    public function adminListQuery(?int $studentId = null)
     {
         return Order::query()
             ->select('orders.*', 'students.name as student_name', 'students.phone as student_phone')
             ->selectSub(DB::table('order_files')->selectRaw('count(*)')->whereColumn('order_files.order_id', 'orders.id'), 'files_count')
             ->selectSub(DB::table('order_files')->selectRaw('coalesce(sum(pages * copies), 0)')->whereColumn('order_files.order_id', 'orders.id'), 'boards_count')
-            ->join('students', 'students.id', '=', 'orders.student_id');
+            ->join('students', 'students.id', '=', 'orders.student_id')
+            ->when($studentId !== null, fn ($query) => $query->where('orders.student_id', $studentId));
     }
 
     /**
      * The filters of the admin list on a query with students joined (empty ones are skipped): search, placed_from / placed_to /
-     * delivery_from / delivery_to (Carbon days, both included), pickup_point_id, zone_id, payment_method, payment_status
+     * delivery_from / delivery_to (Carbon days, both included), student_id, pickup_point_id, zone_id, payment_method, payment_status
      * (Order::PAYMENT_STATES, compared from paid_amount and total),
      * paper_type_id + paper_size_id (both = on the same file), review. The status is not here (the tabs count every status).
      */
@@ -105,7 +107,7 @@ class OrderRepository extends BaseRepository
                 $query->where($column, '<=', $filters[$name . '_to']->copy()->endOfDay());
             }
         }
-        foreach (['pickup_point_id', 'zone_id', 'payment_method'] as $column) {
+        foreach (['student_id', 'pickup_point_id', 'zone_id', 'payment_method'] as $column) {
             if (! empty($filters[$column])) {
                 $query->where('orders.' . $column, $filters[$column]);
             }

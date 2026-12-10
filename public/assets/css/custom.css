@@ -9,8 +9,21 @@
 @font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; }
 @font-face { font-family: 'Cairo'; src: url('../admin/fonts/Cairo/static/Cairo-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
 
+/* ---------- Text sizes (the template's are 14px) ---------- */
+:root {
+    --bs-body-font-size: .90rem;
+}
+
 body {
     font-family: 'Cairo', sans-serif;
+}
+
+p {
+    font-size: 15px;
+}
+
+.pc-sidebar .pc-link {
+    font-size: 15px;
 }
 
 /* ---------- Brand colors ---------- */
@@ -100,11 +113,39 @@ body[data-pc-preset] {
     padding-block: 10px;
 }
 
+/* ---------- Badges ---------- */
+/* green badges (Active, Paid, Rewarded): the template's pale teal text is hard to read; same green as the order "Paid" badge */
+.badge.bg-light-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
 /* ---------- Page header ---------- */
 .page-actions {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+}
+
+/* title_extra: a badge next to the title keeps a badge's size */
+.page-header-title h2 .badge {
+    font-size: .8rem;
+    vertical-align: middle;
+}
+
+/* a rare, dangerous action (delete): smaller, apart from the others behind a thin line */
+.page-actions__danger {
+    display: flex;
+    align-items: center;
+    margin-inline-start: .5rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--bs-border-color);
+}
+
+@media (pointer: coarse), (max-width: 1024.98px) {
+    .page-actions__danger .btn {
+        min-height: 40px;
+    }
 }
 
 /* ---------- List pages (DataTables) ---------- */
@@ -165,6 +206,11 @@ div.dt-container .dt-length {
 
 div.dt-container .dt-length select {
     width: auto;
+}
+
+/* no rows (datatables.js): only the message */
+div.dt-container.dt-no-rows .dt-layout-row:not(.dt-layout-table) {
+    display: none;
 }
 
 div.dt-container div.dt-processing {
@@ -381,6 +427,12 @@ table.data-table td.text-wrap {
     .form-select,
     div.dt-container .dt-length select {
         font-size: 1rem;
+    }
+
+    /* the same space under the top bar on every page, with or without buttons (the template: 15px / 30px) */
+    .page-header {
+        min-height: 0;
+        padding-top: 12px;
     }
 
     .page-header-title h2 {
@@ -613,42 +665,14 @@ body.student-theme {
     box-shadow: 3px 3px 0 var(--lo7a-accent);
 }
 
-.st-nav__links .nav-link {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    min-height: 44px;
-    font-weight: 600;
-    color: var(--st-ink);
-    border-bottom: 2px solid transparent;
-}
-
-.st-nav__links .nav-link.active,
-.st-nav__links .nav-link:hover {
-    color: var(--lo7a-accent);
-    border-bottom-color: var(--lo7a-accent);
-}
-
-.st-nav__links .nav-link.disabled {
-    color: rgba(var(--lo7a-dark-rgb), .45);
-}
-
-.st-soon {
-    font-size: .7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    border: 1px solid currentColor;
-    padding: 0 .3rem;
-}
-
 .st-nav__end {
     display: flex;
     align-items: center;
     gap: .5rem;
+    margin-inline-start: auto;
 }
 
-/* "New order" on the New order page: the theme's offset shadow + an underline, like the active nav link */
+/* "New order" on the New order page: the theme's offset shadow + an underline */
 .st-nav__new.active {
     box-shadow: 3px 3px 0 var(--lo7a-dark);
     text-decoration: underline;
@@ -2021,13 +2045,9 @@ body.student-theme {
     gap: .4rem;
 }
 
-/* solid green (the template's --bs-success is a pale teal in the student theme) */
+/* solid green (the template's --bs-success is a pale teal): "Mark as paid" (admin), "Pay now" (student) */
+.btn-green,
 .student-theme .order-pay-now {
-    position: relative;
-    min-height: 0;
-    padding: .25rem .6rem;
-    font-size: .8rem;
-    line-height: 1.3;
     --bs-btn-color: var(--lo7a-white);
     --bs-btn-bg: #15803d;
     --bs-btn-border-color: #15803d;
@@ -2038,6 +2058,14 @@ body.student-theme {
     --bs-btn-active-bg: #14532d;
     --bs-btn-active-border-color: #14532d;
     --bs-btn-focus-shadow-rgb: 21, 128, 61;
+}
+
+.student-theme .order-pay-now {
+    position: relative;
+    min-height: 0;
+    padding: .25rem .6rem;
+    font-size: .8rem;
+    line-height: 1.3;
 }
 
 /* the touch area stays 40px */
@@ -2075,9 +2103,9 @@ body.student-theme {
 
 /* ---------- Orders, admin side (ordermodule::admin.orders.*) ---------- */
 /* status tabs of a list ([data-filter-tab] buttons with counts): one line that scrolls sideways on narrow screens */
+/* tight on purpose: every tab fits at 1440px */
 .status-tabs {
     display: flex;
-    gap: .25rem;
     overflow-x: auto;
     border-bottom: 1px solid var(--bs-border-color);
     -webkit-overflow-scrolling: touch;
@@ -2087,7 +2115,7 @@ body.student-theme {
     --status-color: var(--lo7a-dark);
     flex: 0 0 auto;
     min-height: 44px;
-    padding: .4rem .75rem;
+    padding: .4rem .5rem;
     border: 0;
     border-bottom: 3px solid transparent;
     background: none;
@@ -2258,6 +2286,43 @@ table.orders-table td.text-wrap {
     border-inline-end: 0;
 }
 
+/* 4 numbers in a top card (the admin student page): 2 x 2 on phones, one row from md */
+.order-overview--stats {
+    --st-border-soft: var(--bs-border-color);
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.order-overview--stats .order-overview__item {
+    padding-inline: 1rem;
+}
+
+.order-overview--stats .order-overview__value {
+    font-size: 18px;
+}
+
+.order-overview__value.is-zero {
+    color: var(--bs-secondary-color);
+}
+
+/* the text colors of the due / refund payment badges */
+.order-overview__value.is-due {
+    color: #92400e;
+}
+
+.order-overview__value.is-refund {
+    color: #1e40af;
+}
+
+@media (min-width: 768px) {
+    .order-overview--stats {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .order-overview--stats .order-overview__item {
+        padding-inline: 25px;
+    }
+}
+
 /* internal notes (admins only), only when there are some */
 .order-note-bar {
     display: flex;
@@ -2360,6 +2425,12 @@ table.orders-table td.text-wrap {
 .order-facts dd {
     margin: 0;
     overflow-wrap: anywhere;
+}
+
+/* the admin student page: a long list of referred students scrolls inside its card */
+.student-referrals {
+    max-height: 260px;
+    overflow-y: auto;
 }
 
 /* text typed by people: keeps its line breaks, long words wrap */

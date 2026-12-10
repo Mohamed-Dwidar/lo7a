@@ -47,6 +47,14 @@ class Student extends Model implements Userable
         return $this->hasMany(StudentAddress::class);
     }
 
+    // the mobile number for a wa.me link, which wants the country code: 010… -> 2010… ('' without a number)
+    public function whatsappNumber(): string
+    {
+        $phone = (string) $this->phone;
+
+        return preg_replace('/\D/', '', str_starts_with($phone, '0') ? '2' . $phone : $phone);
+    }
+
     public function homeRoute(): string
     {
         return 'account.dashboard';

@@ -160,6 +160,8 @@ Then the student is logged in and sent to `account.profile.show` with `messages.
 
 The email is Laravel's default notification. Admins have no reset page.
 
+`sendResetLink()` takes an optional third argument (token → notification). A student added by an admin gets `SetPasswordNotification` ("Set your password") through it: same broker, token, page and 60 minutes; only the email text differs.
+
 ### Logout
 `POST account.logout` → `login`. `POST admin.logout` → `admin.login`. Both use `AuthService::logout`, which logs out, invalidates the session and regenerates the token.
 
@@ -236,6 +238,15 @@ The email is Laravel's default notification. Admins have no reset page.
 - **Admin:** `admin.coupons.index` (DataTables; search code / notes, filters `status` (`CouponRepository::whereStatus()`: off = inactive; expired; used_up; scheduled; active = the rest, in that priority) and `type`; columns code (link to the page, "First order" badge), discount, uses, valid dates, status badge, active toggle `PATCH …active`), `create` / `edit` (popup lg, `CouponRequest`: code upper-cased, `^[A-Z0-9_-]+$`, unique counting deleted coupons; percent value ≤ 100; `max_discount` only for percent; `expires_at` ≥ `starts_at`) → `{message, reload}` / `{message, row, redirect: show}`; `admin.coupons.show` (summary + settings + uses table); `DELETE` (soft) → `{message, row: null, redirect}`.
 - **Locked fields:** once the coupon has a usage, `CouponService::lockedFields()` = code, type, value: `CouponRequest` leaves their rules out (so `validated()` never holds them), `update()` drops them again, and the form shows them as text.
 
+### Students, admin side (`/admin/students/*`, `admin` + `can:students`)
+- **List** `admin.students.index` / `data`: newest first; email (from `users`), college, orders count, total paid (sum of `paid_amount`), last order date as sub-selects (`StudentRepository::adminListQuery()`). Filters (`applyAdminFilters()`): search (name, phone, email), college, status, orders (yes / no), balance, registered from / to. Deleted students are not listed. Row ids are `row-student-{id}` (the student page also holds order rows, `row-{id}`).
+- **Add** `StudentAdminService::create()`: `StudentService::register()` with a random password, then the set-password link after the commit. A mail failure keeps the student and says so in the answer.
+- **Edit** `updateProfile()` with the student's own rules (`StudentProfileRules`: active college, unique mobile; unique email; deleted students count).
+- **Active switch** → `students.status`; an inactive student can't log in and is logged out on the next page.
+- **Password link** `admin.students.password_link`: the normal reset email (once a minute, broker throttle → 422).
+- **Delete** (soft, student row locked): 422 when `StudentRepository::hasRecords()` finds an order (cancelled too), a reward as either side, a payout or a coupon use; the page hides the button and shows the hint.
+- **Page** `admin.students.show`: totals from `orderTotals()` (due = unpaid rest of not cancelled orders; refund = paid over the total, all of it when cancelled), orders table from `admin.orders.data?student_id=` (needs `orders`).
+
 ### Orders, student side (`/account/orders/*`, `student` middleware)
 - **Upload** `POST account.orders.uploads.store` (ajax, throttle 60/min, `OrderUploadRequest`: `file` mimes + mimetypes pdf / jpg / png, max = `max_file_size_mb`; `pages` = the browser's pdf.js count, optional) → `OrderUploadService::store()`: images = 1 page verified; PDF → `PdfPageCounter::count()` on the temp file:
   1. no `%PDF-` in the first 1 KB → refused (`messages.orders.upload.broken`)
@@ -254,7 +265,7 @@ The email is Laravel's default notification. Admins have no reset page.
 
 ### Orders, admin side (`/admin/orders/*`, `admin` + `can:orders`)
 `OrderAdminService` holds the changes. They run in a transaction with the order row locked; status, payment, delivery and page changes are logged with the admin (printed switches and notes are not).
-- **List** `admin.orders.index` / `data`: soonest delivery first. Tabs with counts (`statusCounts()`: they follow the other filters, sent as `counts`): `active` (default, every status that is not final), `today` (delivery today, not final), all (empty value), each status. Late = `Order::isLate()` (delivery time passed, status not final): red row. Search code / student name / mobile (`?search=` opens the list filtered on the All tab, used by "All orders of this student"); filters placed from–to, delivery from–to, pickup point, zone, paper type, paper size, payment method, payment status, needs page review.
+- **List** `admin.orders.index` / `data` (`student_id` scopes the query to one student, the total count too; used by the student page): soonest delivery first. Tabs with counts (`statusCounts()`: they follow the other filters, sent as `counts`): `active` (default, every status that is not final), `today` (delivery today, not final), all (empty value), each status. Late = `Order::isLate()` (delivery time passed, status not final): red row. Search code / student name / mobile (`?search=` opens the list filtered on the All tab, used by "All orders of this student"); filters placed from–to, delivery from–to, pickup point, zone, paper type, paper size, payment method, payment status, needs page review.
 - **Status** `status.edit` (popup) / `status.update`: any status → any other, optional note. The select starts on the current status; saving it unchanged is refused (422). Not collected → out for delivery needs a new delivery date and time. Reaching Cancelled does what Cancel does.
 - **Cancel** `cancel.edit` / `cancel.update`: from any status, reason required (kept in the log, not shown to the student) → `releaseForOrder()` + `cancelForOrder()`.
 - **Reopen** (Cancelled → any other status): `restoreForOrder()`, then `registerFirstOrder()` only if the student has no first order now.

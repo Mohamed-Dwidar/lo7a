@@ -40,9 +40,10 @@ class OrderAdminService
     const TAB_ACTIVE = 'active';
     const TAB_TODAY = 'today';
 
-    public function listQuery()
+    // $studentId: only this student's orders
+    public function listQuery(?int $studentId = null)
     {
-        return $this->orderRepository->adminListQuery();
+        return $this->orderRepository->adminListQuery($studentId);
     }
 
     // $filters: OrderRepository::applyAdminFilters() + status (a tab: TAB_ACTIVE, TAB_TODAY or a status key; anything else = all)

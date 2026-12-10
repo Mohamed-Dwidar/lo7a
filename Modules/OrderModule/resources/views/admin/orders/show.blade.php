@@ -20,8 +20,10 @@
         $money = fn ($value) => Str::money($value);
         $student = $order->student;
         $phone = (string) $student->phone;
-        // wa.me wants the country code: 010… -> 2010…
-        $whatsapp = preg_replace('/\D/', '', str_starts_with($phone, '0') ? '2' . $phone : $phone);
+        $whatsapp = $student->whatsappNumber();
+        // the student page, or the orders list searched by this student for an admin who can't open it
+        $studentUrl = Gate::allows('students') && ! $student->trashed() ? route('admin.students.show', $student->id)
+            : route('admin.orders.index', ['search' => $phone !== '' ? $phone : $student->name]);
         $boards = $order->boards();
     @endphp
 
@@ -45,7 +47,7 @@
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="paid" value="{{ $order->isPaid() ? 0 : 1 }}">
-                        <button type="submit" @class(['btn btn-sm', 'btn-outline-danger' => ! $order->isPaid(), 'btn-light-secondary' => $order->isPaid()])><i class="ti ti-cash"></i> {{ $order->isPaid() ? __('messages.orders.admin.mark_unpaid') : __('messages.orders.admin.mark_paid') }}</button>
+                        <button type="submit" @class(['btn btn-sm', 'btn-green' => ! $order->isPaid(), 'btn-light-secondary' => $order->isPaid()])><i class="ti ti-cash"></i> {{ $order->isPaid() ? __('messages.orders.admin.mark_unpaid') : __('messages.orders.admin.mark_paid') }}</button>
                     </form>
                 </div>
             </div>
@@ -134,7 +136,7 @@
                                 <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.whatsapp_text', ['code' => $order->code])) }}" target="_blank" rel="noopener"
                                     class="btn btn-sm btn-whatsapp"><i class="ti ti-brand-whatsapp"></i> {{ __('messages.orders.admin.whatsapp') }}</a>
                             @endif
-                            <a href="{{ route('admin.orders.index', ['search' => $phone !== '' ? $phone : $student->name]) }}" class="btn btn-sm btn-light-secondary"><i class="ti ti-list"></i> {{ __('messages.orders.admin.student_orders') }}</a>
+                            <a href="{{ $studentUrl }}" class="btn btn-sm btn-light-secondary"><i class="ti ti-list"></i> {{ __('messages.orders.admin.student_orders') }}</a>
                         </div>
                     </div>
                 </section>

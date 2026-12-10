@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\StudentModule\app\Http\Controllers\Account\AddressAccountModuleController;
 use Modules\StudentModule\app\Http\Controllers\Account\PasswordAccountModuleController;
 use Modules\StudentModule\app\Http\Controllers\Account\StudentAccountModuleController;
+use Modules\StudentModule\app\Http\Controllers\Admin\StudentAdminModuleController;
 use Modules\StudentModule\app\Http\Controllers\Auth\StudentAuthModuleController;
 
 /**
@@ -36,4 +37,23 @@ Route::prefix('account')->name('account.')->middleware('student')->group(functio
 
     Route::get('address', [AddressAccountModuleController::class, 'edit'])->name('address.edit');
     Route::put('address', [AddressAccountModuleController::class, 'update'])->name('address.update');
+});
+
+/**
+ *  Admin: students (can:students; super-admin passes it through Gate::before)
+ */
+Route::prefix('admin/students')->name('admin.students.')->middleware(['admin', 'can:students'])->controller(StudentAdminModuleController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('data', 'data')->name('data');
+    Route::get('create', 'create')->name('create');
+    Route::post('/', 'store')->name('store');
+
+    Route::whereNumber('id')->group(function () {
+        Route::get('{id}', 'show')->name('show');
+        Route::get('{id}/edit', 'edit')->name('edit');
+        Route::put('{id}', 'update')->name('update');
+        Route::patch('{id}/active', 'active')->name('active');
+        Route::post('{id}/password-link', 'passwordLink')->name('password_link');
+        Route::delete('{id}', 'destroy')->name('destroy');
+    });
 });

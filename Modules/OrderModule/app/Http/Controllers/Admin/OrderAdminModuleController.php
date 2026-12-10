@@ -28,8 +28,8 @@ use Yajra\DataTables\Facades\DataTables;
 // can:orders — the orders list, the order page and its actions (popups, ajax)
 class OrderAdminModuleController extends Controller
 {
-    // the filters sent by the list besides the search, the status tab and the dates
-    const FILTERS = ['pickup_point_id', 'zone_id', 'payment_method', 'payment_status', 'paper_type_id', 'paper_size_id', 'review'];
+    // the filters sent by the list besides the search, the status tab and the dates (student_id: the table of the admin student page)
+    const FILTERS = ['student_id', 'pickup_point_id', 'zone_id', 'payment_method', 'payment_status', 'paper_type_id', 'paper_size_id', 'review'];
 
     const DATE_FILTERS = ['placed_from', 'placed_to', 'delivery_from', 'delivery_to'];
 
@@ -56,7 +56,8 @@ class OrderAdminModuleController extends Controller
     public function data(Request $request)
     {
         $filters = $this->filters($request);
-        $table = DataTables::eloquent($this->orderService->listQuery());
+        // one student's orders (the student page): the scope of the list, not only a filter, so "recordsTotal" counts just them
+        $table = DataTables::eloquent($this->orderService->listQuery($filters['student_id'] === '' ? null : (int) $filters['student_id']));
         // no column order chosen: the soonest delivery first
         if (! collect((array) $request->input('order', []))->contains(fn ($item) => in_array($item['dir'] ?? '', ['asc', 'desc'], true))) {
             $table->order(fn ($query) => $query->orderBy('orders.delivery_at')->orderBy('orders.id'));

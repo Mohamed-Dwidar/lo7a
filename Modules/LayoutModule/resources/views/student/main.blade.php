@@ -2,9 +2,9 @@
     Student area layout (/account/*): top navbar, no sidebar ("Student theme" in custom.css, not the admin template shell).
     Pages fill: title, title_extra (optional, inside the h1 after the title text, e.g. a status badge; not in <title>),
     actions (buttons next to the title), content (put blocks in <div class="st-panel">); @push('styles') / @push('scripts').
-    Navbar active state: "My orders" on account.orders.index / show, "New order" on account.orders.create.
-    "My orders" / "New order" link to account.orders.index / account.orders.create once those routes exist (shown disabled until then).
-    The account menu's "Referrals" item shows when account.referrals.index exists (ReferralModule).
+    Navbar: "New order" (active on account.orders.create, disabled until the route exists) and the account menu:
+    Profile, My orders (active on account.orders.index / show), Referrals, Password, Logout.
+    "My orders" / "Referrals" show when account.orders.index / account.referrals.index exist.
 --}}
 @php
     $dir = in_array(app()->getLocale(), config('layoutmodule.rtl_locales', [])) ? 'rtl' : 'ltr';
@@ -12,7 +12,7 @@
     $ordersRoute = Route::has('account.orders.index') ? route('account.orders.index') : null;
     $newOrderRoute = Route::has('account.orders.create') ? route('account.orders.create') : null;
     $referralsRoute = Route::has('account.referrals.index') ? route('account.referrals.index') : null;
-    $accountActive = request()->routeIs('account.profile.*', 'account.address.*', 'account.password.*', 'account.referrals.*');
+    $accountActive = request()->routeIs('account.profile.*', 'account.address.*', 'account.password.*', 'account.referrals.*', 'account.orders.index', 'account.orders.show');
 @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
@@ -33,16 +33,6 @@
             </button>
 
             <div class="collapse navbar-collapse" id="st-nav-menu">
-                <ul class="navbar-nav me-auto st-nav__links">
-                    <li class="nav-item">
-                        @if ($ordersRoute)
-                            <a @class(['nav-link', 'active' => request()->routeIs('account.orders.index', 'account.orders.show')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }}</a>
-                        @else
-                            <span class="nav-link disabled" aria-disabled="true"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }} <span class="st-soon">{{ __('messages.student_ui.soon') }}</span></span>
-                        @endif
-                    </li>
-                </ul>
-
                 <div class="st-nav__end">
                     @if ($newOrderRoute)
                         <a href="{{ $newOrderRoute }}" @class(['btn btn-primary st-nav__new', 'active' => request()->routeIs('account.orders.create')])
@@ -62,6 +52,9 @@
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.profile.*')]) href="{{ route('account.profile.show') }}"><i class="ti ti-id"></i> {{ __('messages.student_ui.profile') }}</a></li>
+                            @if ($ordersRoute)
+                                <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.orders.index', 'account.orders.show')]) href="{{ $ordersRoute }}"><i class="ti ti-files"></i> {{ __('messages.student_ui.my_orders') }}</a></li>
+                            @endif
                             @if ($referralsRoute)
                                 <li><a @class(['dropdown-item', 'active' => request()->routeIs('account.referrals.*')]) href="{{ $referralsRoute }}"><i class="ti ti-gift"></i> {{ __('messages.student_ui.referrals') }}</a></li>
                             @endif

@@ -18,18 +18,21 @@
   - orders follow-ups (2026-12-14): `order_statuses` table (key, color, icon, student_step, is_final; `orders.order_status_id`, log status ids), one shared colored status badge + colored tracker, owner-password-only PDFs accepted (`PdfStandardSecurity`), student file downloads, compact upload box, one-row file specs from 768px, My orders cards without file names
   - student order pages polish (2026-12-15 / 16, current state): human dates (`Str::date*`) + plurals everywhere; navbar active states; New order: 24/7 delivery slots (48 half hours, nearest allowed one preselected), summary = selections, totals (one Delivery line + "includes … handling", "Discount" + source), coupon, Confirm disabled until complete; B&W | Color buttons, per-file calc row, pickup fees / Free, no recent orders panel. Order page: status badge in the title, light summary card (date / delivery / total / payment + green "Pay now" → `#payment` with a 2s flash), soft payment badges (Paid green, cash "Pay on delivery" grey, InstaPay / wallet "Unpaid" amber), payment instructions only while payable (hidden for not collected / cancelled), WhatsApp "Contact us" in the not collected / cancelled message and "Send screenshot" in the payment box. My orders: Track (in progress) / View (final), 2-row card headers of equal height with a badge-sized "Contact us" on not collected cards, 12 per page
   - orders phase B, admin side (2026-12-17): orders list (tabs Active (default) / Today / All / statuses with counts, late orders in red, clickable rows, filters), order page (status, cancel, payment, delivery, notes, printed switches, page fixes with recalculation, ZIP, timeline), referral approval, super-admin Order files purge
+  - admin students (2026-12-10, `can:students`): list with filters, add / edit popup (a new student gets a "Set your password" email), student page (totals, address, referrals, orders, coupons), active switch, reset link, guarded delete; sidebar group "Orders"
   - new logo files (2026-12-17): default on student pages, horizontal on the admin side
   - responsive layout, English UI (Arabic ready as a later second locale), context docs, toasts top right
 
-  148 feature tests pass (2026-12-17). Local DB: the 3 phase B migrations ran (rollback checked; order 16's coupon rule was backfilled). The admin order pages and popups were checked in headless Chrome at 375 / 768 / 1024 / 1440 on a separate temporary database and storage folder, removed afterwards (status, payment, page fixes, printed, ZIP, purge; no sideways page scroll, no console errors).
+  157 feature tests pass (148 before the admin students screens). Local DB: the 3 phase B migrations ran (rollback checked; order 16's coupon rule was backfilled). The admin order pages and popups were checked in headless Chrome at 375 / 768 / 1024 / 1440 on a separate temporary database and storage folder, removed afterwards (status, payment, page fixes, printed, ZIP, purge; no sideways page scroll, no console errors).
 
   Soft deletes: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Every migration so far ran on the local DB (seeded: prices, 51 zones, settings; referral settings off). Student order pages: checked in headless Chrome on 2026-12-15 / 16.
 
 - **Next up:**
   - **balance usage on orders** (setting `balance_usable_on_orders`, default off; no logic yet)
-  - admin students list (`can:students`); ratings, content; landing page (`/` still shows Laravel's welcome view); `account.dashboard` still redirects to the profile (could go to My orders)
+  - ratings, content; landing page (`/` still shows Laravel's welcome view); `account.dashboard` still redirects to the profile (could go to My orders)
 - **Hidden features (code + DB only, 2026-12-10):** settings `min_order_enabled`, `min_order_amount`, `free_delivery_enabled`, `free_delivery_threshold`. Never shown, saved from the screen or applied while `config('settingmodule.features.order_limits')` is false (`SettingService::minOrderAmount()` / `freeDeliveryThreshold()` return null). Free delivery, once enabled, removes ALL delivery fees of the order (zone / pickup point fee + extras' delivery fees), not the extras' prices.
 - **Known issues:**
+  - The emails (reset, "Set your password") need a real mail server in production: `.env` has `MAIL_MAILER=log`. The set-password link works for 60 minutes (`auth.passwords.users.expire`); after that the student uses "Forgot your password?".
+  - Flaky test: `PaperPricingTest::test_price_matrix_save_where_empty_means_not_available` uses `assertDontSee('A9')`, which fails when the page's random CSRF token contains "A9" (seen once; passes on a rerun).
   - The logo files are ~400 KB each (could be compressed); `favicon.png` was not changed with the new logo. Exporting a logo with other margins needs new crop numbers in `.brand-logo` / `.brand-logo--h`.
   - Admin pages log `feather is not defined` in the console (template `script.js` runs before `feather.min.js`); not investigated.
   - Production (shared hosting): the hourly `orders:clean-uploads` needs the cron `* * * * * php artisan schedule:run`; PHP's `upload_max_filesize` / `post_max_size` must be at least the `max_file_size_mb` setting, else big uploads fail before Laravel (the screen shows "larger than … MB" for a 413).
@@ -70,12 +73,13 @@
 ### LayoutModule
 - **Last updated:** 2026-12-17
 - **Status:** Done:
+  - 2026-12-10 (admin students): sidebar item "Students" in the "Orders" group (`@canany(['orders', 'students'])`, icon `ph-student`); optional `title_extra` in the admin layout; `.page-actions__danger`; lists without rows show only their message (`.dt-no-rows`); one title spacing on phones; CSS `.student-referrals`, `.order-overview--stats`
   - 2026-12-17: new transparent logo files: `logo.png` (student pages), `logo-h.png` horizontal (admin login, sidebar, dashboard); shared `partials.logo`, new crop numbers in `.brand-logo`
   - 2026-12-17: sidebar group "Orders", "Order files" under System; shared `partials.address`; CSS section "Orders, admin side"; file icons `ti-file-text`
   - 2026-12-15: `student.main`: "My orders" active on index / show only, "New order" active (`.st-nav__new.active`) on create, optional `title_extra` section in the h1; more space under the navbar (`.st-main` 2.25rem / phones 1.5rem); `choice-cards` option `aside`; `field` `rows` (textarea); CSS "Orders" additions (strip, picks, segmented color, side column, missing line)
   - 2026-12-14: `custom.css` `.btn-whatsapp` (deep WhatsApp green `#168a42`, white text; any WhatsApp link can use it; the referral "Share on WhatsApp" button still uses `btn-outline-dark`); "Orders" section: status colors from `--status-color` (badge / tracker / message), compact drop zone, one-row file specs, card foot, small download icon (opts out of the student theme's 44px button height)
   - 2026-12-13: the `student.main` "My orders" / "New order" links are live (OrderModule routes exist); student theme `.btn-outline-dark` hover / active = dark with white text (it was white on white); CSS section "Orders" in `custom.css`; page script `public/assets/js/orders.js` + local pdf.js (`public/assets/vendor/pdfjs`) are loaded by the New order page only
-  - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / Password / Logout) + `student.auth` (own "Student theme")
+  - admin / guest (admin login) / popup layouts; student layouts `student.main` (account menu: Profile / My orders / Referrals / Password / Logout; "My orders" moved there from the navbar, user 2026-12-10) + `student.auth` (own "Student theme")
   - shared partials (new: `choice-cards`)
   - `custom.js` (popup, ajax forms, confirms, toggles, dynamic forms; toasts at the top end) and `datatables.js` (now also drag and drop row order: `data-reorder`, SortableJS 1.15.7 local copy)
   - brand recolour and the responsive layer
@@ -99,7 +103,7 @@
 
 ### UserModule (shared account code)
 - **Last updated:** 2026-12-09
-- **Status:** Done: `users` (login only), `User`, `Userable`, `HasUserAccount`, `AuthService` (`login()` by email for admins, `loginFound()` for a user the caller found, e.g. students by phone), `UserService`. No pages.
+- **Status:** Done: `users` (login only), `User`, `Userable`, `HasUserAccount`, `AuthService` (`login()` by email for admins, `loginFound()` for a user the caller found, e.g. students by phone; `sendResetLink()` with an optional own notification, 2026-12-10), `UserService`. No pages.
 - **Decisions:**
   - `HasUserAccount` deletes the `users` row only on a force delete; a soft-deleted userable keeps it (login refused, no reset link).
   - UserModule imports no userable module (user): no `isAdmin()` / `isStudent()`; callers use `hasUserableType(X::class)`.
@@ -108,8 +112,9 @@
 - **Pending:** none.
 
 ### StudentModule
-- **Last updated:** 2026-12-13
+- **Last updated:** 2026-12-10 (admin side)
 - **Status:** Done:
+  - admin side (2026-12-10; flows in `02`): `StudentAdminService`, `admin.students.*` (`can:students`), `StudentAdminRequest` (reuses `StudentProfileRules`), `SetPasswordNotification`; `StudentsAdminTest` (9)
   - 2026-12-13: `students.first_order_id` now has a FK → `orders` (null on delete, migration in OrderModule); the default address prefills the New order address (an order keeps its own copy, the default address is not changed); `account.dashboard` still redirects to My profile
   - register (name, mobile number, email, college cards, password, friend's code / `?ref=`), login by mobile number + password, password reset (by email), logout, `student` middleware
   - `/account` → profile (details, default address, referral code + link with copy, balance), edit profile, change password, default address
@@ -121,12 +126,13 @@
   - Mobile number (was "WhatsApp number", renamed by the user) = `students.phone`, Egyptian mobile `01[0125]` + 8 digits (spaces / dashes dropped), unique: it is the student login (user). The email stays for password reset.
   - College must be an active pickup point, on register and on the profile.
   - The address zone must be an active zone (`ZoneService::activeZoneIds()`); a deleted zone still shows on an old address (`withTrashed()`).
+  - Admin side (2026-12-10): every order counts in "Orders" / "Total paid" (cancelled too); Due leaves cancelled orders out, refunds include them. Parts of the student page follow the other permissions: orders table `orders`, referral page link `referrals`, coupon links `coupons`. Delete only on the student page, soft, refused with any order / reward (either side) / payout / coupon use. The friend's code is set only when adding.
+  - StudentModule reads `orders`, `coupon_usages` and the referral tables through the tables (`StudentRepository`), it never imports those modules; the orders table on the student page is the view `ordermodule::admin.orders.partials.table`.
   - One default address per student, enforced in `StudentAddressService`; the student pages edit only the default one. lat / lng are stored but not on the form yet (maps later).
   - My profile (user): on desktop Personal details | Invite friends side by side at the same height, then Default address | Balance (phones: details, address, invite, balance); Edit profile / Edit address buttons inside their panels; the address is a written block, not rows; saving the address returns to My profile; no Address link in the account menu.
 - **Pending:**
   - Our own reset-password email (translatable).
   - Email verification (not requested yet).
-  - Admin students list (`can:students`).
   - Several addresses per student (only the default one has a page).
 
 ### AdminModule
@@ -233,7 +239,8 @@
 ### OrderModule
 - **Last updated:** 2026-12-17
 - **Status:** Done:
-  - 2026-12-17 (orders list polish, user): tabs Active (default) / Today / All / statuses; columns Order (+ placed), Delivery time (+ "in 3h" / "Tomorrow" / "Late 11h"), Student, Files, Delivery, Total, Payment, Status; late rows red (`Order::isLate()`); equal filter widths, applied count on the Filters button; the whole row opens the order
+  - 2026-12-10 (admin students): the list's table is the partial `admin/orders/partials/table` (also on the admin student page), `admin.orders.data` takes `student_id` (the scope of the query: `recordsTotal` counts only that student), "All orders of this student" opens the student page (the searched list without `students`)
+  - 2026-12-17 (orders list polish, user): tabs Active (default) / Today / All / statuses; columns Order (+ placed), Student, Delivery time (+ "in 3h" / "Tomorrow" / "Late 11h"; the default sort, column 2), Files, Delivery, Total, Payment, Status; late rows red (`Order::isLate()`); equal filter widths, applied count on the Filters button; the whole row opens the order
   - 2026-12-17 (phase B, admin side; flows in `02`): `OrderAdminService`, `OrderZipService`, `OrderFilePurgeService`, `OrderPricingService::recalculate()`; `admin.orders.*` (`can:orders`), `admin.order_files.*` (super-admin); discount rule snapshot on orders; `OrdersAdminTest` (30)
   - 2026-12-17 (refund, user): "Mark as refunded" on the admin order page while a refund is owed (popup with the amount + optional note, `OrderAdminService::markRefunded()`, logged); a cancelled paid order is a refund of everything, refunded → no payment
   - 2026-12-17 (paid amount, user): `orders.paid_amount` / `paid_at` / `paid_by` replace `payment_status`; derived states unpaid / paid / due / refund (badge, list filter, log, student payment box asks for the rest)
@@ -269,7 +276,7 @@
   - shared `users` table, userable class names, `AuthService` login / reset, `HasUserAccount`, shared `messages.auth` texts
   - later, OrderModule (`orders.user_id`)
   - UserModule imports neither StudentModule nor AdminModule.
-- **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), and later ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), admin students screens.
+- **StudentModule** ↔ UserModule (User, AuthService, UserService), PickupPointModule (`PickupPoint` relation, `PickupPointService::activePoints()` for register / profile), LayoutModule (`student.*` layouts, `choice-cards`), ReferralModule (`referred_by`, `balance`), OrderModule (student area, `student_addresses`), AdminModule (`students` permission). Its admin side reads `orders` (`total`, `paid_amount`, the status key `cancelled`), `referral_rewards`, `referral_payouts`, `coupon_usages` through the tables: `StudentRepository::orderTotals()` repeats `Order::amountDue()` / `refundAmount()` in SQL, change them together.
 - **ZoneModule** ↔ StudentModule (`student_addresses.zone_id` FK restrict, `StudentAddress::zone()` `withTrashed()`, `AddressRequest` uses `activeZoneIds()`, the delete guard reads `student_addresses` + `students`), SettingModule (`zone_delivery_fee` → `syncDeliveryFee()`; `ZoneAdminModuleController` reads the setting for a new zone), AdminModule (`zones` permission), later OrderModule (delivery fee snapshot).
 - **ReferralModule** ↔ StudentModule (`Student` model, `students.referred_by` / `balance` / `first_order_id`, the referral code + `register?ref=`), SettingModule (referral keys in `DEFINITIONS`, page `referrals`, the `groups` partial), UserModule (`referral_payouts.paid_by` → `users`), AdminModule (`referrals` permission), LayoutModule (sidebar group, student account menu via `Route::has`), OrderModule (the order hooks incl. `updateForOrder()`, `order_id` / `first_order_id` FKs). StudentModule never imports ReferralModule.
 - **CouponModule** ↔ StudentModule (`Student` model, `coupon_usages.student_id` FK restrict, reads `students.first_order_id` through the table), ReferralModule (coupon and friend's code discount never together: `refereeDiscount(..., hasCoupon)`), AdminModule (`coupons` permission), LayoutModule (sidebar group "Discounts", `data-generate-code`), OrderModule (the order hooks incl. `restoreForOrder()` / `updateForOrder()`, `order_id` FK).
@@ -279,13 +286,22 @@
 - **PickupPointModule** ↔ StudentModule (`students.pickup_point_id` FK, the delete guard reads `students` incl. `deleted_at`, `Student::pickupPoint()` is `withTrashed()`), AdminModule (`pickup_points` permission + sidebar), later OrderModule (pickup choice).
 - **AdminModule** ↔ every admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
 - **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, the data attributes and JSON answers of `custom.js` / `datatables.js` (incl. `data-reorder` → a `PATCH {ids}` route answering `{message}`), the responsive rules and the "Student theme" section in `custom.css`. `student.main` links to `account.orders.index` / `account.orders.create` when they exist.
-- **OrderModule** ↔ StudentModule (`Student`, `StudentAddressService::defaultFor()` to prefill), PaperModule (`PaperPriceService::matrix()`), ExtraModule (`activeExtras()`), PickupPointModule / ZoneModule (active points / zones, fees), CouponModule (`check()` / `redeem()` / `releaseForOrder()` / `restoreForOrder()` / `updateForOrder()`), ReferralModule (`refereeDiscount()` / `registerFirstOrder()` / `cancelForOrder()` / `approveForOrder()` / `updateForOrder()`), AdminModule (`orders` permission), SettingModule (`max_file_size_mb`, `min_lead_hours`, payment / WhatsApp, hidden order limits), LayoutModule (`student.main` nav links / active states / `title_extra` (the order status badge), `choice-cards` (`aside` = pickup fee), `field` (`rows`), `custom.js` toast / confirm / `data-no-spaces`, `custom.css` "Orders" section + `.btn-whatsapp`). Every order status display uses `ordermodule::partials.status-badge` (admin too). The FKs from `students` / `referral_rewards` / `coupon_usages` to `orders` live in OrderModule's migration `2026_12_13_000005`.
+- **OrderModule** ↔ StudentModule (`Student`, `StudentAddressService::defaultFor()` to prefill), PaperModule (`PaperPriceService::matrix()`), ExtraModule (`activeExtras()`), PickupPointModule / ZoneModule (active points / zones, fees), CouponModule (`check()` / `redeem()` / `releaseForOrder()` / `restoreForOrder()` / `updateForOrder()`), ReferralModule (`refereeDiscount()` / `registerFirstOrder()` / `cancelForOrder()` / `approveForOrder()` / `updateForOrder()`), AdminModule (`orders` permission), SettingModule (`max_file_size_mb`, `min_lead_hours`, payment / WhatsApp, hidden order limits), LayoutModule (`student.main` nav links / active states / `title_extra` (the order status badge), `choice-cards` (`aside` = pickup fee), `field` (`rows`), `custom.js` toast / confirm / `data-no-spaces`, `custom.css` "Orders" section + `.btn-whatsapp`). Every order status display uses `ordermodule::partials.status-badge` (admin too). The admin student page includes `ordermodule::admin.orders.partials.table` with `admin.orders.data?student_id=`; the order page links to `admin.students.show` (the searched orders list without `students`). The FKs from `students` / `referral_rewards` / `coupon_usages` to `orders` live in OrderModule's migration `2026_12_13_000005`.
 - **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`, `Str::money` (`messages.ui.money`), `Str::fileSize`, `Str::date` / `dateTime` / `shortDate` (`messages.ui.formats`; student order pages, referral tables).
 - **Model classes** ↔ data: `users.userable_type` / `model_has_roles.model_type` hold class names.
 
 ---
 
 ## Session log
+
+### 2026-12-10 — Admin students screens
+(real calendar date; the entries below were dated ahead)
+- **Changed:** `StudentAdminModuleController`, `StudentAdminService`, `StudentAdminRequest`, `SetPasswordNotification`, `StudentRepository` admin queries, views `studentmodule::admin.students.*`; `AuthService::sendResetLink()` takes an optional notification; `Student::whatsappNumber()`; the orders table moved to `admin/orders/partials/table`, `student_id` filter on `admin.orders.data`, order page link → student page; sidebar "Students"; lang `students` (en + ar). Tests: `StudentsAdminTest` (9); 157 pass. Checked in headless Chrome at 375 / 768 / 1024 / 1440 on a temporary database; the list / totals queries also ran on the local MySQL
+- **Follow-up (same day, user):** student page polish: status badge next to the name (new optional admin section `title_extra`), small outline Delete apart from the other actions, totals as `.order-overview--stats` (Due amber / To refund blue when > 0, muted at 0); `listQuery($studentId)`, so the student's orders table counts only their orders ("of N"); lists without rows hide page length / info / paging; phones: the same 27px above the title on every admin page (was 15 / 30). No new tests; 157 pass. Checked at 375 / 768 / 1024 / 1440
+- **Follow-up 2 (same day, user):** darker green badges everywhere (`.badge.bg-light-success` in `custom.css`, the order "Paid" colors); student navbar: "My orders" moved into the account menu under Profile (`OrdersTest` navbar check updated); admin orders list: Student before Delivery time; admin order page: "Mark as paid" solid green (`.btn-green`, was a red outline); text sizes: body .90rem, `p` and admin sidebar links 15px (were 14px), tighter `.status-tabs` so they fit at 1440; admin students list: "No orders" when there is no last order, zero amounts muted, a balance > 0 bold in the accent color
+- **Why:** User spec: admin students list, add / edit, student page
+- **Affects:** StudentModule, UserModule (`AuthService`), OrderModule (list / show views, filter), LayoutModule (sidebar, CSS), lang, docs/context 01 / 02 / 03
+- **Commit:** pending
 
 ### 2026-12-17 — Admin orders list polish
 - **Changed:** `OrderAdminService` tabs `active` / `today` + counts, `OrderStatusService::activeIds()`, `OrderRepository::whereDeliveryOn()`, `Order::isLate()`; list view, `partials/delivery-time` (new), `when` (one line), `code` (+ placed date); `datatables.js` `data-default-tab`, `data-filters-panel`, `data-row-link`; CSS; lang `orders.admin.active / today / relative` (en + ar). No new tests (UI); the tab counts in `OrdersAdminTest` updated, its 30 tests pass. Checked in headless Chrome at 375 / 768 / 1024 / 1440 on a temporary database
@@ -352,9 +368,3 @@
 - **Why:** User spec: referral rewards / payouts / settings before the orders module, with hooks for it
 - **Affects:** new ReferralModule, SettingModule (service, view partial), StudentModule (profile link, `first_order_id` column, forms), LayoutModule (`field`, `filter-options`, sidebar, student menu, `menu-item`, CSS), every form view (Admin, Extra, Paper, PickupPoint, Student), lang
 - **Commit:** ada3448
-
-### 2026-12-10 — Pricing UI follow-ups, seeders, empty lists
-- **Changed:** price matrix flipped (sizes × types), B&W | Color inputs side by side, small, centred, EGP addon (`messages.ui.currency`); `th[data-fit]` on every Active / status / actions column; tighter row menu items (`.row-menu`); empty lists show "no data" / "no matching results" (`emptyMessage()`, DataTables 2.0.0 bug); `PaperPricesSeeder` (100–500 by size + type place, fills empty cells); `ZonesSeeder` (51 Alexandria areas, Janaklis between Louran and Gleem); extras list price "per file / per order" + header "Delivery fee (per order)". Tests: 61 pass. Local: prices re-seeded, zones seeded and ordered
-- **Why:** User requests after reviewing the pricing screens
-- **Affects:** LayoutModule (`datatables.js`, `row-menu`, `custom.css`), PaperModule (matrix view, seeder), ZoneModule (seeder), ExtraModule (list), lang (en + ar), DatabaseSeeder
-- **Commit:** cedbf82

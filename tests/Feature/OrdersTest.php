@@ -564,11 +564,11 @@ class OrdersTest extends TestCase
             ->assertSee(__('messages.orders.contact_us'))->assertSee('order-card__state', false)->assertDontSee(__('messages.orders.start_first'))->getContent();
         $this->assertSame(1, substr_count($html, 'class="btn btn-primary">' . __('messages.orders.track')));
         $this->assertSame(1, substr_count($html, 'class="btn btn-outline-dark">' . __('messages.orders.view')));
-        $this->assertMatchesRegularExpression('/nav-link active"[^>]*>.*' . preg_quote(__('messages.student_ui.my_orders'), '/') . '/', $html);
+        $this->assertMatchesRegularExpression('/dropdown-item active"[^>]*>.*' . preg_quote(__('messages.student_ui.my_orders'), '/') . '/', $html);
 
         $create = $this->actingAs($this->user)->get(route('account.orders.create'))->getContent();
         $this->assertStringContainsString('st-nav__new active', $create);
-        $this->assertDoesNotMatchRegularExpression('/nav-link active/', $create);
+        $this->assertDoesNotMatchRegularExpression('/dropdown-item active/', $create);
     }
 
     public function test_discount_line_shows_its_source_on_the_quote_and_the_order_page(): void

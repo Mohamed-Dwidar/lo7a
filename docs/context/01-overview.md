@@ -33,7 +33,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 **Current modules:**
 - **UserModule** — shared account code
-- **StudentModule** — student auth and the student area (profile, password, address)
+- **StudentModule** — student auth, the student area (profile, password, address) and the admin students screens (`can:students`)
 - **AdminModule** — admin auth, admins, roles, permissions
 - **PickupPointModule** — pickup points (colleges, any spot), admin-managed, with a delivery fee
 - **PaperModule** — paper types, paper sizes and the price matrix (`can:pricing`)
@@ -70,7 +70,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `students` (admin screens), `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `admins`, `roles`, `permissions`.
   - A new feature adds its own section.
 - **JS texts** go in `messages.js` and are read with `t('key', {name})`.
 - **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
@@ -81,7 +81,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 ## Design
 
 - **Template:** "Light Able" (Bootstrap 5, from the DESIGN reference). Behaviour patterns come from the STRUCTURE reference (Pivot).
-- **Brand colors:** dark `#15181a`, accent `#c2410c`, white `#ffffff`. **Font:** Cairo. **Logo:** `public/assets/images/logo.png` (student pages) and `logo-h.png` (horizontal: admin login, sidebar, dashboard).
+- **Brand colors:** dark `#15181a`, accent `#c2410c`, white `#ffffff`. **Font:** Cairo. **Text size:** body .90rem (14.4px), `p` and admin sidebar links 15px (`custom.css`; the template's are 14px). **Logo:** `public/assets/images/logo.png` (student pages) and `logo-h.png` (horizontal: admin login, sidebar, dashboard).
 - **CSS / JS:** all custom CSS goes in `public/assets/css/custom.css`; all assets are local (no CDN).
 - **Two looks:**
   - **Admin** (`/admin/*`, admin login): the template shell with sidebar.

@@ -317,6 +317,8 @@
             drawCallback: function (settings) {
                 icons();
                 emptyMessage(settings);
+                // no rows: no page length / info / paging under the message (custom.css)
+                settings.nTableWrapper.classList.toggle('dt-no-rows', settings.fnRecordsDisplay() === 0);
             },
         });
 

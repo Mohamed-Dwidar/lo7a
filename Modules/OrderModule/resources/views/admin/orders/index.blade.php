@@ -4,7 +4,7 @@
     Orders, the soonest delivery first, so the late ones (red rows) lead. Tabs with counts (they follow the other filters):
     Active (the default) / Today / All / each status. Search, and the other filters behind the "Filters" button (with the number
     of applied ones while closed). A click anywhere on a row opens the order.
-    ?search=… opens the list with that search in every status (the "All orders of this student" link).
+    ?search=… opens the list with that search in every status (the "All orders of this student" link of an admin who can't open the student page).
 --}}
 @section('title', __('messages.orders.admin.title'))
 
@@ -88,23 +88,7 @@
     </div>
 
     <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover data-table orders-table" data-datatable data-row-link data-url="{{ route('admin.orders.data') }}"
-                data-filters="#orders-filters" data-order='[[1, "asc"]]' data-empty="{{ __('messages.orders.admin.empty') }}">
-                <thead>
-                    <tr>
-                        <th data-data="code_html" data-name="code">{{ __('messages.orders.attributes.code') }}</th>
-                        <th data-data="delivery_html" data-name="delivery_at">{{ __('messages.orders.admin.attributes.delivery_at') }}</th>
-                        <th data-data="student_html" data-name="student" data-class="align-middle text-wrap">{{ __('messages.orders.admin.attributes.student') }}</th>
-                        <th data-data="boards_html" data-name="boards">{{ __('messages.orders.admin.attributes.boards') }}</th>
-                        <th data-data="destination_html" data-orderable="false" data-class="align-middle text-wrap">{{ __('messages.orders.attributes.destination') }}</th>
-                        <th data-data="total_text" data-name="total">{{ __('messages.orders.attributes.total') }}</th>
-                        <th data-data="payment_html" data-orderable="false">{{ __('messages.orders.admin.attributes.payment') }}</th>
-                        <th data-data="status_html" data-orderable="false" data-fit>{{ __('messages.orders.attributes.status') }}</th>
-                    </tr>
-                </thead>
-            </table>
-        </div>
+        @include('ordermodule::admin.orders.partials.table', ['url' => route('admin.orders.data'), 'filters' => '#orders-filters', 'order' => '[[2, "asc"]]'])
     </div>
 @endsection
 
