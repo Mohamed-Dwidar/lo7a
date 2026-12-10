@@ -6,12 +6,25 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\UserModule\app\Models\User;
 
-// One status change of an order (a log: never edited); from / to are order_statuses rows
+/**
+ * One line of an order's log (never edited); from / to are order_statuses rows. from null = placed; from = to = a note without a
+ * status change (payment, delivery or page edits, files removed): isNote().
+ */
 class OrderStatusLog extends Model
 {
     const UPDATED_AT = null;
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['created_at' => 'datetime'];
+    }
+
+    public function isNote(): bool
+    {
+        return $this->from_status_id !== null && $this->from_status_id === $this->to_status_id;
+    }
 
     public function order(): BelongsTo
     {

@@ -29,7 +29,7 @@
                 <div class="card my-5">
                     <div class="card-body">
                         <div class="text-center">
-                            <span class="brand-logo mb-3" style="--logo-h: 130px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}"></span>
+                            @include('layoutmodule::partials.logo', ['height' => '56px', 'horizontal' => true, 'class' => 'mb-4'])
                             <h4 class="f-w-500 mb-1">@yield('title')</h4>
                             @hasSection('subtitle')
                                 <p class="mb-3 text-muted">@yield('subtitle')</p>

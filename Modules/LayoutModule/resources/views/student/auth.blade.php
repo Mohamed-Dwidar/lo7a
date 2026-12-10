@@ -15,7 +15,7 @@
         <div class="st-auth__box st-auth__box--@yield('auth-size', 'sm')">
             <div class="text-center mb-3">
                 <a href="{{ route('login') }}" class="d-inline-block">
-                    <span class="brand-logo" style="--logo-h: 96px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}"></span>
+                    @include('layoutmodule::partials.logo', ['height' => '96px'])
                 </a>
             </div>
 

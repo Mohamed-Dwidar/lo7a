@@ -22,6 +22,8 @@ use Modules\StudentModule\app\Models\Student;
  *  - check(): on the order screen, the discount or the reason it is refused
  *  - redeem(): once the order is created: re-checks with the coupon row locked and stores the use
  *  - releaseForOrder(): the order is cancelled: its use is deleted, so it no longer counts
+ *  - restoreForOrder(): an admin reopens the cancelled order: its use is stored again, without any check
+ *  - updateForOrder(): an admin fixed the order's pages: its use gets the new base / discount
  * A coupon and the referral discount never go together: with a coupon, ReferralService::refereeDiscount(..., true) is 0
  * (show messages.coupons.referral_removed when the student had that discount).
  * Once a coupon has uses, its code, type and value are locked (lockedFields()).
@@ -94,6 +96,46 @@ class CouponService
     public function releaseForOrder(int $orderId): bool
     {
         return $this->usageRepository->deleteForOrder($orderId);
+    }
+
+    /**
+     * A cancelled order is opened again by an admin: its use is stored again as it was, whatever the coupon is now (expired, used
+     * up, deleted …: the admin's decision). Nothing when the order already has its use.
+     */
+    public function restoreForOrder(int $couponId, int $studentId, int $orderId, float $base, float $discount): void
+    {
+        if ($this->usageRepository->findForOrder($orderId)) {
+            return;
+        }
+        $this->usageRepository->create([
+            'coupon_id' => $couponId,
+            'student_id' => $studentId,
+            'order_id' => $orderId,
+            'base_amount' => round($base, 2),
+            'discount' => round($discount, 2),
+        ]);
+    }
+
+    // the order's amounts changed (a page fix); nothing when it has no use (e.g. cancelled)
+    public function updateForOrder(int $orderId, float $base, float $discount): void
+    {
+        $this->usageRepository->updateForOrder($orderId, round($base, 2), round($discount, 2));
+    }
+
+    // the rule an order keeps of its coupon: ['type' => percent | fixed, 'rate', 'max' (null = no cap)]
+    public function discountRule(Coupon $coupon): array
+    {
+        return [
+            'type' => $coupon->type,
+            'rate' => (float) $coupon->value,
+            'max' => $coupon->type === Coupon::TYPE_PERCENT && $coupon->max_discount !== null ? (float) $coupon->max_discount : null,
+        ];
+    }
+
+    // the rule of the coupon this order has just redeemed (the row is locked by redeem(), in the same transaction)
+    public function redeemedRule(string $code): array
+    {
+        return $this->discountRule($this->couponRepository->findByCodeLocked($this->normalizeCode($code)));
     }
 
     // the discount of a valid coupon on this base

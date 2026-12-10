@@ -5,6 +5,14 @@
 </li>
 @include('layoutmodule::partials.menu-item', ['route' => 'admin.dashboard', 'icon' => 'ph-gauge', 'label' => __('messages.ui.dashboard')])
 
+@can('orders')
+    <li class="pc-item pc-caption">
+        <label>{{ __('messages.ui.menu.orders') }}</label>
+        <i class="ph-duotone ph-package"></i>
+    </li>
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'icon' => 'ph-package', 'label' => __('messages.orders.admin.title')])
+@endcan
+
 {{-- super-admin passes every @can (Gate::before), so @canany also shows the group to them --}}
 @canany(['pricing', 'zones', 'pickup_points'])
     <li class="pc-item pc-caption">
@@ -53,4 +61,5 @@
     </li>
     @include('layoutmodule::partials.menu-item', ['route' => 'admin.admins.index', 'active' => 'admin.admins.*', 'icon' => 'ph-user-gear', 'label' => __('messages.admins.title')])
     @include('layoutmodule::partials.menu-item', ['route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'icon' => 'ph-shield-check', 'label' => __('messages.roles.title')])
+    @include('layoutmodule::partials.menu-item', ['route' => 'admin.order_files.index', 'active' => 'admin.order_files.*', 'icon' => 'ph-hard-drives', 'label' => __('messages.order_files.title')])
 @endrole

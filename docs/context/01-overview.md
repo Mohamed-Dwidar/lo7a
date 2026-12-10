@@ -42,7 +42,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 - **SettingModule** — site settings (super-admin); also stores the referral settings (own page)
 - **ReferralModule** — referral rewards, payouts, referral settings page, student "My referrals" (`can:referrals`); hooks called by OrderModule
 - **CouponModule** — discount coupons and their uses (`can:coupons`); hooks called by OrderModule
-- **OrderModule** — student orders: uploads (private disk), PDF page count, pricing, place / cancel, My orders, file downloads, order statuses table (phase A, student side; admin screens = phase B)
+- **OrderModule** — orders. Student side: uploads (private disk), PDF page count, pricing, place / cancel, My orders, file downloads. Admin side (`can:orders`): list, order page, status / payment / delivery changes, page fixes, ZIP; file purge (super-admin). Order statuses table
 - **LayoutModule** — layouts and shared partials; no pages of its own
 
 **Shared code outside the modules:**
@@ -50,7 +50,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
   - `SafeMorphHelper`: a morphTo that returns null for an unknown or empty type
   - `LocalizedHelper`: maps `name_ar` / `name_en` to `->name`
   - `UploaderHelper`: needs `intervention/image`, which is not installed yet
-- `app/Providers/AppServiceProvider.php`: the `Str::humanize()`, `Str::money()` (`1,250.50 EGP`, `messages.ui.money`) and date macros `Str::date()` / `Str::dateTime()` / `Str::shortDate()` (`messages.ui.formats`, Carbon `translatedFormat` in the app locale) and `Gate::before` for super-admin
+- `app/Providers/AppServiceProvider.php`: the `Str::humanize()`, `Str::money()` (`1,250.50 EGP`, `messages.ui.money`), `Str::fileSize()` (`3.1 MB`; not `Number::fileSize`, which needs the intl extension) and date macros `Str::date()` / `Str::dateTime()` / `Str::shortDate()` (`messages.ui.formats`, Carbon `translatedFormat` in the app locale) and `Gate::before` for super-admin
 - `app/Repositories/Concerns/SortOrderQueries` + `app/Services/Concerns/ReordersRows`: drag and drop order of an admin list (a repository uses the first, its service the second and gives `sortRepository()`; `nextSortOrder()` puts a new row last)
 - `app/Http/Requests/RowActiveRequest` (row toggle) and `ReorderRequest` (abstract, a subclass sets `$table`)
 - `database/fixes/`: data-fix SQL files named `YYYY-MM-DD-<what>.sql`. Claude writes and tests them on the local DB; the user runs them on the server.
@@ -70,7 +70,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in `lang/en/messages.php`, used as `__('messages.<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `coupons`, `order_statuses`, `orders`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `admins`, `roles`, `permissions`.
   - A new feature adds its own section.
 - **JS texts** go in `messages.js` and are read with `t('key', {name})`.
 - **`lang/ar/messages.php`** keeps the same keys. Add or change a key in both files.
@@ -81,7 +81,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 ## Design
 
 - **Template:** "Light Able" (Bootstrap 5, from the DESIGN reference). Behaviour patterns come from the STRUCTURE reference (Pivot).
-- **Brand colors:** dark `#15181a`, accent `#c2410c`, white `#ffffff`. **Font:** Cairo. **Logo:** `public/assets/images/logo.png`.
+- **Brand colors:** dark `#15181a`, accent `#c2410c`, white `#ffffff`. **Font:** Cairo. **Logo:** `public/assets/images/logo.png` (student pages) and `logo-h.png` (horizontal: admin login, sidebar, dashboard).
 - **CSS / JS:** all custom CSS goes in `public/assets/css/custom.css`; all assets are local (no CDN).
 - **Two looks:**
   - **Admin** (`/admin/*`, admin login): the template shell with sidebar.
@@ -119,6 +119,6 @@ What is already built for this is listed in `03` §6.
 - **Select labels:** shown exactly as written in the lang files or the DB (sentence case, e.g. "Fixed amount"); never auto-capitalised. A select never shows raw keys.
 - **Money:** `decimal(10,2)` columns, `decimal:2` casts, shown with `Str::money()`. No number input (price, amount, discount, percent, size …) is full width (user): the `field` partial makes every `type => number` narrow (`.field-number`, max 220px); give it its unit with `'money' => true` (currency) or `'addon'` (`messages.ui.units.*`). Settings: `'money' => true` / `'unit' => 'percent'` in `DEFINITIONS`. Hand-made inputs: `.field-number` (+ `.input-group` and the addon). A change to `students.balance` happens in the same DB transaction as the reward / payout rows, with the student row locked (`lockForUpdate`).
 - **Dates and counts on screens:** never raw `Y-m-d`: human dates through the `Str::date*` macros ("Thu, 10 Dec 2026 · 1:30 PM", a no-break space before the dot); counts through `trans_choice` (1 page / 2 pages; Arabic lines have the 1 / 2 / 3–10 / 11+ forms).
-- **Order prices (decided 2026-12-10):** an order line stores a snapshot of its unit price, extras and delivery fee at order time; never read live prices for old orders. Prices are computed on the server only (`OrderPricingService`); the browser shows what `account.orders.quote` returns.
-- **Files from students:** private disk only (`storage/app/private`, never a public URL); uploads are temporary until an order takes them.
+- **Order prices (decided 2026-12-10):** an order line stores a snapshot of its unit price, extras and delivery fee at order time; never read live prices for old orders. The discount rule is a snapshot too (`discount_type` / `discount_rate` / `discount_max`), so an admin page fix recalculates from the order's own numbers. Prices are computed on the server only (`OrderPricingService`); the browser shows what `account.orders.quote` returns.
+- **Files from students:** private disk only (`storage/app/private`, never a public URL); uploads are temporary until an order takes them. A super-admin may purge the files of old closed orders: the rows stay (`purged_at`), every screen shows "File removed".
 - **Tests:** feature tests in `tests/Feature`. Create students through `StudentService::register`.

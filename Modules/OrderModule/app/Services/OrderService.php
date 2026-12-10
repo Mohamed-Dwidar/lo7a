@@ -17,7 +17,7 @@ use Modules\StudentModule\app\Models\Student;
 use Modules\UserModule\app\Models\User;
 
 /**
- * Orders of the student side (phase A). place(): one transaction that re-checks everything, recomputes the prices from the
+ * Orders of the student side (the admin side: OrderAdminService). place(): one transaction that re-checks everything, recomputes the prices from the
  * stored page counts (OrderPricingService), writes the order + snapshots, moves the uploads to orders/{id}/, redeems the coupon
  * (or keeps the referral discount), registers the first order (ReferralService) and logs files_received.
  * cancel(): the student, only while files_received; frees the coupon use and resets the referral first order.
@@ -152,6 +152,7 @@ class OrderService
                     if (round($discount, 2) !== round($price['discount_amount'], 2)) {
                         $order->discount_amount = $discount;
                         $order->total = round($price['base_amount'] - $discount + $price['delivery_total'], 2);
+                        $order->fill($this->ruleColumns($this->couponService->redeemedRule($price['coupon']['code'])));
                         $this->orderRepository->save($order);
                     }
                 }
@@ -207,14 +208,14 @@ class OrderService
         return $this->orderRepository->findForStudent($student->id, $id);
     }
 
-    // a download of one file of the student's own order (private disk, no public URL); not his / missing -> 404
-    public function downloadFile(Student $student, int $orderId, int $fileId): StreamedResponse
+    // a download of one file of the student's own order (private disk, no public URL); not his / missing -> 404;
+    // null = the file was removed (purged)
+    public function downloadFile(Student $student, int $orderId, int $fileId): ?StreamedResponse
     {
         $file = $this->orderRepository->findFileForStudent($student->id, $orderId, $fileId);
-        $disk = $this->uploadService->disk();
-        abort_if(! $file || ! $disk->exists($file->path), 404);
+        abort_if(! $file, 404);
 
-        return $disk->download($file->path, $file->original_name, ['Content-Type' => $file->mime]);
+        return $this->uploadService->downloadResponse($file);
     }
 
     // the order columns: snapshots of the destination, the recipient and every total
@@ -227,7 +228,6 @@ class OrderService
             'student_id' => $student->id,
             'order_status_id' => $this->statusService->idFor(OrderStatus::FILES_RECEIVED),
             'payment_method' => $data['payment_method'],
-            'payment_status' => Order::PAYMENT_UNPAID,
             'destination_type' => $price['destination']['type'],
             'pickup_point_id' => $price['destination']['point']?->id,
             'pickup_point_name' => $price['destination']['point']?->name,
@@ -250,12 +250,19 @@ class OrderService
             'coupon_id' => $price['coupon']['applied'] ? $price['coupon']['model']->id : null,
             'coupon_code' => $price['coupon']['applied'] ? $price['coupon']['code'] : null,
             'discount_amount' => $price['discount_amount'],
+            ...$this->ruleColumns($price['discount_rule']),
             'destination_fee' => $price['destination_fee'],
             'extras_delivery_fee' => $price['extras_delivery_fee'],
             'delivery_total' => $price['delivery_total'],
             'total' => $price['total'],
             'needs_page_review' => collect($price['lines'])->contains(fn ($line) => ! $line['pages_verified']),
         ];
+    }
+
+    // the rule of the applied discount (null = no discount), kept for a later page fix
+    private function ruleColumns(?array $rule): array
+    {
+        return ['discount_type' => $rule['type'] ?? null, 'discount_rate' => $rule['rate'] ?? null, 'discount_max' => $rule['max'] ?? null];
     }
 
     private function extraColumns(array $extra): array

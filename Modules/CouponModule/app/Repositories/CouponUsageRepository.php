@@ -33,6 +33,11 @@ class CouponUsageRepository extends BaseRepository
         return CouponUsage::where('order_id', $orderId)->first();
     }
 
+    public function updateForOrder(int $orderId, float $base, float $discount): void
+    {
+        CouponUsage::where('order_id', $orderId)->update(['base_amount' => $base, 'discount' => $discount]);
+    }
+
     // true when a row was deleted
     public function deleteForOrder(int $orderId): bool
     {

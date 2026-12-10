@@ -82,7 +82,7 @@
 
     // the same icon as OrderFile::iconClass(): image -> ti-photo, else the PDF icon
     function fileIcon(name, mime) {
-        return /^image\//.test(mime || "") || /\.(jpe?g|png)$/i.test(name || "") ? "ti-photo" : "ti-file-type-pdf";
+        return /^image\//.test(mime || "") || /\.(jpe?g|png)$/i.test(name || "") ? "ti-photo" : "ti-file-text";
     }
 
     // "Thu, 10 Dec" / "1:30 PM" in the page locale (dates from the date input are local days)

@@ -33,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
             return $amount === null || $amount === '' ? '' : __('messages.ui.money', ['amount' => number_format((float) $amount, 2)]);
         });
 
+        // sizes on the screens: 1572864 => "1.5 MB" (no intl extension needed, unlike Number::fileSize())
+        Str::macro('fileSize', function ($bytes): string {
+            $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            $size = max(0, (float) $bytes);
+            for ($i = 0; $size >= 1024 && $i < count($units) - 1; $i++) {
+                $size /= 1024;
+            }
+
+            return number_format($size, $i === 0 || $size >= 100 ? 0 : 1) . ' ' . $units[$i];
+        });
+
         // human dates on the screens, in the app locale (formats in messages.ui.formats): Str::date($at) => "Thu, 10 Dec 2026",
         // Str::dateTime($at) => "Thu, 10 Dec 2026 · 1:30 PM", Str::shortDate($at) => "Thu, 10 Dec"; null => ""
         $format = function ($date, string $key): string {

@@ -32,6 +32,13 @@ class PickupPointService
         return $this->pickupPointRepository->listQuery();
     }
 
+    // the options of a list filter: [id => ['name', 'active']], active ones first (deleted ones left out)
+    public function filterOptions(): array
+    {
+        return $this->pickupPointRepository->listQuery()->orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get()
+            ->mapWithKeys(fn ($point) => [$point->id => ['name' => $point->name, 'active' => (bool) $point->is_active]])->all();
+    }
+
     public function findOne($id): PickupPoint
     {
         return $this->pickupPointRepository->findOrFail($id);

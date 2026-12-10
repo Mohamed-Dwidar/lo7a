@@ -26,7 +26,7 @@ class AdminScreensTest extends TestCase
     {
         $this->actingAs($this->super);
         $this->get(route('admin.login'))->assertRedirect(route('admin.dashboard'));   // logged in already
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('assets/images/logo.png');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('assets/images/logo-h.png');
         $this->get(route('admin.admins.create'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('data-modal-size', false);
         $this->get(route('admin.admins.edit', $this->super->userable_id))->assertOk();
         $this->get(route('admin.roles.create'))->assertOk()->assertSee('name="permissions[]"', false);

@@ -65,25 +65,7 @@
                 </div>
                 <div class="st-panel__body">
                     @if ($address)
-                        {{-- one block like a written address: street, building / floor / apartment, then the zone, then the landmark --}}
-                        @php($line = collect([
-                            $address->street,
-                            filled($address->building) ? __('messages.account.address_line.building', ['value' => $address->building]) : null,
-                            filled($address->floor) ? __('messages.account.address_line.floor', ['value' => $address->floor]) : null,
-                            filled($address->apartment) ? __('messages.account.address_line.apartment', ['value' => $address->apartment]) : null,
-                        ])->filter()->implode(__('messages.account.address_line.separator')))
-                        <address class="st-address mb-0">
-                            @if (filled($address->label))
-                                <span class="st-address__label">{{ $address->label }}</span>
-                            @endif
-                            <div class="st-address__line text-break">{{ $line }}</div>
-                            @if ($address->zone)
-                                <div class="st-address__area">{{ $address->zone->name }}</div>
-                            @endif
-                            @if (filled($address->landmark))
-                                <div class="st-address__landmark text-break"><i class="ti ti-flag"></i> {{ $address->landmark }}</div>
-                            @endif
-                        </address>
+                        @include('layoutmodule::partials.address', ['address' => $address, 'zone' => $address->zone?->name, 'label' => $address->label, 'class' => 'st-address'])
                     @else
                         <p class="text-muted mb-3">{{ __('messages.account.no_address') }}</p>
                         <a href="{{ route('account.address.edit') }}" class="btn btn-dark"><i class="ti ti-plus"></i> {{ __('messages.account.add_address') }}</a>

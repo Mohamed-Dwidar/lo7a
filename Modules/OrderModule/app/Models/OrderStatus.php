@@ -21,6 +21,9 @@ class OrderStatus extends Model
 
     const KEYS = [self::FILES_RECEIVED, self::PRINTING, self::OUT_FOR_DELIVERY, self::DELIVERED, self::NOT_COLLECTED, self::CANCELLED];
 
+    // no more work on the order: its files may be removed from the disk (OrderFilePurgeService)
+    const CLOSED = [self::DELIVERED, self::NOT_COLLECTED, self::CANCELLED];
+
     protected $fillable = ['key', 'sort_order', 'color', 'icon', 'student_step', 'is_final'];
 
     protected function casts(): array

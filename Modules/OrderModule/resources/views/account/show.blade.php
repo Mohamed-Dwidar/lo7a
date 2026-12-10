@@ -25,10 +25,11 @@
         $boards = $order->boards();
         $money = fn ($value) => Str::money($value);
         $deliveryExtras = $order->deliveryExtras();
-        // payment instructions (#payment): unpaid InstaPay / wallet with a number set, while the order can still be paid
+        // payment instructions (#payment): an amount to pay (the total, or the rest when the total went up after the payment) by InstaPay / wallet with a number set, while the order can still be paid
         // (hidden once it is not collected or cancelled; a delivered unpaid order still shows them)
         $payNumber = $order->payment_method === 'instapay' ? $payment['instapay_number'] : ($order->payment_method === 'wallet' ? $payment['wallet_number'] : null);
-        $showPayBox = $payNumber && $order->payment_status === 'unpaid'
+        $amountDue = $order->amountDue();
+        $showPayBox = $payNumber && !$order->isPaid()
             && !$order->orderStatus->hasKey(\Modules\OrderModule\app\Models\OrderStatus::NOT_COLLECTED, \Modules\OrderModule\app\Models\OrderStatus::CANCELLED);
         // "Pay now" in the summary card: only while the order isn't finished (files received, printing, out for delivery)
         $showPayNow = $showPayBox && !$order->orderStatus->is_final;
@@ -83,8 +84,12 @@
                                 <div class="order-line__main">
                                     <div class="order-line__name">
                                         <i class="ti {{ $file->iconClass() }}" aria-hidden="true"></i> {{ $file->original_name }}
-                                        <a href="{{ route('account.orders.files.download', [$order->id, $file->id]) }}" class="btn btn-outline-dark order-line__download"
-                                            title="{{ __('messages.orders.show.download') }}" aria-label="{{ __('messages.orders.show.download') }}: {{ $file->original_name }}"><i class="ti ti-download"></i></a>
+                                        @if ($file->isPurged())
+                                            <span class="order-line__removed">{{ __('messages.orders.show.file_removed') }}</span>
+                                        @else
+                                            <a href="{{ route('account.orders.files.download', [$order->id, $file->id]) }}" class="btn btn-outline-dark order-line__download"
+                                                title="{{ __('messages.orders.show.download') }}" aria-label="{{ __('messages.orders.show.download') }}: {{ $file->original_name }}"><i class="ti ti-download"></i></a>
+                                        @endif
                                     </div>
                                     <div class="order-line__specs">
                                         {{ $file->paper_type_name }} · {{ $file->paper_size_name }} · {{ __('messages.orders.color_modes.' . $file->color_mode) }}
@@ -111,7 +116,7 @@
             @if ($order->orderExtras->isNotEmpty())
                 <div class="st-panel mb-3">
                     <div class="st-panel__header">
-                        <h2 class="st-panel__title"><i class="ti ti-sparkles"></i> {{ __('messages.orders.show.extras') }}</h2>
+                        <h2 class="st-panel__title"><i class="ti ti-stars"></i> {{ __('messages.orders.show.extras') }}</h2>
                     </div>
                     <div class="st-panel__body p-0">
                         <ul class="order-lines">
@@ -137,12 +142,7 @@
                             @if ($order->destination_type === 'pickup_point')
                                 {{ $order->pickup_point_name }}
                             @else
-                                @if ($order->label)<span class="st-address__label">{{ $order->label }}</span>@endif
-                                <div>{{ collect([$order->street, $order->building ? __('messages.account.address_line.building', ['value' => $order->building]) : null,
-                                    $order->floor ? __('messages.account.address_line.floor', ['value' => $order->floor]) : null,
-                                    $order->apartment ? __('messages.account.address_line.apartment', ['value' => $order->apartment]) : null])->filter()->implode(', ') }}</div>
-                                <div class="fw-semibold">{{ $order->zone_name }}</div>
-                                @if ($order->landmark)<div class="text-muted small">{{ $order->landmark }}</div>@endif
+                                @include('layoutmodule::partials.address', ['address' => $order, 'zone' => $order->zone_name, 'label' => $order->label])
                             @endif
                         </dd>
                         <dt>{{ __('messages.orders.show.time') }}</dt>
@@ -206,7 +206,7 @@
                     @if ($showPayBox)
                         @php($number = $payNumber)
                         <div class="order-pay-box mt-3" id="payment" data-pay-box>
-                            <div class="small">{{ __('messages.orders.show.pay_to_' . $order->payment_method, ['amount' => $money($order->total)]) }}</div>
+                            <div class="small">{{ __('messages.orders.show.pay_to_' . $order->payment_method, ['amount' => $money($amountDue)]) }}</div>
                             <div class="input-group my-2">
                                 <input type="text" id="pay-number" class="form-control" dir="ltr" readonly value="{{ $number }}">
                                 <button type="button" class="btn btn-dark" data-copy="#pay-number"><i class="ti ti-copy"></i> {{ __('messages.account.copy') }}</button>
@@ -217,7 +217,7 @@
                             <div class="order-pay-box__note">
                                 <span class="small text-muted">{{ __('messages.orders.show.pay_note') }}</span>
                                 @if ($whatsapp)
-                                    <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => $money($order->total)])) }}"
+                                    <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode(__('messages.orders.show.pay_whatsapp_text', ['code' => $order->code, 'total' => $money($amountDue)])) }}"
                                         target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm order-pay-box__send"><i class="ti ti-brand-whatsapp"></i> {{ __('messages.orders.show.pay_whatsapp') }}</a>
                                 @endif
                             </div>

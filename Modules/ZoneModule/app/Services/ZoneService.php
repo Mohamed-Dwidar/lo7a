@@ -33,6 +33,13 @@ class ZoneService
         return $this->zoneRepository->listQuery();
     }
 
+    // the options of a list filter: [id => ['name', 'active']], active ones first (deleted ones left out)
+    public function filterOptions(): array
+    {
+        return $this->zoneRepository->listQuery()->orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get()
+            ->mapWithKeys(fn ($zone) => [$zone->id => ['name' => $zone->name, 'active' => (bool) $zone->is_active]])->all();
+    }
+
     public function findOne($id): Zone
     {
         return $this->zoneRepository->findOrFail($id);

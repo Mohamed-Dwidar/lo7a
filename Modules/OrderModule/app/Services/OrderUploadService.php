@@ -7,10 +7,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\OrderModule\app\Models\OrderFile;
 use Modules\OrderModule\app\Models\OrderUpload;
 use Modules\OrderModule\app\Repositories\OrderUploadRepository;
 use Modules\OrderModule\app\Support\PdfPageCount;
 use Modules\StudentModule\app\Models\Student;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Files uploaded on the New order screen, before the order exists. Private disk only (config('ordermodule.disk')):
@@ -130,6 +132,17 @@ class OrderUploadService
         $this->uploadRepository->save($upload);
 
         return $target;
+    }
+
+    // streams an order's file with its original name; null = it was removed (purged), missing on the disk -> 404
+    public function downloadResponse(OrderFile $file): ?StreamedResponse
+    {
+        if ($file->isPurged()) {
+            return null;
+        }
+        abort_unless($this->disk()->exists($file->path), 404);
+
+        return $this->disk()->download($file->path, $file->original_name, ['Content-Type' => $file->mime]);
     }
 
     // moves a file back (a failed order); missing files are ignored

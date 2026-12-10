@@ -19,12 +19,13 @@ use Modules\UserModule\app\Models\User;
  * (max only for percent), referrer_reward_type / _value, referrer_min_order_amount, balance_usable_on_orders.
  * A *_type is percent (value = % of the print subtotal) or fixed (value = an amount).
  *
- * Order hooks (called by OrderModule; approveForOrder() waits for the phase B admin status screen):
+ * Order hooks (called by OrderModule):
  *  - refereeDiscount(): the discount of the referee's first order (print subtotal only, not with a coupon)
  *  - registerFirstOrder(): once the order exists: marks the student's first order + the pending reward
  *  - approveForOrder(): once the order is Delivered AND Paid (the caller checks that): pending -> approved, + balance
  *  - cancelForOrder(): the order is cancelled: if it is the student's first order, first_order_id -> null and its pending
  *    reward is deleted, so the next order is the first one again (discount + reward); an approved / paid reward is never touched
+ *  - updateForOrder(): an admin fixed the order's pages: its reward, while still pending, gets the new base / amount
  * "First order" = students.first_order_id, set by registerFirstOrder(); a cancelled first order does not count.
  * students.balance is the running total: + reward on approve, 0 on payout, always in the same transaction as the rows.
  * A referrer who is deleted counts as no referrer (no discount, no reward).
@@ -97,6 +98,16 @@ class ReferralService
         return round(max(0, min($discount, $printSubtotal)), 2);
     }
 
+    // the rule an order keeps of the referee discount: ['type' => percent | fixed, 'rate', 'max' (null = no cap)]
+    public function refereeDiscountRule(): array
+    {
+        $settings = $this->settings();
+        $percent = $settings['referee_discount_type'] === ReferralReward::TYPE_PERCENT;
+
+        return ['type' => $settings['referee_discount_type'], 'rate' => $settings['referee_discount_value'],
+            'max' => $percent ? $settings['referee_discount_max'] : null];
+    }
+
     /**
      * Called once the order is created. Only the student's first order counts (null for a later one). It is marked as the
      * first order whatever happens; the referrer gets a pending reward when the program is on, the referrer is active and
@@ -151,6 +162,21 @@ class ReferralService
             $this->referrerRepository->addBalance($reward->referrer_id, (float) $reward->amount);
 
             return $reward;
+        });
+    }
+
+    // the order's printing changed (a page fix): its pending reward is recalculated with the reward's own type + rate; an approved /
+    // paid one is never touched
+    public function updateForOrder(int $orderId, float $printSubtotal): void
+    {
+        DB::transaction(function () use ($orderId, $printSubtotal) {
+            $reward = $this->rewardRepository->findForOrderLocked($orderId);
+            if (! $reward || $reward->status !== ReferralReward::STATUS_PENDING) {
+                return;
+            }
+            $reward->base_amount = round($printSubtotal, 2);
+            $reward->amount = round($reward->type === ReferralReward::TYPE_FIXED ? (float) $reward->rate : $printSubtotal * (float) $reward->rate / 100, 2);
+            $this->rewardRepository->save($reward);
         });
     }
 

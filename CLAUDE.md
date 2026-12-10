@@ -20,17 +20,18 @@
 
 When a task is finished, or when I say "update progress" or run /checkpoint:
 
-1. Update `docs/progress.md`:
+1. Always update `docs/progress.md`, and keep it short:
    - Edit the relevant module section (status, pending) in place; don't just append.
    - Add one entry to the session log, keeping only the last 10.
    - Update "Current status" and, if needed, the dependencies map.
-2. Update the `docs/context/` files whose subject the task changed:
+2. Update the `docs/context/` files only for big changes (new table / module, new flow, new rule / convention), not for UI tweaks or small fixes:
    - `01-overview.md`: what it is, stack, architecture, accounts, language, design, responsive rules, conventions
    - `02-database-and-flows.md`: tables, relations, migrations per module, seeders, flows
    - `03-layouts-and-views.md`: layouts, shared partials with params, JS data-attribute conventions, page templates
 
    Skip any file the task didn't affect. Keep each fact in one file only.
-3. Suggest a commit message.
+3. Don't suggest a commit message (also not on /checkpoint).
+4. Tests: write them only when the change touches money, permissions or non-trivial logic; skip them for UI / text tweaks. Don't re-run the full suite for UI-only changes.
 
 ## Commands
 

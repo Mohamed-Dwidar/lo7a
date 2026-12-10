@@ -25,7 +25,7 @@
     <nav class="navbar navbar-expand-lg st-nav">
         <div class="container">
             <a class="navbar-brand st-nav__brand" href="{{ route('account.dashboard') }}">
-                <span class="brand-logo" style="--logo-h: 64px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}"></span>
+                @include('layoutmodule::partials.logo', ['height' => '64px'])
             </a>
             <button class="navbar-toggler st-nav__toggler" type="button" data-bs-toggle="collapse" data-bs-target="#st-nav-menu"
                 aria-controls="st-nav-menu" aria-expanded="false" aria-label="{{ __('messages.student_ui.menu') }}">

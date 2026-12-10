@@ -265,7 +265,7 @@
         <div class="order-file" data-file-key="__KEY__">
             <input type="hidden" name="files[__KEY__][uuid]" data-file-uuid>
             <div class="order-file__head">
-                <div class="order-file__name"><i class="ti ti-file-type-pdf" data-file-icon aria-hidden="true"></i> <span data-file-name></span></div>
+                <div class="order-file__name"><i class="ti ti-file-text" data-file-icon aria-hidden="true"></i> <span data-file-name></span></div>
                 <div class="order-file__actions">
                     <button type="button" class="btn btn-outline-dark btn-sm" data-apply-all hidden><i class="ti ti-copy"></i> {{ __('messages.orders.specs.apply_all') }}</button>
                     <button type="button" class="btn btn-outline-danger btn-sm" data-file-remove aria-label="{{ __('messages.orders.upload.remove') }}"><i class="ti ti-trash"></i></button>

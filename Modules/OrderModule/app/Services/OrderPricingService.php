@@ -23,6 +23,8 @@ use Modules\ZoneModule\app\Services\ZoneService;
  *                 on the print subtotal); a valid coupon removes the referral discount (with a message)
  *  delivery     = the pickup point's or the zone's delivery_fee + each used extra's delivery_fee once
  *  total        = base - discount + delivery
+ * The rule of the applied discount (type, rate, max) is stored on the order; recalculate() (an admin page fix) uses it and the
+ * order's other snapshots, never live prices.
  * Options: active paper types / sizes with a price in the matrix, active extras.
  * Hidden features (SettingService, off unless config('settingmodule.features.order_limits')): minimum order, free delivery.
  */
@@ -244,11 +246,13 @@ class OrderPricingService
         $coupon = ['code' => $code !== '' ? $code : null, 'applied' => false, 'error' => null, 'model' => null];
         $source = null;
         $discount = 0.0;
+        $rule = null;   // ['type', 'rate', 'max'] of the applied discount
         if ($code !== '') {
             $check = $this->couponService->check($student, $code, $base);
             if ($check['error'] === null) {
                 $source = Order::DISCOUNT_COUPON;
                 $discount = $check['discount'];
+                $rule = $this->couponService->discountRule($check['coupon']);
                 $coupon = ['code' => $check['coupon']->code, 'applied' => true, 'error' => null, 'model' => $check['coupon']];
                 if ($referral > 0) {
                     $messages[] = __('messages.coupons.referral_removed');
@@ -263,6 +267,7 @@ class OrderPricingService
         if ($source === null && $referral > 0) {
             $source = Order::DISCOUNT_REFERRAL;
             $discount = $referral;
+            $rule = $this->referralService->refereeDiscountRule();
         }
         $discount = round(min($discount, $base), 2);
 
@@ -275,6 +280,7 @@ class OrderPricingService
             'base_amount' => $base,
             'discount_source' => $source,
             'discount_amount' => $discount,
+            'discount_rule' => $rule,
             'coupon' => $coupon,
             'destination' => $destination,
             'destination_fee' => $destinationFee,
@@ -289,6 +295,55 @@ class OrderPricingService
         ];
     }
 
+    /**
+     * Recalculates an order in place (not saved) after the pages of a file changed: every line, the subtotals, the discount and
+     * the total, from the order's own snapshots (unit prices, extras, discount rule); the delivery fees don't depend on the pages.
+     * Needs files.extras and orderExtras loaded.
+     */
+    public function recalculate(Order $order): void
+    {
+        foreach ($order->files as $file) {
+            $boards = $file->boards();
+            foreach ($file->extras as $extra) {
+                $extra->quantity = $boards;
+                $extra->total = round((float) $extra->price * $boards, 2);
+            }
+            $file->print_total = round((float) $file->unit_price * $boards, 2);
+            $file->extras_total = round($file->extras->sum(fn ($extra) => (float) $extra->total), 2);
+            $file->line_total = round((float) $file->print_total + (float) $file->extras_total, 2);
+        }
+
+        $print = round($order->files->sum(fn ($file) => (float) $file->print_total), 2);
+        $extras = round($order->files->sum(fn ($file) => (float) $file->extras_total) + $order->orderExtras->sum(fn ($extra) => (float) $extra->total), 2);
+        $base = round($print + $extras, 2);
+        // the same bases as when it was placed: a coupon is on print + extras, the referral discount on the printing only
+        $discount = $this->storedDiscount($order, $order->discount_source === Order::DISCOUNT_REFERRAL ? $print : $base);
+
+        $order->print_subtotal = $print;
+        $order->extras_subtotal = $extras;
+        $order->base_amount = $base;
+        $order->discount_amount = $discount;
+        $order->total = round($base - $discount + (float) $order->delivery_total, 2);
+    }
+
+    // the discount of the order's stored rule on this base (no rule stored: the stored amount), never more than the base
+    private function storedDiscount(Order $order, float $base): float
+    {
+        if ($order->discount_source === null) {
+            return 0.0;
+        }
+        $discount = match ($order->discount_type) {
+            'percent' => round($base * (float) $order->discount_rate / 100, 2),
+            'fixed' => (float) $order->discount_rate,
+            default => (float) $order->discount_amount,
+        };
+        if ($order->discount_type === 'percent' && $order->discount_max !== null) {
+            $discount = min($discount, (float) $order->discount_max);
+        }
+
+        return round(max(0, min($discount, $base)), 2);
+    }
+
     // the breakdown without models / uploads (the JSON of account.orders.quote)
     public function publicBreakdown(array $breakdown): array
     {
@@ -300,7 +355,7 @@ class OrderPricingService
         $breakdown['order_extras'] = $strip($breakdown['order_extras']);
         $breakdown['coupon'] = array_diff_key($breakdown['coupon'], ['model' => 1]);
         $breakdown['destination'] = array_diff_key($breakdown['destination'], ['point' => 1, 'zone' => 1]);
-        unset($breakdown['errors'], $breakdown['options']);
+        unset($breakdown['errors'], $breakdown['options'], $breakdown['discount_rule']);
 
         return $breakdown;
     }

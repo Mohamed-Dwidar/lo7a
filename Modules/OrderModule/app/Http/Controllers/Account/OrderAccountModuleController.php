@@ -98,7 +98,8 @@ class OrderAccountModuleController extends Controller
     // one of the student's own files (private disk, streamed; another student's -> 404)
     public function download(Request $request, int $id, int $file)
     {
-        return $this->orderService->downloadFile($request->user()->userable, $id, $file);
+        return $this->orderService->downloadFile($request->user()->userable, $id, $file)
+            ?? redirect()->route('account.orders.show', $id)->withErrors(['file' => __('messages.orders.show.file_removed')]);
     }
 
     // the contact WhatsApp number as wa.me wants it (digits only; "" = not set)

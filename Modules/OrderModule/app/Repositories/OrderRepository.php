@@ -2,10 +2,13 @@
 
 namespace Modules\OrderModule\app\Repositories;
 
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Modules\OrderModule\app\Models\Order;
 use Modules\OrderModule\app\Models\OrderExtra;
 use Modules\OrderModule\app\Models\OrderFile;
+use Modules\OrderModule\app\Models\OrderStatus;
 use Modules\OrderModule\app\Models\OrderStatusLog;
 use Prettus\Repository\Eloquent\BaseRepository;
 
@@ -64,5 +67,162 @@ class OrderRepository extends BaseRepository
     public function findForStudentLocked(int $studentId, int $id): ?Order
     {
         return Order::where('student_id', $studentId)->lockForUpdate()->find($id);
+    }
+
+    /* ---------------- admin ---------------- */
+
+    // the admin list: with the student's name / phone (deleted students too), the number of files and boards
+    public function adminListQuery()
+    {
+        return Order::query()
+            ->select('orders.*', 'students.name as student_name', 'students.phone as student_phone')
+            ->selectSub(DB::table('order_files')->selectRaw('count(*)')->whereColumn('order_files.order_id', 'orders.id'), 'files_count')
+            ->selectSub(DB::table('order_files')->selectRaw('coalesce(sum(pages * copies), 0)')->whereColumn('order_files.order_id', 'orders.id'), 'boards_count')
+            ->join('students', 'students.id', '=', 'orders.student_id');
+    }
+
+    /**
+     * The filters of the admin list on a query with students joined (empty ones are skipped): search, placed_from / placed_to /
+     * delivery_from / delivery_to (Carbon days, both included), pickup_point_id, zone_id, payment_method, payment_status
+     * (Order::PAYMENT_STATES, compared from paid_amount and total),
+     * paper_type_id + paper_size_id (both = on the same file), review. The status is not here (the tabs count every status).
+     */
+    public function applyAdminFilters($query, array $filters)
+    {
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $query->where(function ($query) use ($search) {
+                $query->where('orders.code', 'like', "%{$search}%")
+                    ->orWhere('students.name', 'like', "%{$search}%")
+                    ->orWhere('students.phone', 'like', "%{$search}%");
+            });
+        }
+        foreach (['placed' => 'orders.created_at', 'delivery' => 'orders.delivery_at'] as $name => $column) {
+            if (($filters[$name . '_from'] ?? null) instanceof Carbon) {
+                $query->where($column, '>=', $filters[$name . '_from']->copy()->startOfDay());
+            }
+            if (($filters[$name . '_to'] ?? null) instanceof Carbon) {
+                $query->where($column, '<=', $filters[$name . '_to']->copy()->endOfDay());
+            }
+        }
+        foreach (['pickup_point_id', 'zone_id', 'payment_method'] as $column) {
+            if (! empty($filters[$column])) {
+                $query->where('orders.' . $column, $filters[$column]);
+            }
+        }
+        // Order::paymentState() in SQL (a cancelled order: all that was paid is a refund)
+        $cancelled = OrderStatus::select('id')->where('key', OrderStatus::CANCELLED);
+        match ($filters['payment_status'] ?? null) {
+            Order::PAYMENT_UNPAID => $query->whereNull('orders.paid_amount'),
+            Order::PAYMENT_PAID => $query->where(fn ($query) => $query
+                ->where(fn ($query) => $query->whereColumn('orders.paid_amount', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled))
+                ->orWhere(fn ($query) => $query->where('orders.paid_amount', 0)->whereIn('orders.order_status_id', $cancelled))),
+            Order::PAYMENT_DUE => $query->whereColumn('orders.paid_amount', '<', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled),
+            Order::PAYMENT_REFUND => $query->where(fn ($query) => $query
+                ->where(fn ($query) => $query->whereColumn('orders.paid_amount', '>', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled))
+                ->orWhere(fn ($query) => $query->where('orders.paid_amount', '>', 0)->whereIn('orders.order_status_id', $cancelled))),
+            default => null,
+        };
+        $paper = array_filter(['paper_type_id' => $filters['paper_type_id'] ?? null, 'paper_size_id' => $filters['paper_size_id'] ?? null]);
+        if ($paper) {
+            $query->whereExists(fn ($files) => $files->from('order_files')->whereColumn('order_files.order_id', 'orders.id')->where($paper));
+        }
+        if (! empty($filters['review'])) {
+            $query->where('orders.needs_page_review', true);
+        }
+
+        return $query;
+    }
+
+    // [order_status_id => number of orders] with these filters
+    public function countByStatus(array $filters): array
+    {
+        $query = DB::table('orders')->join('students', 'students.id', '=', 'orders.student_id');
+
+        return $this->applyAdminFilters($query, $filters)
+            ->selectRaw('orders.order_status_id, count(*) as orders_count')->groupBy('orders.order_status_id')
+            ->pluck('orders_count', 'order_status_id')->map(fn ($count) => (int) $count)->all();
+    }
+
+    // the admin order page
+    public function findForAdmin(int $id): Order
+    {
+        return Order::with(['student.user', 'files.extras', 'files.printedBy.userable', 'orderExtras', 'statusLogs.fromStatus', 'statusLogs.toStatus',
+            'statusLogs.user.userable'])->findOrFail($id);
+    }
+
+    public function findOrFail($id): Order
+    {
+        return Order::findOrFail($id);
+    }
+
+    // the order row locked until the transaction ends (every admin change)
+    public function findLocked(int $id): Order
+    {
+        return Order::lockForUpdate()->findOrFail($id);
+    }
+
+    public function findFile(int $orderId, int $fileId): OrderFile
+    {
+        return OrderFile::where('order_id', $orderId)->findOrFail($fileId);
+    }
+
+    public function saveFile(OrderFile $file): bool
+    {
+        return $file->save();
+    }
+
+    public function saveExtra(OrderExtra $extra): bool
+    {
+        return $extra->save();
+    }
+
+    // [files, printed ones]
+    public function printedCounts(int $orderId): array
+    {
+        $files = OrderFile::where('order_id', $orderId);
+
+        return [(clone $files)->count(), $files->whereNotNull('printed_at')->count()];
+    }
+
+    /* ---------------- file purge ---------------- */
+
+    // the bytes of every order file still on the disk
+    public function storedFilesSize(): int
+    {
+        return (int) OrderFile::whereNull('purged_at')->sum('size_bytes');
+    }
+
+    /**
+     * Orders in one of these statuses ($statusIds) whose last status change is before $before and that still have files on the
+     * disk. The log also holds notes (from = to): they are not status changes. An order without a change counts from its placing.
+     */
+    public function purgeableOrders(array $statusIds, Carbon $before)
+    {
+        return Order::whereIn('order_status_id', $statusIds)
+            ->where('orders.created_at', '<', $before)
+            ->whereNotExists(fn ($logs) => $logs->from('order_status_logs')->whereColumn('order_status_logs.order_id', 'orders.id')
+                ->where('order_status_logs.created_at', '>=', $before)
+                ->where(fn ($change) => $change->whereNull('from_status_id')->orWhereColumn('from_status_id', '<>', 'to_status_id')))
+            ->whereExists(fn ($files) => $files->from('order_files')->whereColumn('order_files.order_id', 'orders.id')->whereNull('purged_at'));
+    }
+
+    // [files, bytes, orders] that purgeableOrders() would remove
+    public function purgeableTotals(array $statusIds, Carbon $before): array
+    {
+        $files = OrderFile::whereNull('purged_at')->whereIn('order_id', $this->purgeableOrders($statusIds, $before)->select('orders.id'));
+
+        return [(clone $files)->count(), (int) (clone $files)->sum('size_bytes'), (clone $files)->distinct()->count('order_id')];
+    }
+
+    public function purgeableOrderIds(array $statusIds, Carbon $before): array
+    {
+        return $this->purgeableOrders($statusIds, $before)->orderBy('orders.id')->pluck('orders.id')->all();
+    }
+
+    // the same order, locked, or null when it no longer qualifies (e.g. reopened meanwhile)
+    public function findPurgeableLocked(int $id, array $statusIds, Carbon $before): ?Order
+    {
+        return $this->purgeableOrders($statusIds, $before)->whereKey($id)->lockForUpdate()->first();
     }
 }

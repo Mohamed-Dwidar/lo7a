@@ -6,7 +6,7 @@
     <div class="navbar-wrapper">
         <div class="m-header d-flex">
             <a href="{{ $homeUrl }}" class="b-brand text-primary d-inline-block">
-                <span class="brand-logo" style="--logo-h: 80px"><img src="{{ asset('assets/images/logo.png') }}" alt="{{ config('app.name') }}" class="logo"></span>
+                @include('layoutmodule::partials.logo', ['height' => '48px', 'horizontal' => true])
             </a>
         </div>
         <div class="navbar-content">

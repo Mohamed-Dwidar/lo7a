@@ -59,8 +59,10 @@ body[data-pc-preset] {
 
 /* ---------- Branding ---------- */
 /*
- * logo.png (2400x1600) has wide white margins: .brand-logo shows only its drawn part
- * (x 730-1680, y 240-1360 of the file). Set the height on the wrapper: <span class="brand-logo" style="--logo-h: 70px">.
+ * The logo files have empty margins: .brand-logo (layoutmodule::partials.logo) shows only the drawn part, --logo-h high.
+ * A new file = new numbers here: aspect-ratio = drawn width / height; image height = file height / drawn height;
+ * top = - drawn top / drawn height; left = - drawn left / drawn width.
+ * logo.png 1254x1254, drawn x 151-1098, y 47-1179.
  */
 .brand-logo {
     --logo-h: 70px;
@@ -68,17 +70,28 @@ body[data-pc-preset] {
     display: inline-block;
     overflow: hidden;
     height: var(--logo-h);
-    aspect-ratio: 950 / 1120;
+    aspect-ratio: 947 / 1132;
     vertical-align: middle;
 }
 
 .brand-logo img {
     position: absolute;
-    top: -21.43%;
-    left: -76.84%;
-    height: 142.86%;
+    top: -4.15%;
+    left: -15.95%;
+    height: 110.78%;
     width: auto;
     max-width: none;
+}
+
+/* logo-h.png 2172x724, drawn x 100-2070, y 144-583 */
+.brand-logo--h {
+    aspect-ratio: 1970 / 439;
+}
+
+.brand-logo--h img {
+    top: -32.8%;
+    left: -5.08%;
+    height: 164.92%;
 }
 
 .pc-sidebar .m-header {
@@ -742,12 +755,24 @@ body.student-theme {
 
 /* label / value list (profile) */
 /* a written address (student profile) */
-.st-address {
+/* a written address (layoutmodule::partials.address), admin and student; .st-address = the bigger block of the student profile */
+.address-block {
+    margin: 0;
     font-style: normal;
+    overflow-wrap: anywhere;
+}
+
+.address-block__landmark {
+    font-size: .875em;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.st-address {
     line-height: 1.6;
 }
 
-.st-address__label {
+.address-block__label {
     display: inline-block;
     margin-bottom: .5rem;
     padding: .1rem .55rem;
@@ -758,16 +783,16 @@ body.student-theme {
     letter-spacing: .04em;
 }
 
-.st-address__line {
+.st-address .address-block__line {
     font-size: 1.05rem;
     font-weight: 600;
 }
 
-.st-address__area {
+.st-address .address-block__zone {
     color: rgba(var(--lo7a-dark-rgb), .75);
 }
 
-.st-address__landmark {
+.st-address .address-block__landmark {
     margin-top: .5rem;
     padding-top: .5rem;
     border-top: 1px dashed var(--st-border-soft);
@@ -775,7 +800,7 @@ body.student-theme {
     font-size: .9rem;
 }
 
-.st-address__landmark .ti {
+.st-address .address-block__landmark .ti {
     color: var(--lo7a-accent);
 }
 
@@ -1792,6 +1817,33 @@ body.student-theme {
     font-size: 1rem;
 }
 
+/* "Paid X · Due / Refund Y": two parts, wraps between them when narrow (then before an amount, never inside it) */
+.order-pay-status--due,
+.order-pay-status--refund {
+    max-width: 100%;
+    padding-inline: .45rem;
+    white-space: normal;
+    overflow-wrap: normal;
+    text-align: start;
+}
+
+.order-pay-status__part {
+    display: inline-block;
+}
+
+/* the student summary card's payment cell is narrow: the long badge without its icon */
+.order-overview .order-pay-status--due > .ti,
+.order-overview .order-pay-status--refund > .ti {
+    display: none;
+}
+
+.order-pay-status--refund {
+    background: #dbeafe;
+    color: #1e40af;
+    border-color: #3b82f6;
+}
+
+.order-pay-status--due,
 .order-pay-status--unpaid {
     background: #fef3c7;
     color: #92400e;
@@ -2010,5 +2062,391 @@ body.student-theme {
 
     .order-card__facts {
         grid-template-columns: 1fr;
+    }
+}
+
+/* a purged file: shown instead of its download button (student and admin order pages) */
+.order-line__removed {
+    margin-inline-start: .3rem;
+    font-size: .8rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Orders, admin side (ordermodule::admin.orders.*) ---------- */
+/* status tabs of a list ([data-filter-tab] buttons with counts): one line that scrolls sideways on narrow screens */
+.status-tabs {
+    display: flex;
+    gap: .25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--bs-border-color);
+    -webkit-overflow-scrolling: touch;
+}
+
+.status-tabs__tab {
+    --status-color: var(--lo7a-dark);
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: .4rem .75rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-tabs__tab:hover,
+.status-tabs__tab.active {
+    color: var(--lo7a-dark);
+}
+
+.status-tabs__tab.active {
+    border-bottom-color: var(--status-color);
+}
+
+.status-tabs__count {
+    display: inline-block;
+    min-width: 1.5rem;
+    padding: 0 .4rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--status-color) 12%, #fff);
+    color: color-mix(in srgb, var(--status-color) 65%, #000);
+    font-size: .8rem;
+    text-align: center;
+}
+
+/* 9 columns: tighter cells, so the list fits a laptop without scrolling */
+.orders-table > :not(caption) > * > * {
+    padding-inline: .5rem;
+}
+
+/* Long names wrap, so the status stays visible on a laptop */
+table.orders-table td.text-wrap {
+    min-width: 7.5rem;
+}
+
+.order-review-flag {
+    color: #b45309;
+    font-size: 1.1rem;
+    vertical-align: middle;
+}
+
+.order-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+.order-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-inline-start: auto;
+}
+
+/* the order page is made of its own cards: the layout's card around them becomes a plain box */
+.card:has(> .order-page) {
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.order-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.order-page .card {
+    margin: 0;
+}
+
+/* the summary row inside the top card: the date on its own row on phones, then 2 x 2 */
+.order-overview--admin {
+    --st-border-soft: var(--bs-border-color);
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.order-overview--admin .order-overview__item {
+    padding-inline: 25px;
+}
+
+@media (max-width: 767.98px) {
+    .order-overview--admin .order-overview__item {
+        padding-inline: 1rem;
+        border-bottom: 0;
+        border-inline-end: 0;
+    }
+
+    .order-overview--admin .order-overview__item--main {
+        grid-column: 1 / -1;
+    }
+
+    .order-overview--admin .order-overview__item--main,
+    .order-overview--admin .order-overview__item:nth-child(2),
+    .order-overview--admin .order-overview__item:nth-child(3) {
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .order-overview--admin .order-overview__item:nth-child(even) {
+        border-inline-end: 1px solid var(--bs-border-color);
+    }
+}
+
+/* tablets / small laptops: the date over the 4 others; one row from xl, the date never wraps */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .order-overview--admin {
+        grid-template-columns: 1.7fr .7fr 1.1fr 1.1fr;
+    }
+
+    .order-overview--admin .order-overview__item--main {
+        grid-column: 1 / -1;
+        border-inline-end: 0 !important;
+        border-bottom: 1px solid var(--bs-border-color) !important;
+    }
+}
+
+@media (min-width: 1200px) {
+    .order-overview--admin {
+        grid-template-columns: max-content 1.7fr .7fr 1.1fr 1.1fr;
+    }
+
+    .order-overview--admin .order-overview__item:not(:first-child) {
+        padding-inline: 1rem;
+    }
+}
+
+.order-overview--admin .order-overview__item:last-child {
+    border-inline-end: 0;
+}
+
+/* internal notes (admins only), only when there are some */
+.order-note-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border: 1px solid #fde68a;
+    border-radius: var(--bs-border-radius);
+    background: #fefce8;
+    color: #713f12;
+}
+
+.order-note-bar > .ti {
+    font-size: 1.25rem;
+}
+
+.order-note-bar__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.order-note-bar__title {
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.order-note-bar .btn {
+    flex: 0 0 auto;
+}
+
+/* files | side cards, the log under the files; below xl one column with the log last (side cards 2 a row from md) */
+.order-columns,
+.order-columns__side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .order-columns__side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .order-columns {
+        grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .order-columns__side {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-content: start;
+    }
+
+    .order-columns__log {
+        grid-column: 1;
+        align-self: start;
+    }
+}
+
+.order-section__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 56px;
+    padding: .6rem 25px;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.order-section__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .order-page .card-body,
+    .order-section__head {
+        padding-inline: 1rem;
+    }
+}
+
+/* label | value rows of a narrow card */
+.order-facts {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: .6rem .75rem;
+    margin: 0;
+}
+
+.order-facts dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.order-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* text typed by people: keeps its line breaks, long words wrap */
+.order-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* one file: name / specs | price, then the actions on their own row */
+.admin-file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem 1rem;
+    padding: .85rem 0;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.admin-file:first-child {
+    padding-top: 0;
+}
+
+.admin-file:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.admin-file__unverified {
+    display: inline-block;
+    padding: 0 .4rem;
+    border: 1px solid #f59e0b;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: .8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.admin-file__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.admin-file__printed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-inline-start: auto;
+}
+
+/* the log: a line with a dot per entry, in the color of the new status (grey for a note) */
+.order-log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-log__item {
+    position: relative;
+    padding: 0 0 1rem;
+    padding-inline-start: 1.5rem;
+}
+
+.order-log__item::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: .45rem;
+    width: .7rem;
+    height: .7rem;
+    border-radius: 50%;
+    background: var(--status-color, #9ca3af);
+}
+
+.order-log__item:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(.35rem - 1px);
+    top: 1.3rem;
+    bottom: -.3rem;
+    width: 2px;
+    background: var(--bs-border-color);
+}
+
+.order-log__item:last-child {
+    padding-bottom: 0;
+}
+
+.order-log__change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+}
+
+.order-log__note {
+    margin-top: .15rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* touch screens: the small buttons and switches of the order page are at least 40px high */
+@media (pointer: coarse), (max-width: 1024.98px) {
+    .order-page .btn-sm {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+    }
+
+    .admin-file__printed .form-check {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        min-height: 40px;
+    }
+
+    .admin-file__printed .form-check-label {
+        padding-block: .5rem;
     }
 }

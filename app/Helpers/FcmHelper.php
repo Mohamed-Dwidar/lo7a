@@ -19,7 +19,6 @@ class FcmHelper
             $notificationBuilder->setBody($notification_body)
                   ->setSound('default');
 
-
             $dataBuilder = new PayloadDataBuilder();
 
             $notifi_data['click_action'] = 'FLUTTER_NOTIFICATION_CLICK';
@@ -28,7 +27,6 @@ class FcmHelper
             $option = $optionBuilder->build();
             $notification = $notificationBuilder->build();
             $data = $dataBuilder->build();
-
 
             $downstreamResponse = FCM::sendTo($targets, $option, $notification, $data);
             // dd($downstreamResponse);
@@ -42,5 +40,5 @@ class FcmHelper
                   'tokensWithError' => $downstreamResponse->tokensWithError()             // return Array (key:token, value:error) - in production you should remove from your database the tokens
             ];
       }
-      
+
 }
