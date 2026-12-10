@@ -11,8 +11,10 @@ use Modules\CouponModule\app\Models\CouponUsage;
 use Modules\CouponModule\app\Services\CouponService;
 use Modules\OrderModule\app\Models\Order;
 use Modules\OrderModule\app\Models\OrderFile;
+use Modules\OrderModule\app\Models\OrderPayment;
 use Modules\OrderModule\app\Models\OrderStatus;
 use Modules\OrderModule\app\Models\OrderStatusLog;
+use Modules\OrderModule\app\Services\OrderStatsService;
 use Modules\PaperModule\app\Services\PaperPriceService;
 use Modules\PaperModule\app\Services\PaperTypeService;
 use Modules\ReferralModule\app\Models\ReferralReward;
@@ -838,5 +840,72 @@ class OrdersAdminTest extends TestCase
         $this->assertSame(['unpaid' => [], 'paid' => [$order->id], 'due' => [], 'refund' => [$due->id]], $states());
         $refund($due, 30)->assertOk();
         $this->assertSame(['Refunded ' . Str::money(30), null], [$due->fresh()->statusLogs->last()->note, $due->fresh()->paid_amount]);
+    }
+
+    /* ---------------- payments ledger ---------------- */
+
+    public function test_every_payment_and_refund_is_a_ledger_row_and_paid_amount_is_their_sum(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        $order = $this->unverifiedOrder(1);   // 30
+        $sum = fn () => round((float) OrderPayment::where('order_id', $order->id)->get()->sum(fn ($row) => $row->isRefund() ? -$row->amount : $row->amount), 2);
+        // [type, amount, note] of the last row, and how many there are
+        $last = function (int $count) use ($order, $sum) {
+            $rows = $order->payments()->get();
+            $this->assertCount($count, $rows);
+            $this->assertSame((float) $order->fresh()->paid_amount, $sum());
+            $this->assertSame([$this->admin->id, 'cash'], [$rows->last()->user_id, $rows->last()->method]);
+
+            return [$rows->last()->type, $rows->last()->amount, $rows->last()->note];
+        };
+
+        $this->pay($order);
+        $this->assertSame(['payment', '30.00', null], $last(1));
+        $this->pay($order);   // paid already: no row
+        $this->assertSame(['payment', '30.00', null], $last(1));
+
+        $this->fixPages($order, 3)->assertOk();   // 50: only the rest is paid
+        $this->pay($order);
+        $this->assertSame(['payment', '20.00', null], $last(2));
+
+        $this->fixPages($order, 2)->assertOk();   // 40
+        $this->assertSame(['payment', '20.00', null], $last(2));   // a page fix moves no money
+        $this->patchJson(route('admin.orders.refund.update', $order->id), ['amount' => 10, 'note' => 'InstaPay back'])->assertOk();
+        $this->assertSame(['refund', '10.00', 'InstaPay back'], $last(3));
+
+        // unpaid the next day: the day of the payments keeps its amount
+        $stats = app(OrderStatsService::class);
+        $day = now();
+        $this->assertSame(40.0, $stats->perDay($day->copy()->startOfDay(), $day->copy()->endOfDay())[$day->format('Y-m-d')]['collected']);
+        $this->travel(1)->days();
+        $this->pay($order, false);
+        $this->assertSame(['refund', '40.00', __('orders.admin.ledger.marked_unpaid')], $last(4));
+        $this->assertNull($order->fresh()->paid_amount);
+        $this->assertSame([40.0, -40.0], array_column($stats->perDay($day->copy()->startOfDay(), now()->endOfDay()), 'collected'));
+
+        // a cancelled paid order gives everything back
+        $this->pay($order);
+        $this->setStatus($order, OrderStatus::CANCELLED)->assertOk();
+        $this->patchJson(route('admin.orders.refund.update', $order->id), ['amount' => 40])->assertOk();
+        $this->assertSame(['refund', '40.00', null], $last(6));
+
+        $this->get(route('admin.orders.show', $order->id))->assertOk()->assertSee('order-ledger', false)->assertSee('InstaPay back')->assertSee('− ' . Str::money(10));
+        $this->actingAs($this->user)->get(route('account.orders.show', $order->id))->assertOk()->assertDontSee('order-ledger', false);
+    }
+
+    public function test_the_migration_gives_every_paid_order_one_payment_row(): void
+    {
+        $this->makeOrderRows([901, 902, 903]);
+        DB::table('orders')->where('id', 901)->update(['total' => 50, 'paid_amount' => 45, 'paid_at' => '2026-11-02 10:00:00', 'paid_by' => $this->admin->id, 'payment_method' => 'wallet']);
+        DB::table('orders')->where('id', 902)->update(['paid_amount' => 20, 'updated_at' => '2026-11-03 10:00:00']);   // paid before paid_at existed
+
+        $migration = require base_path('Modules/OrderModule/database/Migrations/2026_12_17_000003_create_order_payments_table.php');
+        $migration->down();
+        $migration->up();
+
+        $this->assertSame([
+            [901, 'payment', '45.00', 'wallet', $this->admin->id, '2026-11-02 10:00:00'],
+            [902, 'payment', '20.00', 'cash', null, '2026-11-03 10:00:00'],
+        ], OrderPayment::orderBy('order_id')->get()->map(fn ($row) => [$row->order_id, $row->type, $row->amount, $row->method, $row->user_id, $row->created_at->format('Y-m-d H:i:s')])->all());
     }
 }

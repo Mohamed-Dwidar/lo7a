@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OrderModule\app\Models\Order;
 use Modules\OrderModule\app\Models\OrderExtra;
 use Modules\OrderModule\app\Models\OrderFile;
+use Modules\OrderModule\app\Models\OrderPayment;
 use Modules\OrderModule\app\Models\OrderStatus;
 use Modules\OrderModule\app\Models\OrderStatusLog;
 use Prettus\Repository\Eloquent\BaseRepository;
@@ -42,6 +43,11 @@ class OrderRepository extends BaseRepository
     public function createLog(Order $order, array $data): OrderStatusLog
     {
         return $order->statusLogs()->create($data + ['created_at' => now()]);
+    }
+
+    public function createPayment(Order $order, array $data): OrderPayment
+    {
+        return $order->payments()->create($data);
     }
 
     // the student's orders, newest first, with their files
@@ -86,8 +92,9 @@ class OrderRepository extends BaseRepository
     /**
      * The filters of the admin list on a query with students joined (empty ones are skipped): search, placed_from / placed_to /
      * delivery_from / delivery_to (Carbon days, both included), student_id, pickup_point_id, zone_id, payment_method, payment_status
-     * (Order::PAYMENT_STATES, compared from paid_amount and total),
-     * paper_type_id + paper_size_id (both = on the same file), review. The status is not here (the tabs count every status).
+     * (Order::PAYMENT_STATES, compared from paid_amount and total; due = whereDue(), so a delivered unpaid order is in unpaid and due),
+     * paper_type_id + paper_size_id (both = on the same file), review, late ('1' = Order::isLate(), '0' = not),
+     * next12h (whereNext12Hours()). The status is not here (the tabs count every status).
      */
     public function applyAdminFilters($query, array $filters)
     {
@@ -119,7 +126,7 @@ class OrderRepository extends BaseRepository
             Order::PAYMENT_PAID => $query->where(fn ($query) => $query
                 ->where(fn ($query) => $query->whereColumn('orders.paid_amount', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled))
                 ->orWhere(fn ($query) => $query->where('orders.paid_amount', 0)->whereIn('orders.order_status_id', $cancelled))),
-            Order::PAYMENT_DUE => $query->whereColumn('orders.paid_amount', '<', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled),
+            Order::PAYMENT_DUE => $this->whereDue($query),
             Order::PAYMENT_REFUND => $query->where(fn ($query) => $query
                 ->where(fn ($query) => $query->whereColumn('orders.paid_amount', '>', 'orders.total')->whereNotIn('orders.order_status_id', $cancelled))
                 ->orWhere(fn ($query) => $query->where('orders.paid_amount', '>', 0)->whereIn('orders.order_status_id', $cancelled))),
@@ -132,8 +139,39 @@ class OrderRepository extends BaseRepository
         if (! empty($filters['review'])) {
             $query->where('orders.needs_page_review', true);
         }
+        // Order::isLate() in SQL
+        $active = OrderStatus::select('id')->where('is_final', false);
+        match ((string) ($filters['late'] ?? '')) {
+            '1' => $query->where('orders.delivery_at', '<', Carbon::now())->whereIn('orders.order_status_id', $active),
+            '0' => $query->where(fn ($query) => $query->where('orders.delivery_at', '>=', Carbon::now())->orWhereNotIn('orders.order_status_id', $active)),
+            default => null,
+        };
+        if (! empty($filters['next12h'])) {
+            $this->whereNext12Hours($query);
+        }
 
         return $query;
+    }
+
+    // still to deliver in the next 12 hours: not final, its time not passed (never a late order)
+    public function whereNext12Hours($query)
+    {
+        return $query->whereBetween('orders.delivery_at', [Carbon::now(), Carbon::now()->addHours(12)])
+            ->whereIn('orders.order_status_id', OrderStatus::select('id')->where('is_final', false));
+    }
+
+    /**
+     * "Amounts due" (the list's filter and the dashboard): delivered orders not fully paid, unpaid ones too, and active orders
+     * paid in part. An active order without a payment is "expected", not due.
+     */
+    public function whereDue($query)
+    {
+        $delivered = OrderStatus::select('id')->where('key', OrderStatus::DELIVERED);
+        $active = OrderStatus::select('id')->where('is_final', false);
+
+        return $query->where(fn ($query) => $query
+            ->where(fn ($query) => $query->whereIn('orders.order_status_id', $delivered)->whereRaw('coalesce(orders.paid_amount, 0) < orders.total'))
+            ->orWhere(fn ($query) => $query->whereIn('orders.order_status_id', $active)->whereColumn('orders.paid_amount', '<', 'orders.total')));
     }
 
     // orders whose delivery time is on this day
@@ -160,7 +198,7 @@ class OrderRepository extends BaseRepository
     public function findForAdmin(int $id): Order
     {
         return Order::with(['student.user', 'files.extras', 'files.printedBy.userable', 'orderExtras', 'statusLogs.fromStatus', 'statusLogs.toStatus',
-            'statusLogs.user.userable'])->findOrFail($id);
+            'statusLogs.user.userable', 'payments.user.userable'])->findOrFail($id);
     }
 
     public function findOrFail($id): Order

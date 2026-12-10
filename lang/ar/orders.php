@@ -232,6 +232,9 @@ return [
         ],
         'filters' => 'الفلاتر',
         'needs_review' => 'عدد الصفحات يحتاج مراجعة',
+        'late' => 'متأخر',
+        'not_late' => 'غير متأخر',
+        'next12h' => 'خلال 12 ساعة',
         'unverified' => 'غير مؤكد',
         'attributes' => [
             'placed' => 'تاريخ الطلب',
@@ -246,6 +249,7 @@ return [
             'payment_status' => 'حالة الدفع',
             'zone' => 'المنطقة',
             'review' => 'مراجعة الصفحات',
+            'late' => 'حالة التسليم',
             'note' => 'ملاحظة',
             'reason' => 'السبب',
             'admin_notes' => 'ملاحظات داخلية',
@@ -295,6 +299,12 @@ return [
         'notes_saved' => 'تم حفظ الملاحظات.',
         'student_notes' => 'ملاحظات الطالب',
         'log' => 'السجل',
+        // the payments list of the order page (order_payments.type)
+        'ledger' => [
+            'payment' => 'دفعة',
+            'refund' => 'استرداد',
+            'marked_unpaid' => 'تم التحديد كغير مدفوع',
+        ],
         'logs' => [
             'placed' => 'تم الطلب',
             'paid' => 'سُجل كمدفوع (:amount)',
@@ -313,5 +323,15 @@ return [
             'same_status' => 'الطلب في هذه الحالة بالفعل.',
             'new_delivery' => 'اختر تاريخ ووقت توصيل جديدين.',
         ],
+    ],
+    // new-order alerts: My account, the banner (the states are in js.new_order)
+    'alerts' => [
+        'title' => 'تنبيهات الطلبات',
+        'sound' => 'الصوت',
+        'desktop' => 'إشعارات سطح المكتب',
+        'test' => 'تشغيل صوت تجريبي',
+        'allow' => 'السماح في هذا المتصفح',
+        'banner' => 'فعّل تنبيهات الطلبات في هذا المتصفح',
+        'enable' => 'تفعيل',
     ],
 ];

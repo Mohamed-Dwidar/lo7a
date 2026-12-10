@@ -32,4 +32,27 @@ return [
         'drag' => 'اسحب لتغيير الترتيب',
         'failed' => 'تعذر تحميل البيانات، حاول مرة أخرى.',
     ],
+    // order-alerts.js and its switches
+    'new_order' => [
+        'title' => 'طلب جديد :code',
+        'more' => '+ :count طلبات جديدة أخرى',
+        'close' => 'إغلاق',
+        // what this browser does with a switch
+        'state' => [
+            'on' => 'مفعّل',
+            'off' => 'متوقف',
+            'blocked' => 'محظور من المتصفح',
+            'ask' => 'غير مسموح به في هذا المتصفح بعد',
+            'insecure' => 'يحتاج إلى HTTPS',
+            'unsupported' => 'هذا المتصفح لا يدعمه',
+        ],
+        // the browser's notification permission, in words (My account, the banner)
+        'permission' => [
+            'granted' => 'مسموح بها في هذا المتصفح.',
+            'ask' => 'غير مسموح بها في هذا المتصفح بعد.',
+            'blocked' => 'محظورة في هذا المتصفح. للسماح بها: اضغط على الأيقونة في بداية شريط العنوان، وافتح إعدادات الموقع، واجعل الإشعارات مسموحة، ثم أعد تحميل الصفحة.',
+            'insecure' => 'إشعارات سطح المكتب تحتاج إلى HTTPS، وستعمل على الموقع الفعلي.',
+            'unsupported' => 'هذا المتصفح لا يدعم إشعارات سطح المكتب.',
+        ],
+    ],
 ];

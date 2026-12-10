@@ -11,7 +11,7 @@
         <i class="ph-duotone ph-package"></i>
     </li>
     @can('orders')
-        @include('layoutmodule::partials.menu-item', ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'icon' => 'ph-package', 'label' => __('orders.admin.title')])
+        @include('layoutmodule::partials.menu-item', ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'icon' => 'ph-package', 'label' => __('orders.admin.title'), 'badge' => 'data-orders-badge'])
     @endcan
     @can('students')
         @include('layoutmodule::partials.menu-item', ['route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'ph-student', 'label' => __('students.title')])

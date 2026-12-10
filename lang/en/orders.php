@@ -232,6 +232,9 @@ return [
         ],
         'filters' => 'Filters',
         'needs_review' => 'Page count needs review',
+        'late' => 'Late',
+        'not_late' => 'Not late',
+        'next12h' => 'Next 12 hours',
         'unverified' => 'unverified',
         'attributes' => [
             'placed' => 'Placed',
@@ -246,6 +249,7 @@ return [
             'payment_status' => 'Payment status',
             'zone' => 'Zone',
             'review' => 'Page review',
+            'late' => 'Delivery status',
             'note' => 'Note',
             'reason' => 'Reason',
             'admin_notes' => 'Internal notes',
@@ -295,6 +299,12 @@ return [
         'notes_saved' => 'Notes saved.',
         'student_notes' => 'Notes from the student',
         'log' => 'Log',
+        // the payments list of the order page (order_payments.type)
+        'ledger' => [
+            'payment' => 'Payment',
+            'refund' => 'Refund',
+            'marked_unpaid' => 'Marked unpaid',
+        ],
         'logs' => [
             'placed' => 'Order placed',
             'paid' => 'Marked as paid (:amount)',
@@ -313,5 +323,15 @@ return [
             'same_status' => 'The order already has this status.',
             'new_delivery' => 'Choose a new delivery date and time.',
         ],
+    ],
+    // new-order alerts: My account, the banner (the states are in js.new_order)
+    'alerts' => [
+        'title' => 'Order alerts',
+        'sound' => 'Sound',
+        'desktop' => 'Desktop notifications',
+        'test' => 'Play test sound',
+        'allow' => 'Allow in this browser',
+        'banner' => 'Turn on order alerts in this browser',
+        'enable' => 'Enable',
     ],
 ];

@@ -202,6 +202,9 @@
                             <span>{{ __('orders.payment_methods.' . $order->payment_method) }}</span>
                             @include('ordermodule::account.partials.payment-badge', ['order' => $order])
                         </div>
+                        @if ($order->payments->isNotEmpty())
+                            @include('ordermodule::admin.orders.partials.ledger', ['payments' => $order->payments])
+                        @endif
                     </div>
                 </section>
             </div>

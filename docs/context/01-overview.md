@@ -12,7 +12,7 @@ Lo7a (lo7a.net) is a platform where students upload drawings, set print specs pe
 
 - Laravel 13 / PHP 8.4, MySQL 8.4. Timezone `Africa/Cairo` (`APP_TIMEZONE`): delivery times, lead hours and coupon days are local times
 - Production is **shared hosting**: no system packages, limited memory / time; anything heavy needs a pure-PHP path and a guard (e.g. the PDF page count), and scheduled commands need the cron `* * * * * php artisan schedule:run`
-- Blade + jQuery (`custom.js`) + DataTables 2 (server side) + SortableJS 1.15 (drag and drop rows, local copy) + pdf.js 4.10 (browser page count on New order, local copy), Bootstrap 5.3 admin template
+- Blade + jQuery (`custom.js`) + DataTables 2 (server side) + SortableJS 1.15 (drag and drop rows, local copy) + pdf.js 4.10 (browser page count on New order, local copy) + Chart.js 4.6 (admin dashboard, local copy), Bootstrap 5.3 admin template
 - Packages: nwidart/laravel-modules, prettus/l5-repository, yajra/laravel-datatables-oracle, spatie/laravel-permission, smalot/pdfparser (last fallback of the PDF page count)
 - Auth: custom, a single `web` guard
 
@@ -34,7 +34,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 **Current modules:**
 - **UserModule** — shared account code
 - **StudentModule** — student auth, the student area (profile, password, address) and the admin students screens (`can:students`)
-- **AdminModule** — admin auth, admins, roles, permissions
+- **AdminModule** — admin auth, admins, roles, permissions, "My account" of the logged-in admin (no permission needed)
 - **PickupPointModule** — pickup points (colleges, any spot), admin-managed, with a delivery fee
 - **PaperModule** — paper types, paper sizes and the price matrix (`can:pricing`)
 - **ExtraModule** — paid extras per file / per order (`can:pricing`; some fields super-admin only)
@@ -43,6 +43,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 - **ReferralModule** — referral rewards, payouts, referral settings page, student "My referrals" (`can:referrals`); hooks called by OrderModule
 - **CouponModule** — discount coupons and their uses (`can:coupons`); hooks called by OrderModule
 - **OrderModule** — orders. Student side: uploads (private disk), PDF page count, pricing, place / cancel, My orders, file downloads. Admin side (`can:orders`): list, order page, status / payment / delivery changes, page fixes, ZIP; file purge (super-admin). Order statuses table
+- **DashboardModule** — the admin home (`admin.dashboard`): period / now numbers, charts, short order lists. No tables; reads only through other modules' services
 - **LayoutModule** — layouts and shared partials; no pages of its own
 
 **Shared code outside the modules:**
@@ -70,7 +71,7 @@ Every request goes **Controller → Service → Repository → Model**. Each lay
 
 - **One UI language for now:** English (`APP_LOCALE=en`, LTR). Arabic may become a second language later.
 - **All UI texts** go in one file per section, `lang/en/<section>.php`, used as `__('<section>.<key>')`. There are no `lang` folders inside modules.
-  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `students` (admin screens), `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `admins`, `roles`, `permissions`.
+  - Sections: `ui`, `js`, `auth`, `account`, `student_ui`, `pickup_points`, `paper_types`, `paper_sizes`, `paper_prices`, `extras`, `zones`, `students` (admin screens), `settings`, `referrals`, `coupons`, `order_statuses`, `orders` (admin screens in `orders.admin`), `order_files`, `dashboard`, `admins`, `admin_account`, `roles`, `permissions`.
   - `auth.php` also holds Laravel's own `failed` / `password` / `throttle`.
   - A new feature adds its own file. Never name a section like one of Laravel's groups below.
 - **JS texts** go in `lang/{locale}/js.php` (printed as `window.lo7a.lang`) and are read with `t('key', {name})`.
@@ -107,7 +108,7 @@ What is already built for this is listed in `03` §6.
   - Add a route with `can:<permission>` and a sidebar item inside `@can`.
   - Permission names must match `PermissionsSeeder::PERMISSIONS`; labels go in `permissions`.
 - **Naming:** snake_case columns, plural tables, singular models. Use generic names in code (`User`, `pickup_points`); the word "Student" appears only in UI texts.
-- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, coupons …), not for pivot / log / child rows or money records (orders are cancelled, never deleted). Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Not soft deleted on purpose: `order_statuses` (fixed rows), the order tables (`orders`, `order_files`, `order_extras`, `order_status_logs`: money records, an order is cancelled, never deleted; `order_uploads`: temporary, deleted by the cleanup), `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited) / `coupon_usages` (the use of a cancelled order is deleted).
+- **Soft deletes:** for every new table, decide whether it needs soft deletes. Use them for business records that other rows or history point to (accounts, places, coupons …), not for pivot / log / child rows or money records (orders are cancelled, never deleted). Uniqueness checks and guards must say whether they count soft-deleted rows, and relations that show history use `withTrashed()`. Soft-deleted now: `students`, `pickup_points`, `paper_types`, `paper_sizes`, `extras`, `zones`, `coupons`. Not soft deleted on purpose: `order_statuses` (fixed rows), the order tables (`orders`, `order_files`, `order_extras`, `order_status_logs`, `order_payments`: money records, an order is cancelled, never deleted; `order_uploads`: temporary, deleted by the cleanup), `referral_rewards` (the pending reward of a cancelled first order is deleted) / `referral_payouts` (never edited) / `coupon_usages` (the use of a cancelled order is deleted).
 - **Forms (user, 2026-12-11):** every form (admin popups and pages, student and auth pages) follows this layout:
   - Group fields by meaning, not by available space: a row holds fields that belong together, never unrelated fields just because there is room.
     - The identity / main field (name, title, email) has its own row.

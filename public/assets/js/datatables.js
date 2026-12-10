@@ -225,6 +225,24 @@
         tableEl.addEventListener('auxclick', open);
     }
 
+    // form[data-url-filters]: the list opens with the filters of its address, e.g. ?status=active&late=1 (names and values of the
+    // form's own fields; ?status= picks the tab with the empty value). Anything unknown is ignored; Clear removes them.
+    function urlFilters(form) {
+        new URLSearchParams(window.location.search).forEach(function (value, name) {
+            var field = form.elements.namedItem(name);
+            if (!field || !field.tagName || field.type === 'checkbox') return;
+            if (field.type === 'hidden') {
+                var tabs = Array.prototype.filter.call(form.querySelectorAll('[data-filter-tab]'), function (tab) { return tab.dataset.name === name; });
+                if (!tabs.some(function (tab) { return tab.dataset.value === value; })) return;
+                field.value = value;
+                tabs.forEach(function (tab) { tab.classList.toggle('active', tab.dataset.value === value); });
+                return;
+            }
+            field.value = value;
+            if (field.tagName === 'SELECT' && field.selectedIndex < 0) field.selectedIndex = 0;
+        });
+    }
+
     function initDataTable(tableEl) {
         var form = tableEl.dataset.filters ? document.querySelector(tableEl.dataset.filters) : null;
         var searchInput = form ? form.querySelector('[name=search]') : null;
@@ -238,6 +256,9 @@
                     other.classList.toggle('active', other === tab);
                 });
             });
+            if (form.hasAttribute('data-url-filters')) {
+                urlFilters(form);
+            }
         }
 
         var columns = Array.prototype.map.call(tableEl.querySelectorAll('thead th'), function (th) {

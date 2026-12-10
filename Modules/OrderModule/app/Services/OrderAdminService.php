@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\CouponModule\app\Services\CouponService;
 use Modules\OrderModule\app\Models\Order;
 use Modules\OrderModule\app\Models\OrderFile;
+use Modules\OrderModule\app\Models\OrderPayment;
 use Modules\OrderModule\app\Models\OrderStatus;
 use Modules\OrderModule\app\Repositories\OrderRepository;
 use Modules\ReferralModule\app\Services\ReferralService;
@@ -171,8 +172,10 @@ class OrderAdminService
             }
 
             $before = $order->paid_amount;
-            $order->fill($paid ? ['paid_amount' => $order->total, 'paid_at' => now(), 'paid_by' => $by->id] : ['paid_amount' => null, 'paid_at' => null, 'paid_by' => null]);
-            $this->orderRepository->save($order);
+            if ($paid) {
+                $order->fill(['paid_at' => now(), 'paid_by' => $by->id]);
+            }
+            $this->setPaidAmount($order, $paid ? (float) $order->total : null, $by, $paid ? null : __('orders.admin.ledger.marked_unpaid'));
             $note = __($paid ? 'orders.admin.logs.paid' : 'orders.admin.logs.unpaid', ['amount' => Str::money($paid ? $order->total : $before)]);
             if ($paid && $before !== null) {
                 $note .= "\n" . $this->changeText('paid_amount', Str::money($before), Str::money($order->paid_amount));
@@ -197,14 +200,36 @@ class OrderAdminService
                 throw ValidationException::withMessages(['note' => __('orders.admin.errors.refund_changed')]);
             }
 
-            $order->fill($order->status === OrderStatus::CANCELLED
-                ? ['paid_amount' => null, 'paid_at' => null, 'paid_by' => null]
-                : ['paid_amount' => $order->total]);
-            $this->orderRepository->save($order);
+            $this->setPaidAmount($order, $order->status === OrderStatus::CANCELLED ? null : (float) $order->total, $by, $note);
             $this->note($order, $by, trim(__('orders.admin.logs.refunded', ['amount' => Str::money($refund)]) . "\n" . $note));
 
             return $order;
         });
+    }
+
+    /**
+     * The only place that changes paid_amount: the difference becomes one ledger row (more = a payment, less = a refund), so
+     * paid_amount is always the payments minus the refunds. null = nothing paid any more. Inside the caller's transaction, the
+     * order row locked.
+     */
+    private function setPaidAmount(Order $order, ?float $amount, User $by, ?string $note = null): void
+    {
+        $difference = round(($amount ?? 0.0) - (float) $order->paid_amount, 2);
+        $order->paid_amount = $amount;
+        if ($amount === null) {
+            $order->fill(['paid_at' => null, 'paid_by' => null]);
+        }
+        $this->orderRepository->save($order);
+
+        if ($difference !== 0.0) {   // a free order has no money to move
+            $this->orderRepository->createPayment($order, [
+                'type' => $difference > 0 ? OrderPayment::TYPE_PAYMENT : OrderPayment::TYPE_REFUND,
+                'amount' => abs($difference),
+                'method' => $order->payment_method,
+                'note' => $note ?: null,
+                'user_id' => $by->id,
+            ]);
+        }
     }
 
     // $data: delivery_at (Carbon, any time: the lead time is for students only), recipient_name, recipient_phone

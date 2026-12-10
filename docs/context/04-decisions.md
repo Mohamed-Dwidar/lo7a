@@ -35,6 +35,7 @@
 
 ### AdminModule
 - The Admins / Roles screens are super-admin only (user), so the `admins` permission isn't used yet. Permissions added: `pickup_points`, `zones` (2026-12-10).
+- My account (user, 2026-12-11): any admin; the alert switches are only on this page, not in the header bar or the account menu. Preferences are per admin (default on), what the browser allows stays in the browser.
 
 ### PickupPointModule
 - Admin-managed (user). No type, no spot details (user): every active point is offered to students (`activePoints()`). `notes` are admin-only for now.
@@ -95,11 +96,17 @@
 - Statuses are a table (user, 2026-12-14): code compares keys (`OrderStatus::*`), never ids; labels stay in the lang files by key; colors / icons / tracker steps come from the table. Every status display uses the one badge partial.
 - The order form is sent by fetch (`orders.js`), so uploaded files are kept on a validation error; errors show at `data-field` (the error key or its parent key).
 - Payment (user, 2026-12-17): the state is derived from `paid_amount` and `total`, no stored status; the referral reward needs Delivered AND `paid_amount` ≥ `total` (a refund owed counts as fully paid).
+- Ledger (user, 2026-12-10): money moves are rows of `order_payments`, never edited; a mistake ("Mark as unpaid") is a refund row on the day it is undone, so past days never change.
 - Admin (2026-12-17): status changes are free in every direction; notes in the log are rows with from = to; a page fix uses the order's snapshots only; an approved reward is never taken back; purge "older than" counts from the last real status change.
 - Admin list: the default sort is by position (`[[2, "asc"]]` in `index`); move it with the Delivery time column.
 - The orders table of one student: `student_id` is part of the query scope, so `recordsTotal` counts only that student.
 - The "Edit pages" button is hidden for now; "Check pages" of unverified files stays (asked the user whether to hide it too, no answer yet).
 - smalot/pdfparser is used only up to 30 MB, with a memory guard.
+
+### DashboardModule
+- Two charts, not one with two axes: a count and an amount don't share a scale. The numbers are also in a table under them.
+- "Due" (user, 2026-12-10) = delivered orders not fully paid (unpaid ones too) + active orders paid in part; "Expected" = active orders without a payment; one rule for the dashboard and the list's Due filter (`OrderRepository::whereDue()`). So a delivered unpaid order is in both the Unpaid and Due filters, and a not collected order is in neither number. The admin student page keeps its own wider Due (every unpaid rest, not cancelled).
+- Chart.js is a local copy because the template's assets in the repo have no chart library.
 
 ---
 
@@ -122,5 +129,7 @@
 - **AdminModule** ↔ every admin screen: permission names must match `PermissionsSeeder::PERMISSIONS`.
 - **LayoutModule** ↔ all views: partials, `config('layoutmodule.form.*')`, the data attributes and JSON answers of `custom.js` / `datatables.js` (incl. `data-reorder` → a `PATCH {ids}` route answering `{message}`), the responsive rules and the "Student theme" section in `custom.css`. `student.main` links to `account.orders.index` / `account.orders.create` when they exist.
 - **OrderModule** ↔ StudentModule (`Student`, `StudentAddressService::defaultFor()` to prefill), PaperModule (`PaperPriceService::matrix()`), ExtraModule (`activeExtras()`), PickupPointModule / ZoneModule (active points / zones, fees), CouponModule (`check()` / `redeem()` / `releaseForOrder()` / `restoreForOrder()` / `updateForOrder()`), ReferralModule (`refereeDiscount()` / `registerFirstOrder()` / `cancelForOrder()` / `approveForOrder()` / `updateForOrder()`), AdminModule (`orders` permission), SettingModule (`max_file_size_mb`, `min_lead_hours`, payment / WhatsApp, hidden order limits), LayoutModule (`student.main` nav links / active states / `title_extra` (the order status badge), `choice-cards` (`aside` = pickup fee), `field` (`rows`), `custom.js` toast / confirm / `data-no-spaces`, `custom.css` "Orders" section + `.btn-whatsapp`). Every order status display uses `ordermodule::partials.status-badge` (admin too). The admin student page includes `ordermodule::admin.orders.partials.table` with `admin.orders.data?student_id=`; the order page links to `admin.students.show` (the searched orders list without `students`). The FKs from `students` / `referral_rewards` / `coupon_usages` to `orders` live in OrderModule's migration `2026_12_13_000005`.
+- **DashboardModule** ↔ OrderModule (`OrderStatsService`, `status-badge` + admin `delivery-time` partials, `.order-page` / `.status-tabs` CSS), StudentModule (`StudentAdminService::countRegistered()`), ReferralModule (`ReferralService::balancesTotal()`), AdminModule (permissions `orders`, `students`, `referrals`; `Admin`'s home route is `admin.dashboard`), LayoutModule. `OrderStatsRepository::refundTotal()` repeats `Order::refundAmount()` in SQL, like `StudentRepository::orderTotals()`: change them together.
+- **New-order alerts:** `admin.main` / `header` / `menu-item` (LayoutModule) ↔ OrderModule (`admin.orders.poll`, partials `alert-{script, card, switch, banner}`) ↔ AdminModule (`admins.alert_*`, `admin.account.alerts`, My account includes `alert-card`) + `order-alerts.js` + `js.new_order.*` + `orders.alerts.*`.
 - **AppServiceProvider** ↔ all: `Gate::before`, `Str::humanize`, `Str::money` (`ui.money`), `Str::fileSize`, `Str::date` / `dateTime` / `shortDate` (`ui.formats`; student order pages, referral tables).
 - **Model classes** ↔ data: `users.userable_type` / `model_has_roles.model_type` hold class names.

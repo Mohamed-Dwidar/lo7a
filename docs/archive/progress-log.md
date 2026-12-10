@@ -7,6 +7,9 @@
 
 ## Session log
 
+- **2026-12-10 — Less context per session:** docs split (`04-decisions.md`, `archive/progress-log.md`), shorter `progress.md`, new `CLAUDE.md` rules.
+  `messages.php` → one lang file per section (en + ar), every `__()` call and the JS texts updated; texts unchanged; 157 pass. Commit: ecf0d34
+
 ### 2026-12-10 — UI tweaks (admin + student)
 (real calendar date, like the next entry; the older ones were dated ahead)
 - **Changed:** darker green badges everywhere; student navbar: "My orders" moved into the account menu under Profile; admin orders list: Student before Delivery time, tighter status tabs; "Mark as paid" solid green `.btn-green`; text sizes (body .90rem, `p` + admin sidebar links 15px); admin students list: muted zeros / "No orders", a balance > 0 bold accent. No new tests (the `OrdersTest` navbar check updated); 157 pass

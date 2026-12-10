@@ -4,6 +4,7 @@
     Orders, the soonest delivery first, so the late ones (red rows) lead. Tabs with counts (they follow the other filters):
     Active (the default) / Today / All / each status. Search, and the other filters behind the "Filters" button (with the number
     of applied ones while closed). A click anywhere on a row opens the order.
+    The address may hold any filter by its name, e.g. ?status=active&late=1 (data-url-filters; the dashboard cards).
     ?search=… opens the list with that search in every status (the "All orders of this student" link of an admin who can't open the student page).
 --}}
 @section('title', __('orders.admin.title'))
@@ -13,7 +14,7 @@
     @php($input = config('layoutmodule.form.input'))
     @php($tab = is_string(request('search')) && request('search') !== '' ? '' : 'active')
     <div class="card-header">
-        <form id="orders-filters">
+        <form id="orders-filters" data-url-filters>
             <input type="hidden" name="status" value="{{ $tab }}">
             <div class="status-tabs mb-3">
                 @foreach (['active' => 'active', 'today' => 'today', 'all' => ''] as $name => $value)
@@ -80,6 +81,21 @@
                         <select name="review" id="filter-review" class="{{ $select }}">
                             <option value="">{{ __('ui.all') }}</option>
                             <option value="1">{{ __('orders.admin.needs_review') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-late">{{ __('orders.admin.attributes.late') }}</label>
+                        <select name="late" id="filter-late" class="{{ $select }}">
+                            <option value="">{{ __('ui.all') }}</option>
+                            <option value="1">{{ __('orders.admin.late') }}</option>
+                            <option value="0">{{ __('orders.admin.not_late') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label class="{{ config('layoutmodule.form.label') }}" for="filter-next12h">{{ __('orders.admin.attributes.delivery_at') }}</label>
+                        <select name="next12h" id="filter-next12h" class="{{ $select }}">
+                            <option value="">{{ __('ui.all') }}</option>
+                            <option value="1">{{ __('orders.admin.next12h') }}</option>
                         </select>
                     </div>
                 </div>

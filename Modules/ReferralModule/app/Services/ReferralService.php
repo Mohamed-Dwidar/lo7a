@@ -247,6 +247,12 @@ class ReferralService
         return $this->referrerRepository->listQuery();
     }
 
+    // what is owed to the code owners now (the dashboard)
+    public function balancesTotal(): float
+    {
+        return $this->referrerRepository->balancesTotal();
+    }
+
     public function payoutsQuery()
     {
         return $this->payoutRepository->listQuery();

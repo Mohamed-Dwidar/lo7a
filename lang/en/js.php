@@ -32,4 +32,27 @@ return [
         'failed' => 'Could not load the data, please try again.',
         'drag' => 'Drag to reorder',
     ],
+    // order-alerts.js and its switches
+    'new_order' => [
+        'title' => 'New order :code',
+        'more' => '+ :count more new orders',
+        'close' => 'Close',
+        // what this browser does with a switch
+        'state' => [
+            'on' => 'On',
+            'off' => 'Off',
+            'blocked' => 'Blocked by browser',
+            'ask' => 'Not allowed in this browser yet',
+            'insecure' => 'Needs HTTPS',
+            'unsupported' => 'Not supported by this browser',
+        ],
+        // the browser's notification permission, in words (My account, the banner)
+        'permission' => [
+            'granted' => 'Allowed in this browser.',
+            'ask' => 'Not allowed in this browser yet.',
+            'blocked' => 'Blocked in this browser. To allow them: click the icon at the start of the address bar, open the site settings, set Notifications to Allow, then reload the page.',
+            'insecure' => 'Desktop notifications need HTTPS, they will work on the live site.',
+            'unsupported' => 'This browser does not support desktop notifications.',
+        ],
+    ],
 ];

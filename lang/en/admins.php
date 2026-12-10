@@ -1,10 +1,8 @@
 <?php
 
-// admins + admin dashboard (AdminModule)
+// admins (AdminModule)
 return [
     'login_title' => 'Admin login',
-    'dashboard' => 'Dashboard',
-    'dashboard_welcome' => 'Welcome to the Lo7a dashboard',
     'title' => 'Admins',
     'add' => 'Add admin',
     'edit' => 'Edit admin: :name',

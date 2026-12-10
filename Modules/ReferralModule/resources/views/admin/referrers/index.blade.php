@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="card-header">
-        <form id="referrers-filters" class="filter-bar">
+        <form id="referrers-filters" class="filter-bar" data-url-filters>
             <input type="search" name="search" class="{{ config('layoutmodule.form.input') }}" placeholder="{{ __('referrals.search') }}" autocomplete="off">
             <select name="balance" class="{{ config('layoutmodule.form.select') }}" aria-label="{{ __('referrals.has_balance') }}">
                 <option value="">{{ __('ui.all') }}</option>

@@ -2,6 +2,7 @@
 
 namespace Modules\StudentModule\app\Services;
 
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -33,6 +34,12 @@ class StudentAdminService
     public function applyFilters($query, array $filters)
     {
         return $this->studentRepository->applyAdminFilters($query, $filters);
+    }
+
+    // the dashboard's "New students"
+    public function countRegistered(Carbon $from, Carbon $to): int
+    {
+        return $this->studentRepository->countRegistered($from, $to);
     }
 
     public function findOne($id): Student

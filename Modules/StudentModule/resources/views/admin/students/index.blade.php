@@ -12,7 +12,7 @@
     @php($input = config('layoutmodule.form.input'))
     @php($label = config('layoutmodule.form.label'))
     <div class="card-header">
-        <form id="students-filters">
+        <form id="students-filters" data-url-filters>
             <div class="filter-bar">
                 <input type="search" name="search" class="{{ $input }}" placeholder="{{ __('students.search') }}" autocomplete="off">
                 <button type="button" class="btn btn-light-secondary" data-filters-panel data-bs-toggle="collapse" data-bs-target="#students-more-filters" aria-expanded="false" aria-controls="students-more-filters">

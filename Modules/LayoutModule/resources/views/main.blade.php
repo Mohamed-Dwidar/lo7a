@@ -1,6 +1,6 @@
 {{--
     Shell of the logged in areas (DESIGN template "Light Able"; direction from the locale, see config rtl_locales). admin/main and account/main extend it and fill:
-    sidebar, header. Pages fill: title, title_extra (optional, inside the h2 after the title, e.g. a status badge; not in <title>), actions (buttons next to the title), content; @push('styles') / @push('scripts').
+    sidebar, header. Pages fill: title, title_extra (optional, inside the h2 after the title, e.g. a status badge; not in <title>), actions (buttons next to the title), content, banner (optional, above the title); @push('styles') / @push('scripts').
 --}}
 @php($dir = in_array(app()->getLocale(), config('layoutmodule.rtl_locales', [])) ? 'rtl' : 'ltr')
 <!doctype html>
@@ -30,6 +30,7 @@
 
     <section class="pc-container">
         <div class="pc-content">
+            @yield('banner')
             <div class="page-header">
                 <div class="page-block">
                     <div class="row g-2 align-items-center">

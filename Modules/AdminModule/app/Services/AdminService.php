@@ -67,6 +67,26 @@ class AdminService
         return null;
     }
 
+    // the admin himself (My account): name, phone, email; never the status or the role
+    public function updateProfile(User $user, array $data): void
+    {
+        DB::transaction(function () use ($user, $data) {
+            $this->adminRepository->update(['name' => $data['name'], 'phone' => $data['phone'] ?? null], $user->userable_id);
+            $this->userService->update($user, ['email' => $data['email']]);
+        });
+    }
+
+    public function changePassword(User $user, string $password): void
+    {
+        $this->userService->update($user, ['password' => $password]);
+    }
+
+    // $data: alert_sound and / or alert_desktop
+    public function saveAlerts(User $user, array $data): void
+    {
+        $this->adminRepository->update(array_intersect_key($data, array_flip(['alert_sound', 'alert_desktop'])), $user->userable_id);
+    }
+
     private function adminData(array $data): array
     {
         return [

@@ -20,6 +20,8 @@
   - `public/assets/js/custom.js` — popup, ajax forms, confirms, toggles, dynamic forms
   - `public/assets/js/datatables.js` — lists plus the `window.dataTables` row API
   - `public/assets/js/orders.js` — the New order screen only (see §4)
+  - `public/assets/js/order-alerts.js` — new-order alerts, every admin page with `can:orders` (see §4); sound `public/assets/sounds/new-order.wav`
+  - `public/assets/js/dashboard.js` + `public/assets/vendor/chartjs/` (Chart.js 4.6.3 UMD + LICENSE) — the admin dashboard only
   - `public/assets/vendor/pdfjs/` — pdf.js 4.10.38 legacy build (`pdf.min.js`, `pdf.worker.min.js` + LICENSE; renamed from `.mjs` so shared hosting serves them as JavaScript), loaded by `orders.js` with `import()` on the first upload
 - **RTL:** `custom_rtl.css` loads only for locales in `config('layoutmodule.rtl_locales')` (`['ar']`).
 
@@ -37,13 +39,13 @@
 | `student.auth` | Student guest pages (login / register / forgot / reset): logo, `.st-panel` with `title`, `subtitle`, `success` flash, `content`, then `below`. `auth-size`: `sm` (default, 460px) / `lg` (720px, register) |
 | `student.partials.head` / `student.partials.scripts` | `<head>` (reuses `head-assets`) and JS of the student layouts: Popper, Bootstrap, jQuery, SweetAlert2, `custom.js` (not the template's `script.js` / `theme.js`) |
 | `modal` | Content of the popup. Sections: `title`, `actions`, `content`, `modal-size` (`md` default, `lg`, `xl`) |
-| `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`. The welcome text is hidden below `md` |
+| `header` | Top bar. Params: `userName`, `userSubtitle`, `logoutUrl`, `accountUrl` (optional "My account" link of the account menu). The welcome text is hidden below `md` |
 | `sidebar` | Shell. Params: `homeUrl`, `menu` (the view that holds the `<li>` items) |
 | `admin.sidebar` / `account.sidebar` | Menu items. Admin items go inside `@can('<permission>')`; Group "System" (`@role('super-admin')`): Admins, Roles, Order files. Group "Orders" (`@canany(['orders', 'students'])`): Orders (`orders`), Students (`students`). Group "Pricing & settings" (`@canany(['pricing', 'zones', 'pickup_points'])`): Paper types, Sizes, Price matrix, Extras (`pricing`), Zones (`zones`), Pickup points (`pickup_points`), Settings (`@role('super-admin')`). Group "Discounts" (`@can('coupons')`): Coupons. Group "Referrals" (`@can('referrals')`): Code owners (the referrers list), Payouts, Referral settings |
 | `flash`, `footer` | Validation errors and `success` alert; footer line |
 | `partials.head-assets` / `partials.body-scripts` | CSS and JS tags. `body-scripts` prints `window.lo7a = {lang: …}` from `lang/{locale}/js.php` |
 
-**Sections a page fills:** `title`, `actions` (buttons next to the title), `content`, `title_extra` (optional, after the title text, e.g. a status badge; `student.main` and the admin layout). A Delete button in the admin `actions` can sit apart: `.page-actions__danger` on its form + `btn btn-sm btn-outline-danger`. Extra CSS / JS goes in `@push('styles')` / `@push('scripts')`.
+**Sections a page fills:** `banner` (`main` only, above the title; `admin.main` puts the alerts banner there), `title`, `actions` (buttons next to the title), `content`, `title_extra` (optional, after the title text, e.g. a status badge; `student.main` and the admin layout). A Delete button in the admin `actions` can sit apart: `.page-actions__danger` on its form + `btn btn-sm btn-outline-danger`. Extra CSS / JS goes in `@push('styles')` / `@push('scripts')`.
 
 ---
 
@@ -58,7 +60,7 @@
 | `row-menu` | `links` (`label`, `icon`, `url`, `modal`, `blank`, `can`), `actions` (`view`, `data`, `can`; rendered with `menu => true`) |
 | `row-toggle` | `url`, `row`, `name`, `checked`, `on` / `off`, `method` (default PATCH), `onLabel` / `offLabel`, `title` |
 | `status-badge` | `status` (`active` → green (`.badge.bg-light-success`, darkened in `custom.css`), anything else → red; text from `ui.status.*`) |
-| `menu-item` | `route`, `icon` (phosphor `ph-*`), `label`, `active` (route pattern, or an array of patterns) |
+| `menu-item` | `route`, `icon` (phosphor `ph-*`), `label`, `active` (route pattern, or an array of patterns), `badge` (an attribute name: adds an empty hidden counter that JS fills, e.g. `data-orders-badge`) |
 | `datatable-assets` | Include once on a list page (DataTables CSS / JS + `datatables.js`). `reorder` (true = also loads `Sortable.min.js`, for `data-reorder`) |
 | `datatable-clear` | No params. The Clear button of a filters form |
 | `filter-options` | `options` (`[id => ['name', 'active']]`), `prefix`; inactive options are greyed; names shown as written |
@@ -75,13 +77,14 @@ Module partials used by more than one page:
 - Dates on student pages are always human: `Str::dateTime()` ("Thu, 10 Dec 2026 · 1:30 PM"), `Str::date()`, `Str::shortDate()` ("Thu, 10 Dec"); time options "1:30 PM" (value `HH:MM`). Counts use `trans_choice` (`pages_count`, `copies_count`, `boards_count`, `files_count`; `orders.line_boards` takes the already pluralised parts).
 - `referralmodule::partials.{referred-table, rewards-table, payouts-table}` — the tables of the student referrals page and the admin referrer page (`admin => true`: full referee name + order id, payout notes + paid by); `reward-status` / `referee-status` badges.
 
-- `ordermodule::admin.orders.partials.{code (link + review flag), when (at: date over time), payment (method over the payment badge), file (one file of the order page), log (the timeline), table (the whole DataTable: `url`, `order` (JSON), optional `filters` and `showStudent => false`; used by the orders list and the admin student page)}`.
+- `ordermodule::admin.orders.partials.{code (link + review flag), when (at: date over time), payment (method over the payment badge), file (one file of the order page), log (the timeline), ledger (`payments`: the payments and refunds in the Payment card, `.order-ledger`), table (the whole DataTable: `url`, `order` (JSON), optional `filters` and `showStudent => false`; used by the orders list and the admin student page)}`.
 
 **Form layouts** (rule: `01-overview` → Conventions → "Forms"; checked at 375 / 768 / 1024 on 2026-12-11):
 
 | Form | Rows |
 |---|---|
 | Admin (popup lg) | Name · Email · Phone · Password + Confirm · Role + Status (narrow) |
+| My account (admin page) | Profile: Name · Phone · Email · Current password \| Password: Current · New + Confirm \| Order alerts |
 | Role (popup lg) | Name · Permissions |
 | Student, admin (popup) | Name · Mobile · Email · College (select) · Friend's code (only when adding) |
 | Students list filters | Search + Filters + Clear · collapsed: College + Status + Orders · Balance + Registered from / to (3 a row from `lg`, 2 from `md`) |
@@ -104,7 +107,7 @@ Module partials used by more than one page:
 | Order refund (popup) | the amount as text · Note |
 | Order delivery (popup) | Date + Time · Recipient name + mobile |
 | Order pages / notes (popup) | Pages (narrow) / Notes |
-| Orders list filters | Search + Filters + Clear · collapsed: Placed from / to + Delivery from / to · Pickup point + Zone + Paper type + Size · Payment method + status + Page review (all the same width: 4 a row from `lg`, 2 from `md`, 1 on phones) |
+| Orders list filters | Search + Filters + Clear · collapsed: Placed from / to + Delivery from / to · Pickup point + Zone + Paper type + Size · Payment method + status + Page review + Delivery status + Delivery time (next 12 hours) (all the same width: 4 a row from `lg`, 2 from `md`, 1 on phones) |
 | Settings: Delivery group | Zone delivery fee · Minimum time before delivery (hours) |
 
 CSS classes for form elements and menus come from `config('layoutmodule.form.*')` / `config('layoutmodule.menu.*')`. Don't hard-code them.
@@ -151,6 +154,14 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 - Side column `.order-side` (sticky below the navbar from `lg` when the window is ≥ 760px tall): the summary only (no recent orders panel since 2026-12-16).
 - Submit by fetch (uploads stay on errors): 422 errors go under `[data-field]` = the error key with dots or brackets (`address[zone_id]`), else its parent key (`files.3.extras.0` → `files.3.extras` → `files.3` …), else a summary in `[data-form-errors]`; success → `toastAfterRedirect()` + the order page.
 
+**New-order alerts (`order-alerts.js`; `admin.main` adds it with `@can('orders')`, its urls are `data-*` on the script tag)**
+- What the admin wants is in the DB (`data-alert-sound` / `data-alert-desktop` on the script tag, saved to `data-save`); what the browser allows is asked from it each time, never saved.
+- `[data-alert-switch="sound|desktop"]` (`alert-switch` partial, only on My account) + `[data-alert-state]`: On / Off / Blocked by browser / Not allowed yet / Needs HTTPS / Not supported. Turning sound on plays the chime, turning desktop on asks the permission.
+- My account (`alert-card`): `[data-alert-test]`, `[data-alert-permission]` (the permission in words), `[data-alert-allow]` (only while the browser can still be asked).
+- `[data-alerts-banner]`: only while a wanted alert needs an action here: notifications not allowed (not for HTTPS / no support), or sound blocked in a browser where it never worked or when a new order came without its sound (a plain reload blocks it until the first click: no banner, user 2026-12-11); `[data-alerts-enable]`, `[data-alerts-dismiss]` (sessionStorage `lo7a.orders.banner`, one tab). Any click on the page unlocks the sound too. `[data-orders-badge]` = orders in Files received.
+- localStorage `lo7a.orders.{last, alerted, switched, sound_worked}`: last id seen (a reload doesn't alert again), last id that made a sound (several tabs: every tab shows the message, one makes the sound and the notification), the last switch change (tells the other tabs). A worker keeps the 15s pace in hidden tabs; the poll stops after a logout / 403.
+- Messages: `.order-alerts > .order-alert`, at most 4 + "N more", gone 20s after the tab is visible.
+
 **Lists (`datatables.js`)**
 - `table[data-datatable]` — attributes: `data-url`, `data-filters="#form-id"`, `data-order='[[0,"asc"]]'`, `data-empty`.
 - Per `<th>`: `data-data` (the JSON key), `data-name` (the column to order by), `data-orderable="false"`, `data-class`, `data-visible-if`, `data-fit` (the column is as narrow as its content and keeps that width: class `col-fit` + width 1%; the switch label gets room for "Inactive" so clicking doesn't move the column). Every Active / status column and every actions column uses `data-fit`.
@@ -167,6 +178,7 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
   - `[data-filter-tab]` buttons fill a hidden filter input. `[data-default-tab]` on one = the tab Clear goes back to, not counted as a filter (default: the tab with an empty value); the page renders the hidden value and `.active` itself.
   - `button[data-filters-panel][data-bs-target]` + a `[data-panel-count]` badge: the number of filters applied inside the collapsed panel, shown while it is closed.
   - `[data-initial]` gives a filter its starting value.
+  - `form[data-url-filters]`: the list opens with the filters of its address, by field name (`?status=` = the tab with the empty value); Clear removes them. Orders, students and referrers lists.
   - `[data-filter-keep]` marks a view choice: it is sent but not cleared.
   - `[data-clear-button]` clears all the filters.
 
@@ -187,6 +199,7 @@ CSS classes for form elements and menus come from `config('layoutmodule.form.*')
 | A read-only admin log (DataTables, joined table, no actions) | `referralmodule::admin/payouts/index` + `ReferralPayoutAdminModuleController` |
 | An admin detail page (summary + several plain tables + a popup action with confirm) | `referralmodule::admin/referrers/{show,payout}`; with Edit / Delete in `actions`: `couponmodule::admin/coupons/show` |
 | A form whose fields lock after the record is used (shown as text) | `couponmodule::admin/coupons/partials/form` (`$locked` from the service) |
+| An admin page of number cards, charts and short link lists | `dashboardmodule::admin/index` (`.dash-cards` with `--cards`, whole-card link + info tooltip above it, `.dash-chart`, `.dash-order`) |
 | A list with status tabs + counts and collapsed extra filters | `ordermodule::admin/orders/index` (`.status-tabs`, `data-counter` from the `counts` of the data answer) |
 | An admin detail page with many popup actions and a timeline | `ordermodule::admin/orders/show` (`.order-page`: several cards on one page, `.order-log`) |
 | A detail page with cards and another module's filtered DataTable | `studentmodule::admin/students/show`: give its own forms a `data-row` that can't match the table's `row-{id}` ids (`student-{id}`) |

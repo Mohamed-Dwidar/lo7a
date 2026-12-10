@@ -2535,6 +2535,37 @@ table.orders-table td.text-wrap {
     overflow-wrap: anywhere;
 }
 
+/* the payments and refunds of an order */
+.order-ledger {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+}
+
+.order-ledger__item {
+    padding-block: .6rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.order-ledger__item:last-child {
+    padding-bottom: 0;
+}
+
+.order-ledger__line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .15rem .75rem;
+}
+
+.order-ledger__amount {
+    white-space: nowrap;
+}
+
+.order-ledger__amount--refund {
+    color: #b42318;
+}
+
 /* touch screens: the small buttons and switches of the order page are at least 40px high */
 @media (pointer: coarse), (max-width: 1024.98px) {
     .order-page .btn-sm {
@@ -2553,5 +2584,398 @@ table.orders-table td.text-wrap {
 
     .admin-file__printed .form-check-label {
         padding-block: .5rem;
+    }
+}
+
+/* ---------- New-order alerts (order-alerts.js, every admin page) ---------- */
+/* a switch row (My account): icon, name over its state, switch at the end; the whole row is 40px or more */
+.alert-switch {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 40px;
+}
+
+.alert-switch > i {
+    flex: 0 0 auto;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.alert-switch__text {
+    flex: 1 1 auto;
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.alert-switch__text small {
+    color: var(--bs-secondary-color);
+    font-weight: 400;
+}
+
+.alert-switch__text small.is-on {
+    color: #15803d;
+}
+
+.alert-switch__text small.is-warning {
+    color: #92400e;
+}
+
+.alert-switch .form-check-input {
+    width: 2.5em;
+    height: 1.4em;
+    margin-top: 0;
+    cursor: pointer;
+}
+
+/* account menu: tighter rows than the template's 16px (each row keeps its 40px touch height) */
+.pc-header .dropdown-user-profile .dropdown-body .list-group-item {
+    padding-block: 4px;
+}
+
+.pc-header .dropdown-user-profile .dropdown-body .list-group-item:first-child {
+    padding-block: 10px;
+}
+
+/* My account: sound | desktop notifications */
+.alert-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 1.5rem 3rem;
+}
+
+.alert-settings__item {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: .75rem;
+}
+
+.alert-settings__item .alert-switch {
+    width: 100%;
+}
+
+.alert-settings__permission {
+    margin: 0;
+    color: var(--bs-secondary-color);
+}
+
+/* top of the page: an alert still waits for this browser */
+.alerts-banner {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+    padding: .5rem .5rem .5rem 1rem;
+    border: 1px solid #f59e0b;
+    border-radius: .5rem;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+[dir=rtl] .alerts-banner {
+    padding: .5rem 1rem .5rem .5rem;
+}
+
+.alerts-banner[hidden] {
+    display: none;
+}
+
+.alerts-banner > i {
+    flex: 0 0 auto;
+    font-size: 1.35rem;
+}
+
+.alerts-banner__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.alerts-banner .btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+}
+
+.alerts-banner .btn-close {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background-size: 12px;
+}
+
+/* the Orders counter: the template's circle grows with the number */
+.pc-sidebar .pc-badge[data-orders-badge] {
+    width: auto;
+    min-width: 20px;
+    padding-inline: 5px;
+    border-radius: 10px;
+}
+
+.pc-sidebar .pc-badge[hidden] {
+    display: none;
+}
+
+/* under the header, above the popup */
+.order-alerts {
+    position: fixed;
+    top: 84px;
+    inset-inline-end: 1rem;
+    z-index: 1090;
+    display: grid;
+    gap: .5rem;
+    width: min(340px, calc(100vw - 2rem));
+}
+
+.order-alert {
+    display: flex;
+    align-items: flex-start;
+    border: 1px solid var(--bs-border-color);
+    border-inline-start: 4px solid var(--lo7a-accent);
+    border-radius: .5rem;
+    background: #fff;
+    box-shadow: 0 6px 20px rgba(var(--lo7a-dark-rgb), .18);
+}
+
+.order-alert__link {
+    flex: 1 1 auto;
+    display: grid;
+    min-width: 0;
+    padding: .7rem .9rem;
+    color: var(--lo7a-dark);
+    overflow-wrap: anywhere;
+}
+
+.order-alert__link:hover strong {
+    color: var(--lo7a-accent);
+}
+
+.order-alert__close {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    background-size: 12px;
+}
+
+/* ---------- Admin dashboard (dashboardmodule::admin.index) ---------- */
+.dash-periods {
+    padding-inline: 12px;
+}
+
+.dash-periods .status-tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: .9rem;
+}
+
+.dash-periods .status-tabs__tab.active {
+    border-bottom-color: var(--lo7a-accent);
+}
+
+/* number cards: one row (--cards = how many; 4 become 2 x 2 below lg), 2 a row on phones with an odd last one on its own row; rows of one block are split by a line */
+.dash-cards + .dash-cards {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.dash-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+    .dash-cards {
+        grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .dash-cards[style*="--cards: 4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dash-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+.dash-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: .35rem;
+    min-width: 0;
+    padding: 1rem 25px;
+    color: var(--lo7a-dark);
+}
+
+/* the whole card is its link (.stretched-link) */
+.dash-card--link {
+    position: relative;
+}
+
+.dash-card--link:hover,
+.dash-card--link:focus-within {
+    background: rgba(var(--lo7a-accent-rgb), .05);
+}
+
+.dash-card__label a {
+    color: inherit;
+}
+
+/* a 40px target that takes no extra room; above the card's link */
+.dash-card__info {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: help;
+}
+
+.dash-card__label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: 13px;
+    color: var(--bs-secondary-color);
+}
+
+.dash-card__label i {
+    font-size: 1.15rem;
+}
+
+.dash-card__value {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.dash-card--danger .dash-card__label,
+.dash-card--danger .dash-card__value {
+    color: #b42318;
+}
+
+.dash-charts,
+.dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.dash-charts {
+    padding: 1.25rem 25px;
+}
+
+@media (min-width: 992px) {
+    .dash-charts,
+    .dash-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* an odd last list takes the whole row */
+.dash-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.dash-chart {
+    min-width: 0;
+    margin: 0;
+}
+
+.dash-chart__box {
+    position: relative;
+    height: 220px;
+    margin-top: .75rem;
+}
+
+.dash-table {
+    padding: 0 25px 1rem;
+}
+
+.dash-table summary {
+    display: inline-block;
+    padding-block: .6rem;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+}
+
+/* one order: code + student | status over delivery time | total */
+.dash-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem 1rem;
+    align-items: center;
+    padding: .75rem 25px;
+    color: var(--lo7a-dark);
+}
+
+.dash-order:not(:last-child) {
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.dash-order:hover,
+.dash-order:focus-visible {
+    background: rgba(var(--lo7a-accent-rgb), .05);
+    color: var(--lo7a-dark);
+}
+
+.dash-order__main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dash-order__student {
+    margin-inline-start: .4rem;
+}
+
+.dash-order__status,
+.dash-order__total {
+    text-align: end;
+}
+
+.dash-order__total {
+    font-weight: 600;
+}
+
+.dash-more {
+    margin: 0;
+    padding: .6rem 25px;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .dash-periods {
+        padding-inline: 0;
+    }
+
+    .dash-card,
+    .dash-order,
+    .dash-more {
+        padding-inline: 1rem;
+    }
+
+    .dash-card__value {
+        font-size: 1.2rem;
+    }
+
+    .dash-charts,
+    .dash-table {
+        padding-inline: 1rem;
     }
 }

@@ -1,5 +1,6 @@
 {{--
-    Top bar (DESIGN template): @include('layoutmodule::header', ['userName' => ..., 'userSubtitle' => ..., 'logoutUrl' => ...])
+    Top bar (DESIGN template): @include('layoutmodule::header', ['userName' => ..., 'userSubtitle' => ..., 'logoutUrl' => ...,
+    'accountUrl' => the "My account" link of the account menu (optional)])
 --}}
 <header class="pc-header">
     <div class="header-wrapper">
@@ -41,6 +42,16 @@
                                             </div>
                                         </div>
                                     </li>
+                                    @if ($accountUrl ?? null)
+                                        <li class="list-group-item">
+                                            <a href="{{ $accountUrl }}" class="dropdown-item">
+                                                <span class="d-flex align-items-center">
+                                                    <i class="ph-duotone ph-user-circle"></i>
+                                                    <span>{{ __('ui.my_account') }}</span>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    @endif
                                     <li class="list-group-item">
                                         <form method="POST" action="{{ $logoutUrl }}">
                                             @csrf

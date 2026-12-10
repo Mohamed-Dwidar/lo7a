@@ -29,6 +29,7 @@ Route::prefix('account/orders')->name('account.orders.')->middleware('student')-
 Route::prefix('admin/orders')->name('admin.orders.')->middleware(['admin', 'can:orders'])->controller(OrderAdminModuleController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('data', 'data')->name('data');
+    Route::get('poll', 'poll')->name('poll');   // new-order alerts (order-alerts.js, every 15s)
 
     Route::whereNumber(['id', 'file'])->group(function () {
         Route::get('{id}', 'show')->name('show');

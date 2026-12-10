@@ -1,0 +1,11 @@
+{
+    "name": "DashboardModule",
+    "alias": "dashboardmodule",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\DashboardModule\\Providers\\DashboardModuleServiceProvider"
+    ],
+    "files": []
+}

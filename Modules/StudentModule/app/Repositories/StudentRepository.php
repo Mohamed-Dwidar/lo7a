@@ -100,6 +100,12 @@ class StudentRepository extends BaseRepository
         return Student::lockForUpdate()->findOrFail($id);
     }
 
+    // students who signed up between the two moments (deleted ones left out, as in the list)
+    public function countRegistered(Carbon $from, Carbon $to): int
+    {
+        return Student::whereBetween('created_at', [$from, $to])->count();
+    }
+
     public function save(Student $student): bool
     {
         return $student->save();

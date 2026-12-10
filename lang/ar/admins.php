@@ -1,10 +1,8 @@
 <?php
 
-// admins + admin dashboard (AdminModule)
+// admins (AdminModule)
 return [
     'login_title' => 'دخول لوحة التحكم',
-    'dashboard' => 'لوحة التحكم',
-    'dashboard_welcome' => 'أهلاً بك في لوحة تحكم لوحة',
     'title' => 'المديرون',
     'add' => 'إضافة مدير',
     'edit' => 'تعديل المدير: :name',

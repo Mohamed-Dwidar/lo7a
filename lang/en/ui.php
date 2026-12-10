@@ -7,6 +7,7 @@ return [
     'dashboard' => 'Home',
     'welcome' => 'Welcome, :name',
     'profile' => 'Account',
+    'my_account' => 'My account',
     'logout' => 'Log out',
     'all_rights' => 'All rights reserved.',
     'save' => 'Save',

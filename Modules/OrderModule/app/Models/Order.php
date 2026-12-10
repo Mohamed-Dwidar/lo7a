@@ -14,7 +14,7 @@ use Modules\StudentModule\app\Models\Student;
  * A student's order. Prices, names and the address are snapshots taken when it was placed (never read live prices here).
  * A money record: no soft deletes, never deleted (cancelled instead).
  * discount_type / _rate / _max = the rule of the applied discount (a page fix recalculates the discount from it). admin_notes: internal.
- * paid_amount = what the student paid (null = not paid); the payment state is derived from it and the total (paymentState()), never stored.
+ * paid_amount = payments - refunds of order_payments, kept in the same transaction (null = nothing paid, or all given back); the payment state is derived from it and the total (paymentState()), never stored.
  * The status is a row of order_statuses (order_status_id); code reads and compares its key: $order->status === OrderStatus::PRINTING.
  */
 class Order extends Model
@@ -100,6 +100,12 @@ class Order extends Model
     public function orderExtras(): HasMany
     {
         return $this->hasMany(OrderExtra::class)->whereNull('order_file_id')->orderBy('id');
+    }
+
+    // the ledger: every payment and refund
+    public function payments(): HasMany
+    {
+        return $this->hasMany(OrderPayment::class)->orderBy('id');
     }
 
     public function statusLogs(): HasMany

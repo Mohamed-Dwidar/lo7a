@@ -10,5 +10,6 @@
     "SettingModule": true,
     "ReferralModule": true,
     "CouponModule": true,
-    "OrderModule": true
+    "OrderModule": true,
+    "DashboardModule": true
 }

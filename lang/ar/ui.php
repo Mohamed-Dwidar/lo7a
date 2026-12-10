@@ -7,6 +7,7 @@ return [
     'dashboard' => 'الرئيسية',
     'welcome' => 'أهلاً، :name',
     'profile' => 'الحساب',
+    'my_account' => 'حسابي',
     'logout' => 'تسجيل الخروج',
     'all_rights' => 'جميع الحقوق محفوظة.',
     'save' => 'حفظ',

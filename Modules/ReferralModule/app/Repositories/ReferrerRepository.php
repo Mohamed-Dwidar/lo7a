@@ -68,6 +68,12 @@ class ReferrerRepository extends BaseRepository
         Student::withTrashed()->whereKey($studentId)->increment('balance', $amount);
     }
 
+    // every balance waiting for a payout (deleted students too: they can still be paid)
+    public function balancesTotal(): float
+    {
+        return round((float) Student::withTrashed()->sum('balance'), 2);
+    }
+
     public function resetBalance(int $studentId): void
     {
         Student::withTrashed()->whereKey($studentId)->update(['balance' => 0]);

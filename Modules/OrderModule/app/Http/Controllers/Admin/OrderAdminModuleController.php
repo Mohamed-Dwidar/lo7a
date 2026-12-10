@@ -17,6 +17,7 @@ use Modules\OrderModule\app\Http\Requests\OrderStatusRequest;
 use Modules\OrderModule\app\Models\Order;
 use Modules\OrderModule\app\Models\OrderStatus;
 use Modules\OrderModule\app\Services\OrderAdminService;
+use Modules\OrderModule\app\Services\OrderStatsService;
 use Modules\OrderModule\app\Services\OrderStatusService;
 use Modules\OrderModule\app\Services\OrderZipService;
 use Modules\PaperModule\app\Services\PaperSizeService;
@@ -29,7 +30,7 @@ use Yajra\DataTables\Facades\DataTables;
 class OrderAdminModuleController extends Controller
 {
     // the filters sent by the list besides the search, the status tab and the dates (student_id: the table of the admin student page)
-    const FILTERS = ['student_id', 'pickup_point_id', 'zone_id', 'payment_method', 'payment_status', 'paper_type_id', 'paper_size_id', 'review'];
+    const FILTERS = ['student_id', 'pickup_point_id', 'zone_id', 'payment_method', 'payment_status', 'paper_type_id', 'paper_size_id', 'review', 'late', 'next12h'];
 
     const DATE_FILTERS = ['placed_from', 'placed_to', 'delivery_from', 'delivery_to'];
 
@@ -50,6 +51,14 @@ class OrderAdminModuleController extends Controller
             'types' => $paper($paperTypeService->ordered()),
             'sizes' => $paper($paperSizeService->ordered()),
         ]);
+    }
+
+    // new-order alerts of every admin page (order-alerts.js): ?after=<last order id the browser has seen>, JSON only
+    public function poll(Request $request, OrderStatsService $statsService)
+    {
+        $after = $request->query('after');
+
+        return response()->json($statsService->poll(is_string($after) && ctype_digit($after) ? (int) $after : null));
     }
 
     // DataTables server side; "counts" = the numbers on the status tabs

@@ -11,7 +11,15 @@ class Admin extends Model implements Userable
 {
     use HasUserAccount;
 
-    protected $fillable = ['name', 'phone', 'status'];
+    protected $fillable = ['name', 'phone', 'status', 'alert_sound', 'alert_desktop'];
+
+    // the DB defaults, for a model that was just created
+    protected $attributes = ['alert_sound' => true, 'alert_desktop' => true];
+
+    protected function casts(): array
+    {
+        return ['alert_sound' => 'boolean', 'alert_desktop' => 'boolean'];
+    }
 
     public function homeRoute(): string
     {
